@@ -4521,3 +4521,4 @@ on the Mac:**
   tests that need a container runtime, one dev-database isolation test). Not tagged. Still to
   do on the release commit, on a Mac: `scripts/ci-local.sh`, `pnpm e2e`, benchmark, both
   bundles, clean install; then the tag on Brad's "publish". Gitea `origin` is behind GitHub.
+2026-11-30 W28-01 done — UI rule checker (pnpm ui:rules): 13 routes x 3 widths, 9 rules measured; baseline 1/9 pass (SP-1 7 off-scale values, TY-1 11 font sizes, IN-2 31/31 phone inputs small, TG-1 335/375 targets under 44, LW-6 Findings 18 controls). Lint + typecheck clean; no unit tests (script).
