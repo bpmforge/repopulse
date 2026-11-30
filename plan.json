@@ -14538,9 +14538,10 @@
         "Runs with one command (pnpm ui:rules) and never hits a forge or the network"
       ],
       "points": 3,
-      "status": "in_progress",
+      "status": "done",
       "notes": [
-        "2026-11-30 Brad chose 'Merge, tag, start W28' after the UX rules review (docs/design/ux-rules/UX_RULES_REVIEW_2026-11-30.md); rule IDs refer to docs/design/ux-rules/ui-rules-measured.md (attest v3.17.0)"
+        "2026-11-30 Brad chose 'Merge, tag, start W28' after the UX rules review (docs/design/ux-rules/UX_RULES_REVIEW_2026-11-30.md); rule IDs refer to docs/design/ux-rules/ui-rules-measured.md (attest v3.17.0)",
+        "Done 2026-11-30: scripts/ui-rules/check.mjs (pnpm ui:rules), 13 routes x 1440/768/390, 9 measured rules. Baseline docs/design/ux-rules/checks/before.md: 1 of 9 pass (RS-1). Full run takes about 15 minutes on the cloud box; set UI_RULES_CHROMIUM when the Playwright browser revision differs."
       ]
     },
     {
@@ -14570,7 +14571,7 @@
         "W28-01 checker: SP-1 passes on every checked route; screenshots before/after in both themes"
       ],
       "points": 5,
-      "status": "todo",
+      "status": "in_progress",
       "notes": [
         "2026-11-30 Brad chose 'Merge, tag, start W28' after the UX rules review (docs/design/ux-rules/UX_RULES_REVIEW_2026-11-30.md); rule IDs refer to docs/design/ux-rules/ui-rules-measured.md (attest v3.17.0)"
       ]
