@@ -79,16 +79,17 @@ for (const t of plan.tickets) {
   // W21 works through the 2026-10-26 gap analysis.
   // W24 fixes the UX review findings on the Models page and the Security tab (2026-11-02).
   // W25 fixes the AI scan gaps found on the fresh 0.2.0 install (2026-11-06).
+  // W28 applies the measured UI rules (docs/design/ux-rules, 2026-11-30).
   //
   // This range LAGGED the board once already: the pattern stopped at 15 while a
   // complete 59-ticket W16 was on the board, so every W16 ticket failed here and
   // `continue` skipped its remaining checks. The validator reported 59 identical
   // id errors and could not print a claimable set at all. Widen this WITH the
   // wave, in the same commit that opens it.
-  const m = typeof t.id === 'string' && t.id.match(/^W([0-9]|1[0-9]|2[0-7])-(\d{2})$/);
+  const m = typeof t.id === 'string' && t.id.match(/^W([0-9]|1[0-9]|2[0-8])-(\d{2})$/);
   // The message names the CURRENT range rather than a range that was true two
   // waves ago — a stale error message sends the next person to the wrong fix.
-  if (!m) { err(`${label}: id must match W<0-25>-<nn>`); continue; }
+  if (!m) { err(`${label}: id must match W<0-28>-<nn>`); continue; }
   if (byId.has(t.id)) err(`${t.id}: duplicate id`);
   byId.set(t.id, t);
 
