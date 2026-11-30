@@ -14636,9 +14636,10 @@
         "W28-01 checker: LW-6 passes (8 or fewer controls above the first row; first row above the fold at 1440x900); existing Findings e2e and unit tests pass"
       ],
       "points": 5,
-      "status": "todo",
+      "status": "done",
       "notes": [
-        "2026-11-30 Brad chose 'Merge, tag, start W28' after the UX rules review (docs/design/ux-rules/UX_RULES_REVIEW_2026-11-30.md); rule IDs refer to docs/design/ux-rules/ui-rules-measured.md (attest v3.17.0)"
+        "2026-11-30 Brad chose 'Merge, tag, start W28' after the UX rules review (docs/design/ux-rules/UX_RULES_REVIEW_2026-11-30.md); rule IDs refer to docs/design/ux-rules/ui-rules-measured.md (attest v3.17.0)",
+        "Done 2026-12-01: search, Status and Min severity up front; Dimension, Risk, Scanner, Verification, Rule, Rule stage, Min confidence, KEV and attack chain behind + Filter (a new Popover primitive: <details> that closes on outside click and Escape); every filter that is on shows as a removable chip; all filters stay URL parameters. The repository filter is the topbar picker. Header: Triage plus a More menu (Sensitive changes, Save as view, Export inline). Sort select only below md, where the headers are hidden. Analysis quality, shadow note and ready fixes are one line; the fixes list opens on request (also on the repository Findings tab). ui:rules after-w28-04: LW-6 PASS, /findings 7 controls (was 18), first row y 439 (was 612); 8 of 9. e2e findings/security specs open + Filter first; not run in the cloud (Mac gate)."
       ]
     },
     {

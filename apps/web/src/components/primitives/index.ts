@@ -19,3 +19,4 @@ export {
   type SectionHeaderProps,
 } from './PageHeader.js';
 export { Button, type ButtonProps, type ButtonVariant, type ButtonSize } from './Button.js';
+export { Popover, type PopoverProps } from './Popover.js';

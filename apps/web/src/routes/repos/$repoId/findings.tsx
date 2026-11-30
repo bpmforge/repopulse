@@ -3,7 +3,7 @@ import { Link, createFileRoute, useNavigate } from '@tanstack/react-router';
 import { WidgetFrame, frameState } from '../../../components/index.js';
 import { useApiQuery, queryKeyFor } from '../../../api/useApiQuery.js';
 import { FindingDetail } from '../../../widgets/findings/FindingDetail.js';
-import { ReadyFixes } from '../../../widgets/findings/ReadyFixes.js';
+import { ReadyFixes, useReadyFixes } from '../../../widgets/findings/ReadyFixes.js';
 import { FindingSeverityBadge } from '../../../widgets/findings/FindingSeverity.js';
 import { ShadowBadge } from '../../../widgets/findings/ShadowBadge.js';
 import { useOverlayLayout } from '../../../widgets/findings/layout.js';
@@ -168,6 +168,8 @@ function RepoFindings() {
       : fetched.data;
   const openFinding = inList ?? (openId !== null ? fetchedNow : undefined);
   const shadowHidden = data?.shadow_hidden ?? 0;
+  const [showFixes, setShowFixes] = useState(false);
+  const readyFixCount = useReadyFixes(repoId).data?.items?.length ?? 0;
 
   return (
     <div className="flex flex-col gap-4" data-testid="repo-findings">
@@ -206,7 +208,25 @@ function RepoFindings() {
       </div>
       {/* W22-09: the fixes drafted after a scan, where a person reviewing this
           repository looks first, not only on the workspace Findings page. */}
-      <ReadyFixes repos={repoId} onOpen={(id) => setOpenId(id)} />
+      {/* W28-04: one quiet line, as on Findings; the list opens on request. */}
+      {readyFixCount > 0 && (
+        <button
+          type="button"
+          className="self-start text-sm text-fg underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          aria-expanded={showFixes}
+          aria-controls="repo-ready-fixes-list"
+          data-testid="repo-ready-fixes-toggle"
+          onClick={() => setShowFixes((s) => !s)}
+        >
+          {showFixes ? 'Hide' : 'Show'} {readyFixCount} {readyFixCount === 1 ? 'fix' : 'fixes'}{' '}
+          ready to apply
+        </button>
+      )}
+      {showFixes && (
+        <div id="repo-ready-fixes-list">
+          <ReadyFixes repos={repoId} onOpen={(id) => setOpenId(id)} />
+        </div>
+      )}
       {/* W20-13 (UX_TODO FND-37): never hidden silently, as on Findings. */}
       {!withShadow && shadowHidden > 0 && (
         <p

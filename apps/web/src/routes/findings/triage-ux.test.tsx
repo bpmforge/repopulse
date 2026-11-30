@@ -385,3 +385,62 @@ describe('the triage label (FND-10)', () => {
     expect(screen.getByTestId('triage-position')).toHaveTextContent('1 of 1');
   });
 });
+
+describe('W28-04: few filters up front, the rest behind + Filter (LW-6)', () => {
+  it('keeps search, Status and Min severity up front and the rest in the + Filter panel', async () => {
+    renderAt('/findings');
+    await screen.findByTestId('finding-1');
+    const panel = screen.getByTestId('filters-add');
+    expect(panel).not.toHaveAttribute('open');
+    for (const id of ['filter-q', 'filter-status', 'filter-severity']) {
+      expect(panel).not.toContainElement(screen.getByTestId(id));
+    }
+    for (const id of [
+      'filter-dimension',
+      'filter-risk-band',
+      'filter-scanner',
+      'filter-verify',
+      'filter-rule',
+      'filter-shadow',
+      'filter-confidence',
+      'filter-kev',
+      'filter-in-chain',
+    ]) {
+      expect(panel).toContainElement(screen.getByTestId(id));
+    }
+    // Sort lives in the column headers; the select is only for phones.
+    expect(screen.getByTestId('sort-risk')).toBeInTheDocument();
+  });
+
+  it('shows a filter set by link as a chip, and the chip removes it from the URL', async () => {
+    const user = userEvent.setup();
+    const { param } = renderAt('/findings?dimension=secrets&kev=true');
+    await screen.findByTestId('finding-1');
+    expect(screen.getByTestId('filters-add-button')).toHaveTextContent('+ Filter (2)');
+    expect(screen.getByTestId('chip-dimension')).toHaveTextContent('Dimension: Secrets');
+    await user.click(screen.getByTestId('chip-remove-dimension'));
+    await waitFor(() => expect(param('dimension')).toBeNull());
+    expect(param('kev')).toBe('true');
+    expect(screen.queryByTestId('chip-dimension')).toBeNull();
+  });
+
+  it('puts Sensitive changes, Save as view and Export in one More menu beside Triage', async () => {
+    renderAt('/findings');
+    await screen.findByTestId('finding-1');
+    const more = screen.getByTestId('findings-more');
+    expect(more).toContainElement(screen.getByTestId('link-sensitive-changes'));
+    expect(more).toContainElement(screen.getByTestId('findings-export'));
+    expect(more).not.toContainElement(screen.getByTestId('start-triage'));
+  });
+
+  it('says analysis quality on one line instead of a card', async () => {
+    renderAt('/findings');
+    await screen.findByTestId('finding-1');
+    expect(screen.getByTestId('findings-notices')).toContainElement(
+      screen.getByTestId('fp-widget'),
+    );
+    expect(screen.getByTestId('fp-widget')).toHaveTextContent(
+      'Analysis quality (whole workspace): — no findings triaged yet · 3 findings total',
+    );
+  });
+});

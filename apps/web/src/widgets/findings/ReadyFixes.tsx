@@ -35,6 +35,14 @@ export interface ReadyFixesResponse {
   items: ReadyFix[];
 }
 
+/** The ready fixes for the list's repositories; shared with Findings' notice line (W28-04). */
+export function useReadyFixes(repos?: string) {
+  return useApiQuery<ReadyFixesResponse>({
+    endpoint: '/patches/ready',
+    ...(repos ? { query: { repo_id: repos } } : {}),
+  });
+}
+
 export function ReadyFixes({
   repos,
   onOpen,
@@ -43,10 +51,7 @@ export function ReadyFixes({
   repos?: string | undefined;
   onOpen: (findingId: number) => void;
 }) {
-  const { data, error } = useApiQuery<ReadyFixesResponse>({
-    endpoint: '/patches/ready',
-    ...(repos ? { query: { repo_id: repos } } : {}),
-  });
+  const { data, error } = useReadyFixes(repos);
   if (error) return <ErrorNote error={error} testId="ready-fixes-error" />;
   const items = data?.items ?? [];
   if (items.length === 0) return null;

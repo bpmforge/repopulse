@@ -89,6 +89,8 @@ test('the Findings Explorer can filter by scanner, and the tab links into it', a
   await expect(page.getByTestId('findings')).toBeVisible();
 
   // The facet exists and is driven by the registry, not a hard-coded list.
+  // W28-04: the rarer filters sit behind + Filter.
+  await page.getByTestId('filters-add-button').click();
   const scannerFilter = page.getByTestId('filter-scanner');
   await expect(scannerFilter).toBeVisible();
   await expect(scannerFilter.locator('option')).not.toHaveCount(1);
@@ -96,6 +98,7 @@ test('the Findings Explorer can filter by scanner, and the tab links into it', a
   // Secrets is a filterable dimension now: before W8-10 the API dropped an
   // unknown dimension silently, so asking for secrets showed everything.
   await page.getByTestId('filter-status').selectOption('');
+  await page.getByTestId('filters-add-button').click();
   await page.getByTestId('filter-dimension').selectOption('secrets');
   await expect(page.getByTestId('findings')).toBeVisible();
 
