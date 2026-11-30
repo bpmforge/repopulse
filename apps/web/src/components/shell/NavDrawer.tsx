@@ -131,10 +131,10 @@ export function NavDrawer({
 
         <nav aria-label="Primary" className="flex flex-1 flex-col gap-3 overflow-y-auto py-2">
           {groups.map((group) => (
-            <ul key={group.label ?? 'primary'} className="flex flex-col gap-0.5 px-2">
+            <ul key={group.label ?? 'primary'} className="flex flex-col gap-1 px-2">
               {group.label ? (
                 <li
-                  className="px-2.5 pt-2 pb-1 text-xs font-medium uppercase tracking-wide text-fg-faint"
+                  className="px-3 pt-2 pb-1 text-xs font-medium uppercase tracking-wide text-fg-faint"
                   aria-hidden="true"
                 >
                   {group.label}
@@ -152,7 +152,7 @@ export function NavDrawer({
                       // the user just asked for is the commonest drawer bug.
                       onClick={close}
                       aria-current={active ? 'page' : undefined}
-                      className={`flex items-center gap-2.5 rounded-md px-2.5 py-2.5 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${
+                      className={`flex items-center gap-3 rounded-md px-3 py-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${
                         active
                           ? 'bg-accent/10 text-fg'
                           : 'text-fg-muted hover:bg-surface-2 hover:text-fg'
@@ -165,7 +165,7 @@ export function NavDrawer({
                       {/* LABELLED, unlike the icon rail this replaces. */}
                       <span className="flex-1 truncate">{item.label}</span>
                       {badge !== undefined && badge > 0 ? (
-                        <span className="rounded-full bg-accent/20 px-1.5 text-xs tabular-nums text-accent">
+                        <span className="rounded-full bg-accent/20 px-2 text-xs tabular-nums text-accent">
                           {badge}
                         </span>
                       ) : null}
@@ -195,7 +195,7 @@ export function NavDrawer({
               close();
               void signOutAndReload();
             }}
-            className="w-full rounded-md px-2.5 py-2.5 text-left text-sm text-fg-muted hover:bg-surface-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="w-full rounded-md px-3 py-3 text-left text-sm text-fg-muted hover:bg-surface-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             data-testid="nav-drawer-signout"
           >
             Sign out

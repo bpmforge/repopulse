@@ -10,7 +10,7 @@ import { RISK_BAND_LABEL } from '../../widgets/risk/contracts.js';
 export function RiskBandChip({ band, testId }: { band: RiskBand | null; testId?: string }) {
   return (
     <span
-      className="rounded-sm border border-border px-1.5 py-0.5 text-xs"
+      className="rounded-sm border border-border px-2 py-1 text-xs"
       data-testid={testId ?? 'risk-band-chip'}
       data-band={band ?? 'unpriced'}
     >

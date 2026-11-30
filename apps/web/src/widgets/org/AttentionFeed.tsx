@@ -112,7 +112,7 @@ export function AttentionFeed({ window, search }: Props) {
                   to="/repos/$repoId/files/$"
                   params={{ repoId: String(i.repo_id), _splat: i.path } as never}
                   search={search as never}
-                  className="flex flex-col gap-0.5 panel px-3 py-2 hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                  className="flex flex-col gap-1 panel px-3 py-2 hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                   data-testid={`attention-intent-${i.repo_id}-${i.path}`}
                 >
                   <span className="truncate">

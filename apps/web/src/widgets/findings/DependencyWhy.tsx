@@ -22,7 +22,7 @@ export function DependencyWhy({ finding }: { finding: Finding }) {
         </p>
       )}
       {dep && (
-        <dl className="mt-1 grid grid-cols-[max-content_1fr] gap-x-3 gap-y-0.5 text-xs">
+        <dl className="mt-1 grid grid-cols-[max-content_1fr] gap-x-3 gap-y-1 text-xs">
           {tier && (
             <>
               <dt className="text-fg-muted">Reachability</dt>

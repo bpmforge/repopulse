@@ -87,7 +87,7 @@ function DiscardButton({ row, onToast }: { row: DlqRow; onToast: (t: Toast[]) =>
         onChange={(e) => setReason(e.target.value)}
         data-testid={`dlq-discard-reason-${row.id}`}
       />
-      <div className="flex gap-1.5">
+      <div className="flex gap-2">
         <button
           type="button"
           disabled={reason.trim() === '' || discard.isPending}
@@ -136,7 +136,7 @@ function ReplayButton({ row, onToast }: { row: DlqRow; onToast: (t: Toast[]) => 
   // wondering whether the first click did anything.
   const replayedAt = row.replayed_at;
   return (
-    <div className="flex flex-col items-start gap-0.5">
+    <div className="flex flex-col items-start gap-1">
       {replayedAt ? (
         <span className="text-xs text-fg-muted" data-testid={`dlq-replayed-${row.id}`}>
           Replayed {new Date(replayedAt).toLocaleString()}
@@ -201,7 +201,7 @@ export function DlqPanel() {
       id: 'action',
       header: 'Actions',
       cell: (row) => (
-        <div className="flex flex-wrap items-start gap-1.5">
+        <div className="flex flex-wrap items-start gap-2">
           {/* A job for a removed repository cannot succeed; offer only Discard. */}
           {!row.target?.repo_removed && <ReplayButton row={row} onToast={pushToasts} />}
           <DiscardButton row={row} onToast={pushToasts} />

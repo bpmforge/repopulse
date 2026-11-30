@@ -710,7 +710,7 @@ function FindingsExplorer() {
             <Link
               to="/sensitive-changes"
               search={(prev: Record<string, unknown>) => ({ repos: prev.repos }) as never}
-              className="rounded-md border border-border px-3 py-1.5 text-sm hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="rounded-md border border-border px-3 py-2 text-sm hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
               data-testid="link-sensitive-changes"
             >
               Sensitive changes
@@ -730,7 +730,7 @@ function FindingsExplorer() {
                 fifty, and was labelled as though it were the whole queue. */}
             <button
               type="button"
-              className="rounded-md btn-primary px-3 py-1.5 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="rounded-md btn-primary px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
               data-testid="start-triage"
               disabled={items.length === 0}
               onClick={() => setTriage(true)}

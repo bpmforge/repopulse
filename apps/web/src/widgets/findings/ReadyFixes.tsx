@@ -67,7 +67,7 @@ export function ReadyFixes({
       </p>
       <ul className="mt-2 divide-y divide-border">
         {items.map((f) => (
-          <li key={f.patch_id} className="flex flex-wrap items-center gap-2 py-1.5 text-sm">
+          <li key={f.patch_id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
             <FindingSeverityBadge severity={f.severity} />
             <button
               type="button"

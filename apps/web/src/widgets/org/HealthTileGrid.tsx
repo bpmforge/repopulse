@@ -102,7 +102,7 @@ export function HealthTileGrid({ window, search }: Props) {
                     points and words — never colour alone. */}
                 {!progress && repo.health.delta !== null && (
                   <p
-                    className="mt-0.5 text-xs text-fg-muted"
+                    className="mt-1 text-xs text-fg-muted"
                     data-testid={`health-delta-${repo.id}`}
                   >
                     {repo.health.delta === 0

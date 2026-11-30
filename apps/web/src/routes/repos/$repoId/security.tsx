@@ -533,7 +533,7 @@ function SecuritySummary({ data }: { data: RepoSecurity }) {
         <li key={s.key} className="min-w-0">
           <a
             href={s.href}
-            className="panel flex h-full flex-col gap-0.5 px-4 py-3 hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="panel flex h-full flex-col gap-1 px-4 py-3 hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             data-testid={`security-summary-${s.key}`}
           >
             <span className="text-xs text-fg-muted">{s.label}</span>

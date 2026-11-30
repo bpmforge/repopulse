@@ -101,7 +101,7 @@ function ResetPasswordButton({ row, onToast }: { row: MemberRow; onToast: (t: To
         Reset <span className="text-fg">{row.login}</span>’s password? Their current password stops
         working now, and you will get a one-time temporary password to give them.
       </p>
-      <div className="flex gap-1.5">
+      <div className="flex gap-2">
         <button
           type="button"
           className="rounded-md border border-accent px-2 py-1 text-xs hover:bg-accent/10"
@@ -183,7 +183,7 @@ function RoleButton({
         Make <span className="text-fg">{isSelf ? 'yourself' : row.login}</span>{' '}
         {next === 'admin' ? 'an admin' : 'a member'}? {consequence}
       </p>
-      <div className="flex gap-1.5">
+      <div className="flex gap-2">
         <button
           type="button"
           className="rounded-md border border-accent px-2 py-1 text-xs hover:bg-accent/10"
@@ -330,7 +330,7 @@ function RemoveButton({
 
   if (blockedReason) {
     return (
-      <span className="flex flex-col gap-0.5">
+      <span className="flex flex-col gap-1">
         <button
           type="button"
           className="w-fit rounded-md border border-border px-2 py-1 text-xs opacity-50"
@@ -375,7 +375,7 @@ function RemoveButton({
       >
         Remove <span className="text-fg">{row.login}</span>? {removeConsequenceText(holdings)}
       </p>
-      <div className="flex gap-1.5">
+      <div className="flex gap-2">
         <button
           type="button"
           className="rounded-md border border-crit px-2 py-1 text-xs text-crit hover:bg-crit/10"

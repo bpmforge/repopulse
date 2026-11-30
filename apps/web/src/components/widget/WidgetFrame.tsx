@@ -88,8 +88,8 @@ export function WidgetFrame({
       data-state={state}
       aria-busy={state === 'loading' || state === 'syncing'}
     >
-      <header className="flex items-center justify-between gap-2 px-4 pt-3.5 pb-1">
-        <div className="flex items-center gap-1.5">
+      <header className="flex items-center justify-between gap-2 px-4 pt-4">
+        <div className="flex items-center gap-2">
           <h3 className="text-[15px] font-semibold text-fg">{title}</h3>
           {/* W20-17 (UX_TODO ADM-31): an outside docs page opens in a new tab
               rather than replacing the app; the glyph gets a real target and
@@ -121,7 +121,7 @@ export function WidgetFrame({
         {state === 'loading' && <FrameSkeleton />}
         {state === 'syncing' && (
           <div className="flex flex-col gap-2">
-            <span className="inline-flex w-fit items-center gap-1.5 rounded-sm bg-info/15 px-1.5 py-0.5 text-xs text-info">
+            <span className="inline-flex w-fit items-center gap-2 rounded-sm bg-info/15 px-2 py-1 text-xs text-info">
               {/* W20-22 (INS-35): plain words; "backfilling" is ours. */}
               History still loading — {Math.round(syncPct ?? 0)}%
               {syncPhase ? ` (${syncPhase})` : ''}

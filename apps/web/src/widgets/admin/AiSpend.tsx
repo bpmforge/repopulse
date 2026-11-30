@@ -99,27 +99,27 @@ function PriceForm({ model, price }: { model: string; price: ModelPrice | undefi
       }}
     >
       <span className="font-mono">{model}</span>
-      <label className="flex flex-col gap-0.5 text-fg-muted">
+      <label className="flex flex-col gap-1 text-fg-muted">
         Input $ / 1M tokens
         <input
           type="number"
           min={0}
           step="0.01"
           inputMode="decimal"
-          className="w-24 rounded-sm border border-border bg-surface-2 px-1.5 py-0.5 text-fg"
+          className="w-24 rounded-sm border border-border bg-surface-2 px-2 py-1 text-fg"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           data-testid={`price-input-${model}`}
         />
       </label>
-      <label className="flex flex-col gap-0.5 text-fg-muted">
+      <label className="flex flex-col gap-1 text-fg-muted">
         Output $ / 1M tokens
         <input
           type="number"
           min={0}
           step="0.01"
           inputMode="decimal"
-          className="w-24 rounded-sm border border-border bg-surface-2 px-1.5 py-0.5 text-fg"
+          className="w-24 rounded-sm border border-border bg-surface-2 px-2 py-1 text-fg"
           value={output}
           onChange={(e) => setOutput(e.target.value)}
           data-testid={`price-output-${model}`}
@@ -127,7 +127,7 @@ function PriceForm({ model, price }: { model: string; price: ModelPrice | undefi
       </label>
       <button
         type="submit"
-        className="rounded-md btn-primary px-2 py-0.5 disabled:opacity-50"
+        className="rounded-md btn-primary px-2 py-1 disabled:opacity-50"
         disabled={!valid || save.isPending}
         data-testid={`price-save-${model}`}
       >
@@ -136,7 +136,7 @@ function PriceForm({ model, price }: { model: string; price: ModelPrice | undefi
       {price && (
         <button
           type="button"
-          className="panel-inset px-2 py-0.5"
+          className="panel-inset px-2 py-1"
           disabled={save.isPending}
           onClick={() => save.mutate({ model, clear: true })}
         >

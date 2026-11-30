@@ -443,7 +443,7 @@ function LastBulkNote({
           {skipped.length > 0 && (
             <details className="mt-1" data-testid="bulk-skipped">
               <summary className="cursor-pointer">Which were skipped</summary>
-              <ul className="mt-1 flex flex-col gap-0.5">
+              <ul className="mt-1 flex flex-col gap-1">
                 {skipped.map((g) => (
                   <li key={g.reason}>
                     {g.ids.length} {g.reason}

@@ -817,7 +817,7 @@ function AppShell({ inert = false }: { inert?: boolean }) {
             onClick={() => setDrawerOpen(true)}
             aria-expanded={drawerOpen}
             aria-controls="nav-drawer"
-            className="inline-flex items-center gap-2 rounded-md border border-border px-2.5 py-1.5 text-sm text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             data-testid="nav-drawer-trigger"
           >
             <span aria-hidden="true">☰</span>

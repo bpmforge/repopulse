@@ -207,7 +207,7 @@ export function HealthWhy({ health, repoId, search }: Props) {
           ) : (
             <dl className="flex flex-col gap-1">
               {axes.map((axis) => (
-                <div key={axis.key} className="flex flex-col gap-0.5 text-xs">
+                <div key={axis.key} className="flex flex-col gap-1 text-xs">
                   <div className="flex items-baseline justify-between gap-3">
                     {/* When space runs out the label wraps and the arithmetic does
                         not: a half-printed number is worse than a wrapped word. */}
@@ -257,7 +257,7 @@ export function HealthWhy({ health, repoId, search }: Props) {
               from two of seven parts read exactly like one from all seven. */}
           {missing.length > 0 && (
             <div className="mt-2 border-t border-border pt-2 text-xs" data-testid="health-missing">
-              <ul className="flex flex-col gap-0.5 text-fg-muted">
+              <ul className="flex flex-col gap-1 text-fg-muted">
                 {missing.map((m) => (
                   <li key={m.key} className="flex justify-between gap-3">
                     <span>{axisLabel(m.key)}</span>

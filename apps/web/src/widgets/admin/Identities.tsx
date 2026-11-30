@@ -141,10 +141,10 @@ function LinkCell({ identity, members }: { identity: Identity; members: MemberOp
   );
   const pushToasts = useUiStore((s) => s.pushToasts);
   return (
-    <label className="flex items-center gap-1.5">
+    <label className="flex items-center gap-2">
       <span className="sr-only">Member who is {identity.login}</span>
       <select
-        className="rounded-md border border-border bg-surface-1 px-1.5 py-0.5 text-xs"
+        className="rounded-md border border-border bg-surface-1 px-2 py-1 text-xs"
         value={identity.user_id ?? ''}
         disabled={link.isPending}
         data-testid={`identity-link-${identity.id}`}
@@ -207,7 +207,7 @@ function IdentityRow({
       <th scope="row" className="py-1 text-left font-normal">
         {identity.login}
         <span
-          className="ml-1.5 rounded-sm bg-surface-2 px-1 text-xs text-fg-muted"
+          className="ml-2 rounded-sm bg-surface-2 px-1 text-xs text-fg-muted"
           data-testid={`identity-provider-${identity.id}`}
         >
           {identity.provider}
@@ -216,7 +216,7 @@ function IdentityRow({
         {/* Paired mark + text, never colour alone (UX_SPEC §7). */}
         {identity.email_fallback && (
           <span
-            className="ml-1.5 text-xs text-fg-muted"
+            className="ml-2 text-xs text-fg-muted"
             title="No forge account resolved for this author"
           >
             ✉ email-only
@@ -226,7 +226,7 @@ function IdentityRow({
       <td className="py-1 tabular-nums">{identity.commits}</td>
       <td className="py-1 tabular-nums">{identity.prs}</td>
       <td className="py-1">
-        <label className="flex items-center gap-1.5">
+        <label className="flex items-center gap-2">
           <input
             type="checkbox"
             checked={identity.is_bot}
@@ -266,7 +266,7 @@ function IdentityRow({
         {identity.merged_into_id === null ? (
           <button
             type="button"
-            className="rounded-md border border-border px-2 py-0.5 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             data-testid={`identity-merge-${identity.id}`}
             onClick={onMergeClick}
           >
@@ -277,7 +277,7 @@ function IdentityRow({
           // so undo is a real operation rather than a promise.
           <button
             type="button"
-            className="rounded-md border border-border px-2 py-0.5 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             data-testid={`identity-unmerge-${identity.id}`}
             disabled={unmerge.isPending}
             onClick={() => unmerge.mutate({ into_id: null }, { onError })}
@@ -368,7 +368,7 @@ function MergePicker({
           merge can be undone. {RECOMPUTE_NOTE}
         </p>
         {target === null ? (
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <input
               ref={findInput}
               type="search"
@@ -379,7 +379,7 @@ function MergePicker({
               className="w-64 rounded-md border border-border bg-surface px-2 py-1 text-xs"
               data-testid="merge-find"
             />
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {shown.map((t) => (
                 <button
                   key={t.id}
@@ -404,14 +404,14 @@ function MergePicker({
             )}
           </div>
         ) : (
-          <div className="flex flex-col gap-1.5" data-testid="merge-confirm">
+          <div className="flex flex-col gap-2" data-testid="merge-confirm">
             <p className="text-sm">
               Merge <span className="font-medium">{identityLabel(source, hosts)}</span> into{' '}
               <span className="font-medium">{identityLabel(target, hosts)}</span>? Its{' '}
               {source.commits} commits and {source.prs} pull requests are re-attributed on every
               screen.
             </p>
-            <div className="flex gap-1.5">
+            <div className="flex gap-2">
               <button
                 type="button"
                 className="rounded-md border border-accent px-2 py-1 text-xs hover:bg-accent/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
@@ -596,7 +596,7 @@ export function Identities() {
               type="button"
               disabled={current === 0}
               onClick={() => setPage(current - 1)}
-              className="rounded-md border border-border px-2 py-0.5 disabled:opacity-50"
+              className="rounded-md border border-border px-2 py-1 disabled:opacity-50"
             >
               Previous
             </button>
@@ -607,7 +607,7 @@ export function Identities() {
               type="button"
               disabled={current >= pages - 1}
               onClick={() => setPage(current + 1)}
-              className="rounded-md border border-border px-2 py-0.5 disabled:opacity-50"
+              className="rounded-md border border-border px-2 py-1 disabled:opacity-50"
               data-testid="identity-next"
             >
               Next

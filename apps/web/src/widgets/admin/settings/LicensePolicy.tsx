@@ -75,7 +75,7 @@ export function LicensePolicyPanel({ effective, defaults, isDefaulted, saving, o
             {isDefaulted && (
               <>
                 {' '}
-                <span className="rounded-sm bg-surface-2 px-1.5 py-0.5 text-[11px] text-fg-muted">
+                <span className="rounded-sm bg-surface-2 px-2 py-1 text-[11px] text-fg-muted">
                   default
                 </span>
               </>
@@ -141,14 +141,14 @@ export function LicensePolicyPanel({ effective, defaults, isDefaulted, saving, o
             <button
               type="submit"
               disabled={saving}
-              className="panel-inset px-3 py-1.5 text-sm hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="panel-inset px-3 py-2 text-sm hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
               data-testid="save-license-policy"
             >
               Save policy
             </button>
             <button
               type="button"
-              className="px-3 py-1.5 text-sm text-fg-muted hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="px-3 py-2 text-sm text-fg-muted hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
               data-testid="restore-license-policy"
               onClick={() => setDraft(draftOf(defaults))}
             >

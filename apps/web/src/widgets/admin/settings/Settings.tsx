@@ -28,7 +28,7 @@ const SETTINGS = { endpoint: '/admin/workspace' } as const;
 
 function DefaultBadge() {
   return (
-    <span className="rounded-sm bg-surface-2 px-1.5 py-0.5 text-[11px] text-fg-muted">default</span>
+    <span className="rounded-sm bg-surface-2 px-2 py-1 text-[11px] text-fg-muted">default</span>
   );
 }
 
@@ -202,7 +202,7 @@ export function Settings() {
               <button
                 type="submit"
                 disabled={save.isPending || !sumOk}
-                className="panel-inset px-3 py-1.5 text-sm hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                className="panel-inset px-3 py-2 text-sm hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                 data-testid="save-weights"
               >
                 Save weights
@@ -295,7 +295,7 @@ export function Settings() {
             <button
               type="submit"
               disabled={save.isPending}
-              className="panel-inset px-3 py-1.5 text-sm hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="panel-inset px-3 py-2 text-sm hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
               data-testid="save-activity"
             >
               Save

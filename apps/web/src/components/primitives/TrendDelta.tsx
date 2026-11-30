@@ -109,7 +109,7 @@ export function TrendDelta({
 
   return (
     <span
-      className={`inline-flex items-center gap-0.5 tabular-nums ${TONE_CLASS[tone]} ${className}`}
+      className={`inline-flex items-center gap-1 tabular-nums ${TONE_CLASS[tone]} ${className}`}
       aria-label={label}
       data-testid="trend-delta"
       data-trend={dir}

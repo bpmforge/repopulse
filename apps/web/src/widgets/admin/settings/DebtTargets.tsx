@@ -88,7 +88,7 @@ export function DebtTargetsPanel({ effective, isDefaulted, saving, onSave }: Pro
             <button
               type="submit"
               disabled={saving}
-              className="panel-inset px-3 py-1.5 text-sm hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="panel-inset px-3 py-2 text-sm hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
               data-testid="save-debt-targets"
             >
               Save targets

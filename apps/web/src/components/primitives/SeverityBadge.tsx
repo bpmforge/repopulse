@@ -28,7 +28,7 @@ export interface SeverityBadgeProps {
 export function SeverityBadge({ severity, label, className = '' }: SeverityBadgeProps) {
   return (
     <span
-      className={`inline-flex items-center rounded-sm px-1.5 py-0.5 text-xs font-medium capitalize ${SEV_CLASS[severity]} ${className}`}
+      className={`inline-flex items-center rounded-sm px-2 py-1 text-xs font-medium capitalize ${SEV_CLASS[severity]} ${className}`}
       data-testid="severity-badge"
       data-severity={severity}
     >

@@ -196,7 +196,7 @@ export function RepoPicker({ connectionId, connectionsKey, sourceLabel, autoFocu
                   { onSuccess: () => setSelected(new Set()) },
                 )
               }
-              className="panel-inset px-3 py-1.5 text-sm hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="panel-inset px-3 py-2 text-sm hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
               data-testid="repo-select-submit"
             >
               {select.isPending
@@ -220,7 +220,7 @@ export function RepoPicker({ connectionId, connectionsKey, sourceLabel, autoFocu
                     { onSuccess: () => setSelected(new Set()) },
                   )
                 }
-                className="rounded-md border border-border px-3 py-1.5 text-sm hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                className="rounded-md border border-border px-3 py-2 text-sm hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                 data-testid="repo-select-all"
                 title="Tracks every repository listed here now, and new ones the nightly sync finds later. Turn auto-add off on the connection row."
               >
@@ -229,7 +229,7 @@ export function RepoPicker({ connectionId, connectionsKey, sourceLabel, autoFocu
             )}
             {select.isSuccess && (
               <span
-                className="flex flex-col gap-0.5 text-xs text-fg-muted"
+                className="flex flex-col gap-1 text-xs text-fg-muted"
                 role="status"
                 data-testid="repo-select-result"
               >

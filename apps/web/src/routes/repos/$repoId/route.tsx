@@ -212,7 +212,7 @@ function RepoLayout() {
       <div className="relative">
         <nav
           ref={groupStrip}
-          className="flex gap-0.5 overflow-x-auto border-b border-border pb-px"
+          className="flex gap-1 overflow-x-auto border-b border-border pb-0"
           data-testid="repo-tabs"
           aria-label="Repository sections"
         >
@@ -290,7 +290,7 @@ function RepoLayout() {
     const final = unseeable || forbidden;
     const requestId = requestIdOf(error);
     return (
-      <div className="flex flex-col gap-4" data-testid="repo-detail">
+      <div className="flex flex-col gap-6 md:gap-8" data-testid="repo-detail">
         <header className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-semibold tracking-tight" data-testid="repo-name">
             {repoId}
@@ -347,7 +347,7 @@ function RepoLayout() {
   }
 
   return (
-    <div className="flex flex-col gap-4" data-testid="repo-detail">
+    <div className="flex flex-col gap-6 md:gap-8" data-testid="repo-detail">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="text-2xl font-semibold tracking-tight" data-testid="repo-name">
@@ -367,7 +367,7 @@ function RepoLayout() {
             <p className="flex flex-wrap items-center gap-3 text-xs text-fg-muted">
               {((label) => (
                 <span
-                  className="inline-flex items-center gap-1.5"
+                  className="inline-flex items-center gap-2"
                   data-testid="repo-sync-state"
                   data-sync={fresh.sync}
                 >

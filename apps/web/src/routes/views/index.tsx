@@ -33,7 +33,7 @@ function ViewRow({ view, preserved }: { view: ViewResponse; preserved: Record<st
   const findings = isFindingsView(view.config);
   const repoSet = isRepoSetView(view.config);
   return (
-    <li className="flex flex-wrap items-center gap-2 border-t border-border py-1.5 first:border-t-0">
+    <li className="flex flex-wrap items-center gap-2 border-t border-border py-2 first:border-t-0">
       {repoSet ? (
         <Link
           to="/repos"
@@ -155,7 +155,7 @@ function ViewsIndex() {
               <p className="mt-1 text-xs text-fg-muted">{template.description}</p>
               {naming?.id === template.id ? (
                 <form
-                  className="mt-2 flex flex-wrap items-center gap-1.5"
+                  className="mt-2 flex flex-wrap items-center gap-2"
                   data-testid={`template-name-form-${template.id}`}
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -178,7 +178,7 @@ function ViewsIndex() {
                     Name
                     <input
                       type="text"
-                      className="rounded-sm border border-border bg-surface-2 px-2 py-0.5 text-xs text-fg"
+                      className="rounded-sm border border-border bg-surface-2 px-2 py-1 text-xs text-fg"
                       data-testid={`template-name-${template.id}`}
                       value={naming.name}
                       maxLength={200}
@@ -188,7 +188,7 @@ function ViewsIndex() {
                   </label>
                   <button
                     type="submit"
-                    className="rounded-md btn-primary px-2 py-0.5 text-xs disabled:opacity-50"
+                    className="rounded-md btn-primary px-2 py-1 text-xs disabled:opacity-50"
                     data-testid={`create-from-template-${template.id}`}
                     disabled={createView.isPending || naming.name.trim().length === 0}
                   >
@@ -196,7 +196,7 @@ function ViewsIndex() {
                   </button>
                   <button
                     type="button"
-                    className="panel-inset px-2 py-0.5 text-xs"
+                    className="panel-inset px-2 py-1 text-xs"
                     onClick={() => setNaming(null)}
                   >
                     Cancel

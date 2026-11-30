@@ -165,7 +165,7 @@ export function RepoPerformance({ repoId, window, search }: Props) {
         </p>
         <ul className="flex flex-wrap gap-2 text-sm">
           {UNCOMPUTED_DORA.map((name) => (
-            <li key={name} className="rounded-full border border-border px-2 py-0.5 text-fg-muted">
+            <li key={name} className="rounded-full border border-border px-2 py-1 text-fg-muted">
               {name}
             </li>
           ))}

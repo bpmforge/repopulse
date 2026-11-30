@@ -22,7 +22,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 6px 10px;
+  padding: 8px 12px;
   background: var(--code-head-bg);
   font-size: 12px;
   line-height: 16px;
@@ -39,13 +39,13 @@
   flex: 1 1 12rem;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 .code-lang {
   flex: none;
   border-radius: 4px;
   background: var(--color-surface-2);
-  padding: 1px 5px;
+  padding: 0 4px;
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -73,14 +73,14 @@
 .code-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
   margin-left: auto;
 }
 .code-btn {
   border: 1px solid var(--code-border);
   border-radius: 6px;
   background: transparent;
-  padding: 2px 8px;
+  padding: 4px 8px;
   font: inherit;
   font-size: 12px;
   color: var(--color-fg);
@@ -127,7 +127,7 @@
   background: var(--code-gutter-bg);
   color: var(--code-gutter);
   text-align: right;
-  padding: 0 10px 0 12px;
+  padding: 0 12px;
   font-variant-numeric: tabular-nums;
 }
 .code-ln::before {
@@ -181,7 +181,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 6px 10px;
+  padding: 8px 12px;
   background: var(--code-head-bg);
   border-bottom: 1px solid var(--code-border);
   font-size: 12px;
@@ -266,7 +266,7 @@
   color: var(--color-warn);
   border: 1px solid var(--color-warn);
   border-radius: 3px;
-  padding: 0 2px;
+  padding: 0 4px;
   font-size: 11px;
 }
 
@@ -276,7 +276,7 @@
     grid-template-columns: 40px 16px minmax(0, 1fr);
   }
   .code-ln {
-    padding: 0 6px 0 6px;
+    padding: 0 8px;
   }
 }
 
@@ -290,7 +290,7 @@
 }
 .code-seg .code-btn {
   border-radius: 0;
-  margin-left: -1px;
+  margin-left: -1px; /* scale-ok: borders collapse */
 }
 .code-seg .code-btn:first-child {
   border-radius: 6px 0 0 6px;

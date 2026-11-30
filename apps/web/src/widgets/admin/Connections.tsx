@@ -492,7 +492,7 @@ function ConnectionActions({
           className="panel px-2 py-1 text-sm"
           data-testid={`connection-rekey-input-${row.id}`}
         />
-        <div className="flex gap-1.5">
+        <div className="flex gap-2">
           <button
             type="submit"
             disabled={rekey.isPending || token.trim() === ''}
@@ -526,7 +526,7 @@ function ConnectionActions({
         >
           Remove this {row.provider} connection? {removeConsequence(row.repo_count)}
         </p>
-        <div className="flex gap-1.5">
+        <div className="flex gap-2">
           <button
             type="button"
             disabled={remove.isPending}
@@ -564,7 +564,7 @@ function ConnectionActions({
   }
 
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div className="flex flex-wrap gap-2">
       {/* INS-75: the picker lists the forge's repositories live, so it opens
           on request rather than on every visit to Settings. */}
       {row.status !== 'removed' && (
@@ -868,7 +868,7 @@ export function Connections() {
           <label className="flex items-start gap-2 text-xs text-fg-muted">
             <input
               type="checkbox"
-              className="mt-0.5"
+              className="mt-1"
               checked={scheduledOnly}
               onChange={(e) => setScheduledOnly(e.target.checked)}
               data-testid="connection-scheduled-only"
@@ -883,7 +883,7 @@ export function Connections() {
             <button
               type="submit"
               disabled={create.isPending || credential.trim() === ''}
-              className="btn-primary rounded-md px-3 py-1.5 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="btn-primary rounded-md px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
               data-testid="connection-submit"
             >
               {create.isPending ? 'Connecting…' : 'Connect'}
