@@ -117,13 +117,13 @@ export function PlanItemCard({
       </div>
 
       {/* What "done" will mean, before anyone commits to it. */}
-      <p className="mt-1 text-xs text-fg-muted" data-testid={`plan-item-criterion-${item.id}`}>
+      <p className="mt-1 text-sm text-fg-muted" data-testid={`plan-item-criterion-${item.id}`}>
         {criterionInWords(item.verify_criterion, metricNames)}
       </p>
 
       {progress && (
         <p
-          className={`mt-1 text-xs ${regressed ? 'text-warn' : 'text-fg-muted'}`}
+          className={`mt-1 text-sm ${regressed ? 'text-warn' : 'text-fg-muted'}`}
           data-testid={`plan-item-progress-${item.id}`}
         >
           {progress}
@@ -133,7 +133,7 @@ export function PlanItemCard({
       {/* Evidence keys, not a copy of the data — the item points at the
           numbers that raised it so a reader can go and check. */}
       {Array.isArray(item.evidence.metricKeys) && (
-        <p className="mt-1 text-xs text-fg-faint" data-testid={`plan-item-evidence-${item.id}`}>
+        <p className="mt-1 text-sm text-fg-faint" data-testid={`plan-item-evidence-${item.id}`}>
           Evidence:{' '}
           {(item.evidence.metricKeys as string[]).map((k, i) => {
             // W20-20 (UX_TODO DSH-44): each metric opens the list or tab
@@ -161,7 +161,7 @@ export function PlanItemCard({
       )}
 
       {agreementKind && (
-        <p className="mt-1 text-xs text-fg-faint" data-testid={`plan-item-agreement-${item.id}`}>
+        <p className="mt-1 text-sm text-fg-faint" data-testid={`plan-item-agreement-${item.id}`}>
           Raised by working agreement: {agreementKind.replace(/_/g, ' ')}
           {breaches.length > 0 && (
             <>
@@ -188,7 +188,7 @@ export function PlanItemCard({
           ids the row carries, linked back to the review they came from. A
           metric item has none, and shows none. */}
       {findingIds.length > 0 && (
-        <p className="mt-1 text-xs text-fg-faint" data-testid={`plan-item-findings-${item.id}`}>
+        <p className="mt-1 text-sm text-fg-faint" data-testid={`plan-item-findings-${item.id}`}>
           Findings:{' '}
           {findingIds.map((id, i) => (
             <span key={id}>
@@ -251,7 +251,7 @@ export function PlanItemCard({
         {item.status === 'regressed' && (
           <button
             type="button"
-            className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-md border border-border text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
             data-testid={`plan-restart-${item.id}`}
             disabled={transition.isPending}
             onClick={() => transition.mutate({ status: 'in_progress' })}
@@ -262,7 +262,7 @@ export function PlanItemCard({
         {(item.status === 'proposed' || item.status === 'regressed') && (
           <button
             type="button"
-            className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-md border border-border text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
             data-testid={`plan-dismiss-${item.id}`}
             disabled={transition.isPending}
             aria-expanded={dismissing}
@@ -275,7 +275,7 @@ export function PlanItemCard({
           <>
             <button
               type="button"
-              className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="rounded-md border border-border text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
               data-testid={`plan-accept-${item.id}`}
               disabled={transition.isPending}
               onClick={() => transition.mutate({ status: 'accepted' })}
@@ -287,7 +287,7 @@ export function PlanItemCard({
         {item.status === 'dismissed' && (
           <button
             type="button"
-            className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-md border border-border text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
             data-testid={`plan-restore-${item.id}`}
             disabled={transition.isPending}
             onClick={() => transition.mutate({ status: 'proposed' })}
@@ -299,7 +299,7 @@ export function PlanItemCard({
         {item.status === 'accepted' && (
           <button
             type="button"
-            className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-md border border-border text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
             data-testid={`plan-unaccept-${item.id}`}
             disabled={transition.isPending}
             onClick={() => transition.mutate({ status: 'proposed' })}
@@ -310,7 +310,7 @@ export function PlanItemCard({
         {item.status === 'accepted' && (
           <button
             type="button"
-            className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-md border border-border text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
             data-testid={`plan-start-${item.id}`}
             disabled={transition.isPending}
             onClick={() => transition.mutate({ status: 'in_progress' })}
@@ -327,7 +327,7 @@ export function PlanItemCard({
         {item.status === 'in_progress' && (
           <button
             type="button"
-            className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-md border border-border text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
             data-testid={`plan-pause-${item.id}`}
             disabled={transition.isPending}
             onClick={() => transition.mutate({ status: 'accepted' })}
@@ -374,7 +374,7 @@ export function PlanItemCard({
           </label>
           <button
             type="submit"
-            className="rounded-md border border-crit/40 px-2 py-1 text-xs text-crit hover:border-crit focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
+            className="rounded-md border border-crit/40 text-xs text-crit hover:border-crit focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50 inline-flex items-center justify-center h-8 px-3"
             data-testid={`plan-dismiss-confirm-${item.id}`}
             disabled={transition.isPending || reason.trim().length === 0}
           >
@@ -382,7 +382,7 @@ export function PlanItemCard({
           </button>
           <button
             type="button"
-            className="rounded-md border border-border px-2 py-1 text-xs"
+            className="rounded-md border border-border text-xs inline-flex items-center justify-center h-8 px-3"
             onClick={() => setDismissing(false)}
           >
             Keep it

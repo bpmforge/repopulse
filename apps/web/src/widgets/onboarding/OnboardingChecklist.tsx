@@ -97,7 +97,7 @@ export function OnboardingChecklist({ hasRepos }: Props) {
         <div>
           <button
             type="button"
-            className="rounded-md border border-border px-3 py-1 text-xs text-fg-muted hover:border-accent hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-md border border-border text-xs text-fg-muted hover:border-accent hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
             data-testid="onboarding-dismiss"
             disabled={dismiss.isPending}
             onClick={() => dismiss.mutate({ onboardingDismissed: true })}

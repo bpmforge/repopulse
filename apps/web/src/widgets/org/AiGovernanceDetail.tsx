@@ -139,7 +139,7 @@ export function AiGovernanceDetail({ window, search }: Props) {
                 </tbody>
               </table>
             </div>
-            <p className="text-xs text-fg-muted" data-testid="governance-left-out">
+            <p className="text-sm text-fg-muted" data-testid="governance-left-out">
               Left out of every comparison: {data.counts.automationCommits} commits by automation
               (dependency bots and the like) and {data.counts.unknownCommits} ingested before
               authorship signals were recorded
@@ -158,7 +158,7 @@ export function AiGovernanceDetail({ window, search }: Props) {
         >
           <div className="flex flex-col gap-3 text-sm">
             {!data.anyComparable && (
-              <p className="text-xs text-fg" role="note" data-testid="governance-small-sample">
+              <p className="text-sm text-fg" role="note" data-testid="governance-small-sample">
                 No measure has a big enough sample in this window to compare the two. Each row says
                 what it needs; a longer window usually gets there.
               </p>
@@ -201,19 +201,19 @@ export function AiGovernanceDetail({ window, search }: Props) {
                       </dd>
                     </div>
                   </dl>
-                  <p className="text-xs text-fg-muted">{m.basis}</p>
-                  {m.note ? <p className="text-xs text-fg-muted">{m.note}</p> : null}
+                  <p className="text-sm text-fg-muted">{m.basis}</p>
+                  {m.note ? <p className="text-sm text-fg-muted">{m.note}</p> : null}
                 </li>
               ))}
             </ul>
             {!data.findingsMeasured ? (
-              <p className="text-xs text-fg-muted" data-testid="governance-findings-unmeasured">
+              <p className="text-sm text-fg-muted" data-testid="governance-findings-unmeasured">
                 Findings per KLOC is not measured here: no scan or analysis pass finished in this
                 window, so a zero would mean &ldquo;nobody looked&rdquo;, not &ldquo;nothing
                 found&rdquo;.
               </p>
             ) : data.unattributedFindings > 0 ? (
-              <p className="text-xs text-fg-muted" data-testid="governance-unattributed">
+              <p className="text-sm text-fg-muted" data-testid="governance-unattributed">
                 {data.unattributedFindings} findings could not be traced to a classified change and
                 are left out of findings per KLOC.
               </p>
@@ -250,7 +250,7 @@ export function AiGovernanceDetail({ window, search }: Props) {
             Edit the authorship patterns →
           </Link>
         ) : (
-          <p className="text-xs text-fg-muted">An admin can edit the patterns under Settings.</p>
+          <p className="text-sm text-fg-muted">An admin can edit the patterns under Settings.</p>
         )}
       </section>
       {/* W20-18 (UX_TODO AI-48; decision 2026-10-20): oversight of RepoPulse's
@@ -262,7 +262,7 @@ export function AiGovernanceDetail({ window, search }: Props) {
         data-testid="governance-own-ai-use"
       >
         <SectionHeader title="RepoPulse’s own AI use" as="h2" />
-        <p className="text-xs text-fg-muted">
+        <p className="text-sm text-fg-muted">
           This page compares AI-written and human code in your repositories. What RepoPulse itself
           sends to models (calls, tokens and estimated spend per month and model, every request that
           left your network, the workspace-wide AI switch and every scheduled AI pass) is on
@@ -278,7 +278,7 @@ export function AiGovernanceDetail({ window, search }: Props) {
             See AI spend and the egress audit →
           </Link>
         ) : (
-          <p className="text-xs text-fg-muted">An admin can see it under Settings → Analysis.</p>
+          <p className="text-sm text-fg-muted">An admin can see it under Settings → Analysis.</p>
         )}
       </section>
     </div>

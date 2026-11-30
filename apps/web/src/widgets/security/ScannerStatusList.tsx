@@ -438,7 +438,7 @@ function ScannerToggle({
         role="switch"
         aria-checked={scanner.enabled}
         aria-label={`${scanner.display_name}: ${scanner.enabled ? 'on' : 'off'} for this repository`}
-        className="rounded-md border border-border px-2 py-1 hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+        className="rounded-md border border-border hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
         data-testid={`scanner-toggle-${scanner.key}`}
         disabled={put.isPending}
         onClick={() => (scanner.enabled ? send(false) : setAsking(true))}
@@ -459,7 +459,7 @@ function ScannerToggle({
           <div className="flex gap-1">
             <button
               type="button"
-              className="rounded-md border border-border px-2 py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="rounded-md border border-border focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
               data-testid={`scanner-toggle-yes-${scanner.key}`}
               onClick={() => send(true)}
             >
@@ -467,7 +467,7 @@ function ScannerToggle({
             </button>
             <button
               type="button"
-              className="rounded-md border border-border px-2 py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="rounded-md border border-border focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
               onClick={() => setAsking(false)}
             >
               Cancel

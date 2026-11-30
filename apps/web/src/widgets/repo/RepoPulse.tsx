@@ -28,7 +28,7 @@ export function RepoPulse({ repoId, window }: Props) {
         <TopRisksCard repoId={repoId} />
         <section className="panel flex flex-col gap-2 p-4" data-testid="repo-next-steps">
           <h2 className="text-sm font-medium">Improvement plan</h2>
-          <p className="text-xs text-fg-muted">
+          <p className="text-sm text-fg-muted">
             A plan ranks the fixes for the thresholds this repository is breaching, and closes each
             one when its number moves.
           </p>

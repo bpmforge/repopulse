@@ -161,7 +161,7 @@ export function ProposeRuleForm({ seed, onClose }: { seed?: RuleSeed; onClose?: 
         if (problems.length === 0) propose.mutate(ruleBody(draft));
       }}
     >
-      <p className="text-xs text-fg-muted">
+      <p className="text-sm text-fg-muted">
         A proposed rule does not run. An admin accepts it to shadow, where its findings are measured
         and kept out of every score; it counts only once promoted, after at least 20 findings over
         30 days with under 20% marked false positive.
@@ -280,7 +280,7 @@ export function ProposeRuleForm({ seed, onClose }: { seed?: RuleSeed; onClose?: 
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <button
           type="submit"
-          className="rounded-md btn-primary px-2 py-1 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          className="rounded-md btn-primary disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
           data-testid="propose-rule-submit"
           disabled={problems.length > 0 || propose.isPending}
           aria-busy={propose.isPending || undefined}
@@ -299,7 +299,7 @@ export function ProposeRuleForm({ seed, onClose }: { seed?: RuleSeed; onClose?: 
       </div>
       <ErrorNote error={propose.error} testId="propose-rule-error" />
       {propose.isSuccess && (
-        <p className="text-xs" role="status" data-testid="propose-rule-done">
+        <p className="text-sm" role="status" data-testid="propose-rule-done">
           Proposed <span className="font-mono">{propose.data.rule_id}</span>. It is listed under
           Settings → Rules as proposed and does not run until it is accepted to shadow.
         </p>

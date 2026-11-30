@@ -284,10 +284,10 @@ export function TriageQueue({
           <h2 ref={headingRef} tabIndex={-1} className="text-lg font-semibold outline-none">
             End of this page
           </h2>
-          <p className="text-sm" data-testid="triage-summary">
+          <p className="text-base" data-testid="triage-summary">
             {summary}
           </p>
-          <p className="text-xs text-fg-muted" data-testid="triage-end-note">
+          <p className="text-sm text-fg-muted" data-testid="triage-end-note">
             {next && onNextPage
               ? 'More findings match these filters on the next page.'
               : 'This was the last page of findings matching these filters.'}
@@ -296,7 +296,7 @@ export function TriageQueue({
             {next && onNextPage && (
               <button
                 type="button"
-                className="rounded-md btn-primary px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                className="rounded-md btn-primary text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-10 px-3"
                 data-testid="triage-next-page"
                 onClick={() => onNextPage(next)}
               >
@@ -369,7 +369,7 @@ export function TriageQueue({
       {/* Evidence inline — the whole reason a stepper beats a list: the thing
           you need in order to decide is already on screen. */}
       <EvidenceCode finding={current} />
-      <p className="text-sm">{current.recommendation}</p>
+      <p className="text-base">{current.recommendation}</p>
 
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex max-w-lg flex-1 flex-col gap-1 text-xs text-fg-muted">
@@ -474,12 +474,12 @@ export function TriageQueue({
       </div>
 
       {hint && (
-        <p className="text-xs" data-testid="triage-hint" role="status">
+        <p className="text-sm" data-testid="triage-hint" role="status">
           {hint}
         </p>
       )}
       {pendingHere && (
-        <p className="text-xs text-fg-muted" data-testid="triage-pending" aria-live="polite">
+        <p className="text-sm text-fg-muted" data-testid="triage-pending" aria-live="polite">
           {pendingHere === 'confirmed' ? 'Confirming…' : 'Dismissing…'}
         </p>
       )}
@@ -488,7 +488,7 @@ export function TriageQueue({
       {/* The exit summary carries the false-positive count, which is the same
           number the analysis-quality widget reads — triage is where that metric
           actually comes from. */}
-      <p className="text-xs text-fg-faint" data-testid="triage-summary">
+      <p className="text-sm text-fg-faint" data-testid="triage-summary">
         {summary}
       </p>
     </div>

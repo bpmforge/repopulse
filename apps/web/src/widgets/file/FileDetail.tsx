@@ -178,7 +178,7 @@ export function FileDetailScreen({ repoId, path }: Props) {
           thing on the page and read as belonging to the repository header. */}
       {noCommits ? (
         <p
-          className="panel-inset px-3 py-2 text-sm text-fg-muted"
+          className="panel-inset px-3 py-2 text-base text-fg-muted"
           role="note"
           data-testid="file-no-commits"
         >

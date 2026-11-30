@@ -67,11 +67,11 @@ export function AttentionFeed({ window, search }: Props) {
       emptyMessage="Every measured repository is in the healthy band (75 or above), and no file intent needs a look."
     >
       {items.length > 0 ? (
-        <p className="mb-2 text-xs text-fg-muted" data-testid="attention-caption">
+        <p className="mb-2 text-sm text-fg-muted" data-testid="attention-caption">
           Repositories scoring below 75, lowest first.
         </p>
       ) : (
-        <p className="mb-2 text-xs text-fg-muted" data-testid="attention-caption">
+        <p className="mb-2 text-sm text-fg-muted" data-testid="attention-caption">
           Every measured repository is in the healthy band (75 or above).
         </p>
       )}
@@ -102,7 +102,7 @@ export function AttentionFeed({ window, search }: Props) {
       </ul>
       {intents.length > 0 && (
         <>
-          <p className="mb-2 mt-3 text-xs text-fg-muted" data-testid="attention-intents-caption">
+          <p className="mb-2 mt-3 text-sm text-fg-muted" data-testid="attention-intents-caption">
             File intents that need a look, longest-standing first.
           </p>
           <ul className="flex flex-col gap-2" data-testid="attention-intents">

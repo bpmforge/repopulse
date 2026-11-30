@@ -108,14 +108,14 @@ export function ModelEval() {
       emptyMessage="No model configured and none measured yet."
     >
       <div className="flex flex-col gap-2" data-testid="model-eval" id="quality-per-model">
-        <p className="text-xs text-fg-muted">
+        <p className="text-sm text-fg-muted">
           How each model did on labelled test cases, per role. <strong>Precision (P)</strong>: of
           what it reported, how much was real. <strong>Recall (R)</strong>: of the planted defects,
           how many it found.
         </p>
         {/* W20-11 (UX_TODO AI-28): the table showed numbers and helped decide
             nothing. A short reading guide, and the way to act on it. */}
-        <p className="text-xs text-fg-muted" data-testid="model-eval-guide">
+        <p className="text-sm text-fg-muted" data-testid="model-eval-guide">
           <strong>Reading it:</strong> each role has only four cases, so one case moves a number by
           25 points or more; read a gap smaller than that as a tie. For Security and Triage, low
           recall matters most (a missed real issue); for the other roles, low precision means noise
@@ -287,7 +287,7 @@ export function ModelEval() {
             </div>
           ))}
         {unmeasured.length > 0 ? (
-          <p className="text-xs text-fg-muted" data-testid="model-eval-how-to-measure">
+          <p className="text-sm text-fg-muted" data-testid="model-eval-how-to-measure">
             <strong>Not measured yet:</strong> {unmeasured.join(', ')}. Measuring is not run from
             this screen: from a RepoPulse checkout, run{' '}
             <code className="font-mono break-all">{MEASURE_COMMAND}</code>. Expect about an hour per

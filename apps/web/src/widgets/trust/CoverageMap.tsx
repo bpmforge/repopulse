@@ -52,13 +52,13 @@ function Section<T>({
               : `${section.items.length} listed`}
         </span>
       </h3>
-      <p className="mt-1 text-xs text-fg-muted" data-testid={`${testId}-checked`}>
+      <p className="mt-1 text-sm text-fg-muted" data-testid={`${testId}-checked`}>
         {section.checked}
       </p>
       {section.items.length > 0 ? (
         children(section.items)
       ) : section.evidence === 'known' ? (
-        <p className="mt-1 text-xs text-fg-faint">{none}</p>
+        <p className="mt-1 text-sm text-fg-faint">{none}</p>
       ) : null}
     </section>
   );

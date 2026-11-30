@@ -362,7 +362,7 @@ function ReportCenter() {
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
-              className="rounded-md btn-primary px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="rounded-md btn-primary text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-10 px-3"
               data-testid="generate-report"
               disabled={generate.isPending || missingRepo}
               title={missingRepo ? 'Choose the repository this report is about' : undefined}
@@ -494,7 +494,7 @@ function ReportCenter() {
             {cursors.length > 1 && (
               <button
                 type="button"
-                className="rounded-md border border-border px-2 py-1 hover:border-accent"
+                className="rounded-md border border-border hover:border-accent inline-flex items-center justify-center h-8 px-3"
                 onClick={() => setCursors((c) => c.slice(0, -1))}
                 data-testid="history-newer"
               >
@@ -504,7 +504,7 @@ function ReportCenter() {
             {data?.next_cursor && (
               <button
                 type="button"
-                className="rounded-md border border-border px-2 py-1 hover:border-accent"
+                className="rounded-md border border-border hover:border-accent inline-flex items-center justify-center h-8 px-3"
                 onClick={() => setCursors((c) => [...c, data.next_cursor ?? null])}
                 data-testid="history-older"
               >
@@ -560,12 +560,12 @@ export function SchedulesPanel() {
       onRetry={() => void refetch()}
       testId="report-schedules"
     >
-      <p className="mb-2 text-xs text-fg-muted">
+      <p className="mb-2 text-sm text-fg-muted">
         Scheduled reports cover every repository and run at 03:00 on the 1st of the month (or of
         each quarter), after the nightly snapshot. They appear in History when ready.
       </p>
       {items.length === 0 ? (
-        <p className="text-sm text-fg-muted" data-testid="schedules-empty">
+        <p className="text-base text-fg-muted" data-testid="schedules-empty">
           Nothing is scheduled.
         </p>
       ) : (
@@ -634,7 +634,7 @@ export function SchedulesPanel() {
         </label>
         <button
           type="button"
-          className="rounded-md btn-primary px-3 py-2 text-sm disabled:opacity-50"
+          className="rounded-md btn-primary text-sm disabled:opacity-50 inline-flex items-center justify-center h-10 px-3"
           data-testid="schedule-add"
           disabled={add.isPending}
           onClick={() => add.mutate({ type, cadence, window_days: windowDays })}
@@ -961,7 +961,7 @@ function ReportDiff({ pair: [before, after] }: { pair: [ReportRow, ReportRow] })
         {data?.comparable === false ? (
           // Refusing is the honest answer: a diff across scopes would render a
           // change in what was measured as a change in the work.
-          <p className="text-sm text-fg-muted" data-testid="diff-refused">
+          <p className="text-base text-fg-muted" data-testid="diff-refused">
             {data.reason}
           </p>
         ) : (

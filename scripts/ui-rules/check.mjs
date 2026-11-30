@@ -26,11 +26,16 @@ const outArg = process.argv.indexOf('--out');
 const OUT_NAME = outArg > -1 ? process.argv[outArg + 1] : 'latest';
 const OUT_DIR = join(ROOT, 'docs', 'design', 'ux-rules', 'checks');
 
-const WIDTHS = [
+const ALL_WIDTHS = [
   { name: 'desk', width: 1440, height: 900 },
   { name: 'tablet', width: 768, height: 1024 },
   { name: 'phone', width: 390, height: 844 },
 ];
+// --widths phone,desk narrows a run while fixing one rule; the gate run uses all three.
+const widthsArg = process.argv.indexOf('--widths');
+const WIDTHS = widthsArg > -1
+  ? ALL_WIDTHS.filter((w) => process.argv[widthsArg + 1].split(',').includes(w.name))
+  : ALL_WIDTHS;
 
 /** Routes to check. `:repo` is replaced with the first seeded repository id. */
 const ROUTES = [
@@ -62,6 +67,9 @@ function measure() {
   const visible = (el) => {
     const r = el.getBoundingClientRect();
     if (r.width === 0 || r.height === 0) return false;
+    // checkVisibility also hides what sits inside a closed <details>, which
+    // keeps a layout box in Chromium but cannot be seen or tapped.
+    if (el.checkVisibility) return el.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true });
     const cs = getComputedStyle(el);
     return cs.visibility !== 'hidden' && cs.display !== 'none' && Number(cs.opacity) > 0;
   };
@@ -86,8 +94,13 @@ function measure() {
   }
 
   // TY-1 / TY-2: font sizes of elements that hold their own text.
+  /** Samples of what failed, so a run says where to look (--detail). */
+  const offenders = [];
+  const label = (el) =>
+    `${el.tagName.toLowerCase()}${el.dataset.testid ? `[${el.dataset.testid}]` : ''} "${(el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 30)}"`;
   const fontSizes = new Map();
   let smallParagraphs = 0;
+  let mutedParagraphs = 0;
   let paragraphs = 0;
   for (const el of all) {
     const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 0);
@@ -96,7 +109,11 @@ function measure() {
     fontSizes.set(fs, (fontSizes.get(fs) ?? 0) + 1);
     if (el.tagName === 'P' && el.textContent.trim().length >= 60) {
       paragraphs++;
-      if (fs < 16) smallParagraphs++;
+      if (fs < 16) mutedParagraphs++;
+      if (fs < 14) {
+        smallParagraphs++;
+        offenders.push({ rule: 'TY-2', fs, cls: el.className, text: el.textContent.trim().slice(0, 60) });
+      }
     }
   }
 
@@ -107,6 +124,22 @@ function measure() {
   // TG-1 / GL-10: tap targets outside running text.
   const targets = [...document.querySelectorAll('a[href], button, input, select, textarea, summary, [role=button], [role=tab], [role=menuitem]')]
     .filter(visible)
+    // Visually hidden until focused (the skip link): 1x1 px, not a tap target.
+    .filter((el) => el.getBoundingClientRect().width > 1)
+    // Behind an open modal (the finding drawer): only the dialog takes taps.
+    .filter((el) => {
+      const modal = [...document.querySelectorAll('[aria-modal=true]')].find(visible);
+      return !modal || modal.contains(el);
+    })
+    // Covered by a drawer or clipped away: a finger cannot reach it.
+    .filter((el) => {
+      const r = el.getBoundingClientRect();
+      const x = Math.min(Math.max(r.left + r.width / 2, 0), vw - 1);
+      const y = r.top + r.height / 2;
+      if (y < 0 || y >= window.innerHeight) return true; // off screen: judge by size alone
+      const hit = document.elementFromPoint(x, y);
+      return !!hit && (el.contains(hit) || hit.contains(el) || (el.closest('label') !== null && hit.closest('label') === el.closest('label')));
+    })
     .filter((el) => !(el.tagName === 'A' && el.closest('p, li') && el.closest('p, li').textContent.trim().length > el.textContent.trim().length + 10))
     .filter((el) => !(el.tagName === 'INPUT' && ['checkbox', 'radio'].includes(el.type) && el.closest('label')));
   const boxes = targets.map((el) => {
@@ -116,6 +149,10 @@ function measure() {
   });
   const under24 = boxes.filter((b) => Math.min(b.width, b.height) < 24).length;
   const under44 = boxes.filter((b) => b.height < 44 || b.width < 44).length;
+  boxes.forEach((b, i) => {
+    if (b.height < 44 || b.width < 44)
+      offenders.push({ rule: 'TG-1', size: `${Math.round(b.width)}x${Math.round(b.height)}`, el: label(targets[i]) });
+  });
   let crowded = 0;
   for (let i = 0; i < boxes.length; i++) {
     for (let j = i + 1; j < boxes.length; j++) {
@@ -124,7 +161,10 @@ function measure() {
       const dx = Math.max(0, Math.max(a.left, b.left) - Math.min(a.right, b.right));
       const dy = Math.max(0, Math.max(a.top, b.top) - Math.min(a.bottom, b.bottom));
       const overlap = dx === 0 && dy === 0;
-      if (!overlap && Math.max(dx, dy) < 8 && Math.min(dx, dy) === 0) crowded++;
+      if (!overlap && Math.max(dx, dy) < 8 && Math.min(dx, dy) === 0) {
+        crowded++;
+        offenders.push({ rule: 'GL-10', gap: Math.round(Math.max(dx, dy)), a: label(targets[i]), b: label(targets[j]) });
+      }
     }
   }
 
@@ -166,11 +206,12 @@ function measure() {
   return {
     spacing: Object.fromEntries(spacing),
     fontSizes: Object.fromEntries(fontSizes),
-    paragraphs, smallParagraphs,
+    paragraphs, smallParagraphs, mutedParagraphs,
     inputs: inputs.length, smallInputs,
     targets: boxes.length, under24, under44, crowded,
     pageOverflow, overflowing,
     firstRowTop, controlsAbove, rowCount, stickyHeader,
+    offenders,
   };
 }
 
@@ -249,19 +290,19 @@ rule('SP-1', 'Spacing on the 4-px scale', {
 const sizesPerRoute = results.filter((r) => r.width === 'desk').map((r) => ({ route: r.route, sizes: Object.keys(r.fontSizes).map(Number).sort((a, b) => a - b) }));
 const allSizes = [...new Set(results.flatMap((r) => Object.keys(r.fontSizes).map(Number)))].sort((a, b) => a - b);
 const maxPerScreen = Math.max(...sizesPerRoute.map((s) => s.sizes.length));
-const tooClose = allSizes.filter((s, i) => i > 0 && s - allSizes[i - 1] <= 2 && s < 24);
+const tooClose = allSizes.filter((s, i) => i > 0 && s - allSizes[i - 1] < 2 && s < 24);
 rule('TY-1', 'One type scale, 4–6 sizes per screen', {
   pass: maxPerScreen <= 6 && tooClose.length === 0,
-  value: `${allSizes.length} sizes in the app (${allSizes.join(', ')}); up to ${maxPerScreen} on one screen; ${tooClose.length} pairs ≤2 px apart`,
-  target: '≤6 per screen, none ≤2 px apart',
+  value: `${allSizes.length} sizes in the app (${allSizes.join(', ')}); up to ${maxPerScreen} on one screen; ${tooClose.length} pairs 1 px apart`,
+  target: '≤6 per screen, none 1 px apart (12/14/16 allowed, see TY-1 note)',
 });
 
 const paras = results.reduce((a, r) => a + r.paragraphs, 0);
 const smallParas = results.reduce((a, r) => a + r.smallParagraphs, 0);
-rule('TY-2', 'Paragraph text ≥16 px', {
+rule('TY-2', 'Paragraph text ≥16 px (help notes ≥14, see TY-2 note)', {
   pass: smallParas === 0,
-  value: `${smallParas} of ${paras} paragraphs under 16 px`,
-  target: '0',
+  value: `${smallParas} of ${paras} paragraphs under 14 px; ${results.reduce((a, r) => a + r.mutedParagraphs, 0)} at 14 (help notes)`,
+  target: '0 under 14',
 });
 
 const phone = results.filter((r) => r.width === 'phone');

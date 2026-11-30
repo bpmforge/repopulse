@@ -369,7 +369,7 @@ function CodeHealthTab() {
         <WidgetFrame title="Most complex functions" state={state} {...retry} testId="ch-complexity">
           {data &&
             (data.worst_complexity.length === 0 ? (
-              <p className="text-sm text-fg-muted" data-testid="ch-complexity-empty">
+              <p className="text-base text-fg-muted" data-testid="ch-complexity-empty">
                 {complexityEmptyCopy(data.scanners.find((s) => s.key === 'code_health_tools'))}
               </p>
             ) : (
@@ -444,7 +444,7 @@ function RuleList({
     <section data-testid={testId}>
       <h3 className="section-label">{title}</h3>
       {rules.length === 0 ? (
-        <p className="text-sm text-fg-muted">{emptyMessage}</p>
+        <p className="text-base text-fg-muted">{emptyMessage}</p>
       ) : (
         <ul className="flex flex-col">
           {rules.map((rule) => (

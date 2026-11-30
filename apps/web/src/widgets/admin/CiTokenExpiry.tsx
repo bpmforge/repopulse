@@ -67,7 +67,7 @@ export function CiTokenExpiryNotice() {
       <p className="font-medium">
         {due.length === 1 ? 'A CI token needs' : `${due.length} CI tokens need`} replacing
       </p>
-      <p className="mt-1 text-xs text-fg-muted">
+      <p className="mt-1 text-sm text-fg-muted">
         Pipelines using an expired token fail with exit code 3. Create a replacement, put it in the
         pipeline&apos;s REPOPULSE_TOKEN, then revoke the old one.
       </p>

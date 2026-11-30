@@ -37,7 +37,7 @@ export function SecretRotated({
 
   if (finding.dismiss_reason === 'rotated' && finding.status === 'resolved') {
     return (
-      <p className="text-xs text-fg-muted" data-testid="secret-rotated-done">
+      <p className="text-sm text-fg-muted" data-testid="secret-rotated-done">
         Recorded as rotated. A rotated secret stays closed even when a later scan sees it again in
         the history.
       </p>

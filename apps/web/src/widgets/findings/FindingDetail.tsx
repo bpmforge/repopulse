@@ -53,7 +53,7 @@ const ACTION_BUTTON =
 
 /** One card in the finding's card list (W26-02). */
 const CARD = 'panel flex scroll-mt-4 flex-col gap-2 px-4 pt-4 pb-4';
-const CARD_TITLE = 'text-[15px] font-semibold text-fg';
+const CARD_TITLE = 'text-base font-semibold text-fg';
 /** Status moves are the card's main act, so they get full-size buttons (W26-02). */
 const STATUS_BUTTON =
   'min-w-[7.5rem] rounded-md border border-border px-3 py-2 text-sm hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent';
@@ -263,7 +263,7 @@ export function FindingDetail({
             panel is what a shared link opens, with no list around it. */}
         {finding.experimental ? (
           <p
-            className="flex flex-wrap items-center gap-2 rounded-sm border border-dashed border-fg-faint px-3 py-2 text-xs text-fg-muted"
+            className="flex flex-wrap items-center gap-2 rounded-sm border border-dashed border-fg-faint px-3 py-2 text-sm text-fg-muted"
             data-testid="finding-shadow-note"
             role="note"
           >
@@ -281,7 +281,7 @@ export function FindingDetail({
           The issue
         </h3>
         <EvidenceCode finding={finding} />
-        <p className="font-mono text-xs text-fg-faint">
+        <p className="font-mono text-sm text-fg-faint">
           {/* THE LOCATION IS NOW A LINK (W16-41). It was plain text, so on a
                 triage tool whose whole workflow is "look at this one", the step
                 after reading a finding was to go and find the file by hand.
@@ -291,7 +291,7 @@ export function FindingDetail({
               href={finding.forge.url}
               target="_blank"
               rel="noreferrer"
-              className="text-accent underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="text-accent underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent max-sm:inline-flex max-sm:min-h-11 max-sm:items-center"
               data-testid="finding-forge-link"
             >
               {locationOf(finding)}
@@ -305,7 +305,7 @@ export function FindingDetail({
           // scan's commit it opens the default branch, where line 15 may no
           // longer be the line this finding is about — worth one sentence
           // rather than a link that silently means something else.
-          <p className="text-xs text-fg-faint" data-testid="finding-forge-ref-note">
+          <p className="text-sm text-fg-faint" data-testid="finding-forge-ref-note">
             Opens the default branch — this finding records no commit, so the lines may have moved
             since it was raised.
           </p>
@@ -316,7 +316,7 @@ export function FindingDetail({
         <h3 id="finding-todo-h" className={CARD_TITLE}>
           What to do
         </h3>
-        <p className="text-sm" data-testid="finding-recommendation">
+        <p className="text-base" data-testid="finding-recommendation">
           {finding.recommendation}
         </p>
 
@@ -537,10 +537,10 @@ export function FindingDetail({
         {/* The note is required by the API too — a dismissal with no reason is
             unreviewable six months later, which is exactly when it matters. */}
         {note.trim() === '' && (
-          <p className="text-xs text-fg-faint">A note is required before changing status.</p>
+          <p className="text-sm text-fg-faint">A note is required before changing status.</p>
         )}
         {allowed.some((to) => CLOSING.includes(to)) && (
-          <p className="text-xs text-fg-faint" data-testid="finding-dismiss-rule">
+          <p className="text-sm text-fg-faint" data-testid="finding-dismiss-rule">
             {closingLocked
               ? "Dismiss and Won't fix: admins only for this finding (high or critical, or raised on a pull request that is still open). Ask an admin, or Confirm it."
               : `Dismiss and Won't fix need a note of at least ${DISMISS_NOTE_MIN} characters${
@@ -550,7 +550,7 @@ export function FindingDetail({
         )}
         {/* W20-08 (UX_TODO FND-58): whether waiting for a re-scan will close it. */}
         {(finding.status === 'open' || finding.status === 'confirmed') && (
-          <p className="text-xs text-fg-faint" data-testid="finding-auto-close">
+          <p className="text-sm text-fg-faint" data-testid="finding-auto-close">
             {autoCloseNote(finding)}
           </p>
         )}
@@ -654,14 +654,14 @@ export function FindingDetail({
           invalidate={[...invalidate, [FINDING_BY_ID_ENDPOINT]]}
         />
         {/* W20-21 (UX_TODO FND-47): said, rather than left to be discovered. */}
-        <p className="text-xs text-fg-faint" data-testid="finding-handoff-note">
+        <p className="text-sm text-fg-faint" data-testid="finding-handoff-note">
           Findings have no assignee in RepoPulse. To hand one to a developer, open a ticket in your
           tracker (Copy review summary gives you the text) and link it above.
         </p>
 
         {/* W20-21 / W20-25 (UX_TODO FND-63): what crosses between the two tools. */}
         {finding.found_by?.kind === 'imported' && finding.found_by.source === 'code_scanning' && (
-          <p className="text-xs text-fg-muted" data-testid="finding-code-scanning-note" role="note">
+          <p className="text-sm text-fg-muted" data-testid="finding-code-scanning-note" role="note">
             Imported from GitHub code scanning. An alert dismissed on GitHub is dismissed here, with
             who dismissed it and why in History; one fixed there is resolved here. Triage here is
             not sent back to GitHub.
@@ -780,7 +780,7 @@ function ChangeMessage({
     <p
       ref={ref}
       tabIndex={-1}
-      className={`text-xs ${FOCUS_RING}`}
+      className={`text-sm ${FOCUS_RING}`}
       data-testid="finding-change-status"
       role="status"
     >

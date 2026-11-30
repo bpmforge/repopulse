@@ -96,7 +96,7 @@ export function CiTokens() {
             );
           }}
         >
-          <p className="text-xs text-fg-muted">
+          <p className="text-sm text-fg-muted">
             A CI token lets a pipeline read the findings on its pull requests, and nothing else. It
             reads only the repositories you tick, expires, and is shown once.{' '}
             <a
@@ -122,9 +122,9 @@ export function CiTokens() {
           </label>
           <fieldset className="flex flex-col gap-1">
             <legend className="text-xs text-fg-muted">Repositories it may read</legend>
-            {repos.isLoading && <p className="text-xs text-fg-muted">Loading repositories…</p>}
+            {repos.isLoading && <p className="text-sm text-fg-muted">Loading repositories…</p>}
             {repos.data && repos.data.items.length === 0 && (
-              <p className="text-xs text-fg-muted">
+              <p className="text-sm text-fg-muted">
                 No repositories yet. Add one under Connections first.
               </p>
             )}
@@ -163,7 +163,7 @@ export function CiTokens() {
             <button
               type="submit"
               disabled={!canCreate}
-              className="btn-primary rounded-md px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="btn-primary rounded-md text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-10 px-3"
               data-testid="ci-token-submit"
             >
               {create.isPending ? 'Creating…' : 'Create token'}
@@ -183,14 +183,14 @@ export function CiTokens() {
             <code className="break-all font-mono text-xs" data-testid="ci-token-secret">
               {minted.token}
             </code>
-            <p className="text-xs text-fg-muted">
+            <p className="text-sm text-fg-muted">
               Store it as a CI secret named <code className="font-mono">REPOPULSE_TOKEN</code>.
               Reads {minted.repo_ids.map(repoName).join(', ')} until {day(minted.expires_at)}.
             </p>
             <div className="flex gap-2">
               <button
                 type="button"
-                className="rounded-md border border-border px-2 py-1 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                className="rounded-md border border-border text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
                 data-testid="ci-token-copy"
                 onClick={() => void navigator.clipboard?.writeText(minted.token)}
               >
@@ -198,7 +198,7 @@ export function CiTokens() {
               </button>
               <button
                 type="button"
-                className="rounded-md border border-border px-2 py-1 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                className="rounded-md border border-border text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
                 data-testid="ci-token-dismiss"
                 onClick={() => setMinted(null)}
               >
@@ -288,7 +288,7 @@ function RevokeButton({ token }: { token: CiTokenRow }) {
           Any pipeline using it fails from its next run.
           <button
             type="button"
-            className="rounded-md border border-border px-2 py-1 text-crit focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-md border border-border text-crit focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
             data-testid={`ci-token-revoke-yes-${token.id}`}
             disabled={revoke.isPending}
             onClick={() => revoke.mutate(undefined, { onSettled: () => setAsking(false) })}
@@ -297,7 +297,7 @@ function RevokeButton({ token }: { token: CiTokenRow }) {
           </button>
           <button
             type="button"
-            className="rounded-md border border-border px-2 py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-md border border-border focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
             onClick={() => setAsking(false)}
           >
             Cancel
@@ -306,7 +306,7 @@ function RevokeButton({ token }: { token: CiTokenRow }) {
       ) : (
         <button
           type="button"
-          className="rounded-md border border-border px-2 py-1 hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          className="rounded-md border border-border hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
           data-testid={`ci-token-revoke-${token.id}`}
           onClick={() => setAsking(true)}
         >

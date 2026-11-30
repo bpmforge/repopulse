@@ -76,7 +76,7 @@ export function RiskAxesCard({ repoId, repos }: { repoId?: string; repos?: strin
             </details>
 
             {measured.length === 0 ? (
-              <p className="text-xs text-fg-muted" data-testid="axis-unmeasured-next">
+              <p className="text-sm text-fg-muted" data-testid="axis-unmeasured-next">
                 {noRepos ? (
                   <>
                     No repositories are tracked in this scope yet.{' '}

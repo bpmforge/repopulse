@@ -81,7 +81,7 @@ export function UserMenu({ placement = 'up' }: { placement?: 'up' | 'down' } = {
       <button
         type="button"
         ref={triggerRef}
-        className="min-h-6 min-w-6 rounded-sm px-2 py-1 text-sm text-fg-muted hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+        className="min-h-6 min-w-6 rounded-sm text-sm text-fg-muted hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
         data-testid="user-menu"
         aria-label={who ? `User menu (${who})` : 'User menu'}
         aria-expanded={open}
@@ -104,14 +104,14 @@ export function UserMenu({ placement = 'up' }: { placement?: 'up' | 'down' } = {
               worked, could not tell. */}
           {me ? (
             <div className="mb-1 border-b border-border px-1 pb-2" data-testid="user-menu-who">
-              <p className="truncate text-sm text-fg">{who ?? 'Signed in'}</p>
-              <p className="text-xs text-fg-faint">
+              <p className="truncate text-base text-fg">{who ?? 'Signed in'}</p>
+              <p className="text-sm text-fg-faint">
                 {me.role === 'admin' ? 'Admin' : 'Member'}
                 {me.workspace?.name ? ` · ${me.workspace.name}` : ''}
               </p>
             </div>
           ) : null}
-          <p className="px-1 pb-1 text-[11px] uppercase tracking-wide text-fg-faint">Home screen</p>
+          <p className="px-1 pb-1 text-sm uppercase tracking-wide text-fg-faint">Home screen</p>
           {PERSONAS.filter((p) => p !== 'admin' || me?.role === 'admin').map((persona) => {
             const current = me?.persona === persona;
             return (
@@ -122,7 +122,7 @@ export function UserMenu({ placement = 'up' }: { placement?: 'up' | 'down' } = {
                 aria-checked={current}
                 data-testid={`user-menu-persona-${persona}`}
                 tabIndex={-1}
-                className="flex w-full items-center gap-2 rounded-sm px-2 py-1 text-left text-sm text-fg-muted hover:bg-surface-2 hover:text-fg focus-visible:bg-surface-2 focus-visible:outline-none"
+                className="flex w-full items-center gap-2 rounded-sm text-left text-sm text-fg-muted hover:bg-surface-2 hover:text-fg focus-visible:bg-surface-2 focus-visible:outline-none h-8 px-3"
                 onClick={() => {
                   setPersona.mutate({ persona });
                   close(true);
@@ -171,7 +171,7 @@ export function UserMenu({ placement = 'up' }: { placement?: 'up' | 'down' } = {
               role="menuitem"
               data-testid="user-menu-signout"
               tabIndex={-1}
-              className="flex w-full items-center gap-2 rounded-sm px-2 py-1 text-left text-sm text-fg-muted hover:bg-surface-2 hover:text-fg focus-visible:bg-surface-2 focus-visible:outline-none"
+              className="flex w-full items-center gap-2 rounded-sm text-left text-sm text-fg-muted hover:bg-surface-2 hover:text-fg focus-visible:bg-surface-2 focus-visible:outline-none h-8 px-3"
               onClick={() => {
                 setOpen(false);
                 void signOutAndReload();
@@ -187,7 +187,7 @@ export function UserMenu({ placement = 'up' }: { placement?: 'up' | 'down' } = {
               role="menuitem"
               data-testid="user-menu-signout-everywhere"
               tabIndex={-1}
-              className="flex w-full items-center gap-2 rounded-sm px-2 py-1 text-left text-sm text-fg-muted hover:bg-surface-2 hover:text-fg focus-visible:bg-surface-2 focus-visible:outline-none"
+              className="flex w-full items-center gap-2 rounded-sm text-left text-sm text-fg-muted hover:bg-surface-2 hover:text-fg focus-visible:bg-surface-2 focus-visible:outline-none h-8 px-3"
               onClick={() => {
                 setOpen(false);
                 signOutEverywhereAndReload().catch((err: unknown) =>

@@ -125,7 +125,7 @@ export function HotspotLeaderboard({ window, search, limit = 10 }: Props) {
         {/* The honesty badge (W6-09). Rendered only when something IS hidden,
             so the common case stays quiet — but never silent when it matters. */}
         {(data?.suppressed_count ?? 0) > 0 && (
-          <p className="mb-2 text-xs text-fg-muted" data-testid="hotspot-suppressed">
+          <p className="mb-2 text-sm text-fg-muted" data-testid="hotspot-suppressed">
             {data?.suppressed_count} acknowledged file
             {data?.suppressed_count === 1 ? '' : 's'} hidden from this list
             {/* W20-20 (UX_TODO DSH-70): org/repo/path, each linked to its

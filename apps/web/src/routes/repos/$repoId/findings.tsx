@@ -210,7 +210,7 @@ function RepoFindings() {
       {/* W20-13 (UX_TODO FND-37): never hidden silently, as on Findings. */}
       {!withShadow && shadowHidden > 0 && (
         <p
-          className="flex flex-wrap items-center gap-2 text-xs text-fg-muted"
+          className="flex flex-wrap items-center gap-2 text-sm text-fg-muted"
           data-testid="repo-shadow-hidden-note"
           role="status"
         >
@@ -230,7 +230,7 @@ function RepoFindings() {
         </p>
       )}
       {withShadow && (
-        <p className="flex flex-wrap items-center gap-2 text-xs text-fg-muted">
+        <p className="flex flex-wrap items-center gap-2 text-sm text-fg-muted">
           <span>Shadow-rule findings are listed, marked.</span>
           <button
             type="button"
@@ -315,7 +315,7 @@ function RepoFindings() {
           <div className="mt-2 flex items-center gap-2 text-xs" data-testid="repo-findings-paging">
             <button
               type="button"
-              className="rounded-md border border-border px-2 py-1 hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="rounded-md border border-border hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
               data-testid="repo-findings-prev-page"
               disabled={cursors.length === 0}
               onClick={() => setPaging({ key: filterKey, cursors: cursors.slice(0, -1) })}
@@ -325,7 +325,7 @@ function RepoFindings() {
             <span className="text-fg-muted">Page {cursors.length + 1}</span>
             <button
               type="button"
-              className="rounded-md border border-border px-2 py-1 hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="rounded-md border border-border hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
               data-testid="repo-findings-next-page"
               disabled={!data?.next_cursor}
               onClick={() => {

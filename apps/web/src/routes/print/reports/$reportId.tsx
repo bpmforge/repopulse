@@ -351,7 +351,7 @@ function PrintReport() {
         <h1 className="text-lg font-semibold" data-testid="print-title">
           {TITLES[report.params.type] ?? report.params.type}
         </h1>
-        <p className="mt-1 text-xs text-fg-muted">
+        <p className="mt-1 text-sm text-fg-muted">
           {report.params.windowDays}-day window · generated {generatedAt}
         </p>
         {/* W20-22 (UX_TODO ADM-23; REPORTS.md §5, FR-REPORTS-6): scope,
@@ -378,7 +378,7 @@ function PrintReport() {
         {/* R-A11: the context someone captured at generation, on the cover
             where a reader meets it before the numbers. */}
         {report.params.annotation && (
-          <p className="mt-2 text-sm" data-testid="print-annotation">
+          <p className="mt-2 text-base" data-testid="print-annotation">
             {report.params.annotation}
           </p>
         )}
@@ -392,11 +392,11 @@ function PrintReport() {
         <h2 className="text-sm font-medium">Basis</h2>
         {/* text-sm (W21-01): the boxed text was a size smaller than the
             report's own paragraphs around it, so the box read as small print. */}
-        <p className="mt-1 text-sm text-fg-muted">
+        <p className="mt-1 text-base text-fg-muted">
           All figures read metric snapshots computed at or before {snapshotAt}. Regenerating this
           report with the same scope reproduces these numbers exactly.
         </p>
-        <p className="mt-1 text-sm text-fg-muted" data-testid="print-weights">
+        <p className="mt-1 text-base text-fg-muted" data-testid="print-weights">
           {weightsLine(report.params.healthWeights)}
         </p>
         {report.dataQuality.length > 0 && (
@@ -447,7 +447,7 @@ function PrintReport() {
             // facts and a reader has to be able to tell them apart.
             <div className="panel p-3 break-inside-avoid">
               <h2 className="text-sm font-medium">{sectionTitle(section.id)}</h2>
-              <p className="mt-1 text-sm text-fg-muted">{section.reason}</p>
+              <p className="mt-1 text-base text-fg-muted">{section.reason}</p>
             </div>
           )}
 

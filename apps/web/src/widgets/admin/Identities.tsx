@@ -266,7 +266,7 @@ function IdentityRow({
         {identity.merged_into_id === null ? (
           <button
             type="button"
-            className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-md border border-border text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
             data-testid={`identity-merge-${identity.id}`}
             onClick={onMergeClick}
           >
@@ -277,7 +277,7 @@ function IdentityRow({
           // so undo is a real operation rather than a promise.
           <button
             type="button"
-            className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-md border border-border text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
             data-testid={`identity-unmerge-${identity.id}`}
             disabled={unmerge.isPending}
             onClick={() => unmerge.mutate({ into_id: null }, { onError })}
@@ -363,7 +363,7 @@ function MergePicker({
   return (
     <WidgetFrame title={`Merge ${identityLabel(source, hosts)} into…`} state="ready">
       <div className="flex flex-col gap-2" data-testid="merge-picker" ref={panel}>
-        <p className="text-xs text-fg-muted">
+        <p className="text-sm text-fg-muted">
           The merged identity keeps its commits — they are re-attributed to the survivor, and the
           merge can be undone. {RECOMPUTE_NOTE}
         </p>
@@ -384,7 +384,7 @@ function MergePicker({
                 <button
                   key={t.id}
                   type="button"
-                  className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                  className="rounded-md border border-border text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
                   data-testid={`merge-into-${t.id}`}
                   onClick={() => setTarget(t)}
                 >
@@ -398,14 +398,14 @@ function MergePicker({
               ))}
             </div>
             {(found?.total ?? 0) > shown.length && (
-              <p className="text-xs text-fg-muted">
+              <p className="text-sm text-fg-muted">
                 Showing {shown.length} of {found?.total}; type to narrow.
               </p>
             )}
           </div>
         ) : (
           <div className="flex flex-col gap-2" data-testid="merge-confirm">
-            <p className="text-sm">
+            <p className="text-base">
               Merge <span className="font-medium">{identityLabel(source, hosts)}</span> into{' '}
               <span className="font-medium">{identityLabel(target, hosts)}</span>? Its{' '}
               {source.commits} commits and {source.prs} pull requests are re-attributed on every
@@ -414,7 +414,7 @@ function MergePicker({
             <div className="flex gap-2">
               <button
                 type="button"
-                className="rounded-md border border-accent px-2 py-1 text-xs hover:bg-accent/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                className="rounded-md border border-accent text-xs hover:bg-accent/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
                 data-testid="merge-confirm-do"
                 disabled={merge.isPending}
                 onClick={() =>
@@ -439,7 +439,7 @@ function MergePicker({
               </button>
               <button
                 type="button"
-                className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent"
+                className="rounded-md border border-border text-xs hover:border-accent inline-flex items-center justify-center h-8 px-3"
                 data-testid="merge-confirm-back"
                 disabled={merge.isPending}
                 onClick={() => {

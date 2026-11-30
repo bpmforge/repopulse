@@ -20,8 +20,8 @@ Sources: short UI/UX explainer videos collected 2026-11-30 (designmotionhq "UI g
 
 | ID | Rule | Check | Default severity |
 |---|---|---|---|
-| TY-1 | Font sizes come from one ratio (for example 16 × 1.25 gives 16, 20, 25, 31, 39). Use 4 or 5 sizes per screen. | Collect the computed font sizes on one screen. Fail if there are more than 6, or two sizes 1 to 2 px apart. | Medium |
-| TY-2 | Body text is at least 16 px on the web. Smaller sizes are only for labels and captions, never for paragraphs. | Paragraph font-size is 16 or more. | Medium |
+| TY-1 | Font sizes come from one ratio (for example 16 × 1.25 gives 16, 20, 25, 31, 39). Use 4 or 5 sizes per screen. | Collect the computed font sizes on one screen. Fail if there are more than 6, or two sizes 1 px apart. Repo Pulse deviation (W28-03): 12 labels, 14 dense tables and 16 body are kept as three steps, as in most data-heavy design systems. | Medium |
+| TY-2 | Body text is at least 16 px on the web. Smaller sizes are only for labels and captions, never for paragraphs. | Paragraph font-size is 16 or more. Repo Pulse deviation (W28-03): explanatory notes under a card or control are 14 px muted text, as tables are; nothing long is under 14. | Medium |
 | TY-3 | Line height is about 1.5 for body text and about 1.2 for headings. | Computed line-height ÷ font-size. | Nit |
 | TY-4 | Use two weights: regular for text, semibold for what leads. | Count the distinct font-weights. More than 3 fails. | Nit |
 | TY-5 | Numbers in tables and KPIs use tabular figures. | `font-variant-numeric: tabular-nums` on numeric columns. | Nit |

@@ -43,7 +43,7 @@ export function PageHeader({
         {/* One h1 per screen. The shell renders no other, so this is the
             document's real heading and a screen-reader user lands on it. */}
         <h1 className="text-3xl font-semibold tracking-tight text-fg">{title}</h1>
-        {description ? <p className="mt-2 max-w-2xl text-sm text-fg-muted">{description}</p> : null}
+        {description ? <p className="mt-2 max-w-2xl text-base text-fg-muted">{description}</p> : null}
         {meta ? <div className="mt-2 flex flex-wrap items-center gap-2">{meta}</div> : null}
       </div>
       {/* Not shrink-0 (W21-01): Findings' five actions could not wrap, and
@@ -82,7 +82,7 @@ export function SectionHeader({
     >
       <div className="min-w-0 sm:flex-1">
         <Heading className="text-lg font-semibold text-fg">{title}</Heading>
-        {description ? <p className="mt-1 text-xs text-fg-muted">{description}</p> : null}
+        {description ? <p className="mt-1 text-sm text-fg-muted">{description}</p> : null}
       </div>
       {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
     </div>

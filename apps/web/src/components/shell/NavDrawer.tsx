@@ -122,7 +122,7 @@ export function NavDrawer({
           <button
             type="button"
             onClick={close}
-            className="rounded-md px-2 py-1 text-sm text-fg-muted hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-md text-sm text-fg-muted hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
             data-testid="nav-drawer-close"
           >
             Close

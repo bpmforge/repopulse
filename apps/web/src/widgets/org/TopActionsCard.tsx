@@ -204,7 +204,7 @@ function CoverageNote({ coverage }: { coverage: TopActionsCoverage }) {
         </ul>
       )}
       {coverage.unsupported.length > 0 && (
-        <p className="text-xs" data-testid="top-actions-unsupported">
+        <p className="text-sm" data-testid="top-actions-unsupported">
           Not available in this release: {coverage.unsupported.join(', ')}.
         </p>
       )}

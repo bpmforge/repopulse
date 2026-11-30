@@ -84,7 +84,7 @@ export function SarifImport({ repoId, onImported }: { repoId: string; onImported
 
   return (
     <div className="flex flex-col gap-2 text-sm" data-testid="sarif-import">
-      <p className="text-xs text-fg-muted">
+      <p className="text-sm text-fg-muted">
         Bring in another tool&apos;s results (SARIF 2.1.0, for example from CodeQL, Snyk or Trivy).
         They are marked as imported, never as RepoPulse&apos;s own findings.
       </p>

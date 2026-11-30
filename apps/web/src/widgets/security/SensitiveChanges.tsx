@@ -139,7 +139,7 @@ function ItemList({
               {changeOf(it.title)}
             </Link>
           </div>
-          <p className="text-xs break-words text-fg-muted">
+          <p className="text-sm break-words text-fg-muted">
             {it.repo.name}
             {/* W20-21 (UX_TODO FND-70): the PR a reviewer may need to block. */}
             {it.pr_number !== null ? (
@@ -207,7 +207,7 @@ export function SensitiveChanges({ search }: { search: Record<string, string> })
   return (
     <div className="flex flex-col gap-4" data-testid="sensitive-changes">
       {data && blank === null && (
-        <p className="text-xs text-fg-muted" data-testid="radar-coverage" role="status">
+        <p className="text-sm text-fg-muted" data-testid="radar-coverage" role="status">
           Radar on for {data.repos.enabled} of {data.repos.total}{' '}
           {data.repos.total === 1 ? 'repository' : 'repositories'} · {data.runs.recent}{' '}
           {data.runs.recent === 1 ? 'change' : 'changes'} read in the last {data.runs.window_days}{' '}
@@ -237,7 +237,7 @@ export function SensitiveChanges({ search }: { search: Record<string, string> })
             {toReview.length > 0 ? (
               <ItemList items={toReview} shadow={false} />
             ) : (
-              <p className="text-sm text-fg-muted" data-testid="radar-none-to-review">
+              <p className="text-base text-fg-muted" data-testid="radar-none-to-review">
                 Every listed change has been reviewed; the confirmed ones are below.
               </p>
             )}
@@ -250,7 +250,7 @@ export function SensitiveChanges({ search }: { search: Record<string, string> })
               </div>
             )}
             {data.totals.active > data.active.length && (
-              <p className="text-xs text-fg-muted" data-testid="radar-more">
+              <p className="text-sm text-fg-muted" data-testid="radar-more">
                 Showing the {data.active.length} most recent of {data.totals.active}.{' '}
                 {/* W20-13 (UX_TODO FND-38): the rest, in Findings. */}
                 <Link
@@ -273,7 +273,7 @@ export function SensitiveChanges({ search }: { search: Record<string, string> })
       </WidgetFrame>
 
       {data && data.repos.disabled.length > 0 && data.repos.enabled > 0 && (
-        <p className="text-xs text-fg-muted" data-testid="radar-disabled-repos">
+        <p className="text-sm text-fg-muted" data-testid="radar-disabled-repos">
           Not checked: the radar is off for{' '}
           {data.repos.disabled.map((r, i) => (
             <span key={r.id}>
@@ -299,7 +299,7 @@ export function SensitiveChanges({ search }: { search: Record<string, string> })
           <summary className="min-h-6 cursor-pointer text-sm font-semibold text-fg">
             Shadow signals ({data.totals.shadow}) — rules still being measured
           </summary>
-          <p className="mt-2 text-xs text-fg-muted">{SHADOW_EXPLAINER}</p>
+          <p className="mt-2 text-sm text-fg-muted">{SHADOW_EXPLAINER}</p>
           <div className="mt-2">
             <ItemList items={data.shadow} shadow />
           </div>

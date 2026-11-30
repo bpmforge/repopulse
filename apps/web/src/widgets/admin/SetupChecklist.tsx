@@ -64,7 +64,7 @@ function RestoreOnboarding() {
   );
   if (!me?.prefs?.onboardingDismissed) return null;
   return (
-    <p className="text-xs text-fg-muted" data-testid="setup-restore-onboarding">
+    <p className="text-sm text-fg-muted" data-testid="setup-restore-onboarding">
       You dismissed the setup checklist on Overview.{' '}
       <button
         type="button"
@@ -106,7 +106,7 @@ export function SetupChecklist({ linkActions = true }: { linkActions?: boolean }
 
   return (
     <div className="flex flex-col gap-4" data-testid="setup">
-      <p className="text-sm text-fg-muted">
+      <p className="text-base text-fg-muted">
         Which install steps are done and which configuration is set — never the values.
       </p>
       {status.data ? (
@@ -203,7 +203,7 @@ export function SetupChecklist({ linkActions = true }: { linkActions?: boolean }
         emptyMessage="No configuration reference available."
         testId="setup-config"
       >
-        <p className="mb-2 text-xs text-fg-muted">
+        <p className="mb-2 text-sm text-fg-muted">
           Whether each variable is set — never its value. Full reference, including what breaks when
           one is wrong, is in docs/CONFIG.md.
         </p>

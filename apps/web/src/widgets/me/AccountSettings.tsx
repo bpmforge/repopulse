@@ -117,7 +117,7 @@ export function AccountSettings() {
             {everywhere.pending ? 'Signing out…' : 'Sign out everywhere'}
           </Button>
         </div>
-        <p className="text-xs text-fg-muted">
+        <p className="text-sm text-fg-muted">
           Sign out everywhere ends every session of this account — other browsers, other devices and
           this one.
         </p>

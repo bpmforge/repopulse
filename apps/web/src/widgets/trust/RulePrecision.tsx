@@ -52,7 +52,7 @@ export function PublicBenchmarkTable({
   const cwes = benchmark.cwes ?? [];
   if (cwes.length === 0) {
     return (
-      <p className="mb-3 text-xs text-fg-muted" data-testid="public-benchmark-empty">
+      <p className="mb-3 text-sm text-fg-muted" data-testid="public-benchmark-empty">
         No public benchmark (OWASP Benchmark, Juliet) has been run yet, so there are no published
         per-CWE accuracy numbers.
       </p>
@@ -63,7 +63,7 @@ export function PublicBenchmarkTable({
   return (
     <section className="mb-4" data-testid="public-benchmark">
       <h3 className="text-sm font-medium">Accuracy on public SAST benchmarks</h3>
-      <p className="mb-2 text-xs text-fg-muted">
+      <p className="mb-2 text-sm text-fg-muted">
         Measured {measured?.date ?? 'on an unrecorded date'}
         {benchmark.engine ? ` with ${benchmark.engine}` : ''}. <strong>Detected</strong> is the
         share of real vulnerabilities found; <strong>False alarms</strong> is the share of safe
@@ -151,7 +151,7 @@ export function RulePrecisionTable() {
       {report && (
         <>
           <PublicBenchmarkTable benchmark={report.benchmark} />
-          <p className="mb-2 text-xs text-fg-muted">
+          <p className="mb-2 text-sm text-fg-muted">
             Two separate measurements. <strong>Your triage</strong>: the share of triaged findings
             nobody dismissed as a false positive. <strong>Benchmark</strong>: the share of findings
             that were real on the {report.benchmark.ticket} labelled corpus
@@ -245,11 +245,11 @@ export function RulePrecisionSummary({ ruleId }: { ruleId: string }) {
       <h3 className="section-label">
         Rule <span className="font-mono normal-case">{ruleId}</span>
       </h3>
-      {isLoading && <p className="mt-1 text-xs text-fg-muted">Loading this rule’s record…</p>}
+      {isLoading && <p className="mt-1 text-sm text-fg-muted">Loading this rule’s record…</p>}
       {!isLoading && (isError || !report || !rule) && (
         // Said, not hidden: a drawer that silently drops the section reads as
         // "this rule has no record", which is a claim nobody checked.
-        <p className="mt-1 text-xs text-fg-muted" data-testid="finding-rule-precision-unavailable">
+        <p className="mt-1 text-sm text-fg-muted" data-testid="finding-rule-precision-unavailable">
           This rule’s precision could not be loaded.
         </p>
       )}

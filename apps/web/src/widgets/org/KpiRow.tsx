@@ -157,7 +157,7 @@ export function KpiRow({ window, repos, title = 'Delivery KPIs' }: Props) {
         })}
       </div>
       {range && (
-        <p className="mt-2 text-xs text-fg-muted" data-testid="kpi-range-note">
+        <p className="mt-2 text-sm text-fg-muted" data-testid="kpi-range-note">
           Computed for {range.from} to {range.to} ({range.days} days); changes compare with the{' '}
           {range.days} days before.
         </p>

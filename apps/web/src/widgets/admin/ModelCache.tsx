@@ -53,7 +53,7 @@ export function ModelCache() {
       emptyMessage="No analysis has run yet, so there is no cache figure to show."
     >
       <div className="flex flex-col gap-2" data-testid="model-cache">
-        <p className="text-xs text-fg-muted">
+        <p className="text-sm text-fg-muted">
           Share of input tokens the model&rsquo;s server answered from its prompt cache, over the
           last {query.data?.window_runs ?? 50} runs of each model. A higher figure means the
           checklist was reused instead of re-read, so reviews start faster and cost less.

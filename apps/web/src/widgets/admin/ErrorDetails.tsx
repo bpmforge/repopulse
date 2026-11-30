@@ -31,8 +31,8 @@ export function ErrorDetails({
       <summary className="cursor-pointer rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
         {errorPreview(message)}
       </summary>
-      <p className="mt-1 whitespace-pre-wrap break-words text-xs">{message}</p>
-      {at ? <p className="mt-1 text-xs text-fg-muted">{new Date(at).toLocaleString()}</p> : null}
+      <p className="mt-1 whitespace-pre-wrap break-words text-sm">{message}</p>
+      {at ? <p className="mt-1 text-sm text-fg-muted">{new Date(at).toLocaleString()}</p> : null}
     </details>
   );
 }

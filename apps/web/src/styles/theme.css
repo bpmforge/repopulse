@@ -14,6 +14,19 @@
   --radius-lg: 12px;
   --radius-xl: 16px;
 
+  /* W28-03 (TY-1): one type scale, ratio 1.25 from a 16 px body:
+     12 (labels, captions), 14 (dense tables and controls), 16 (body), 20, 25, 31.
+     Tailwind's lg/xl/2xl/3xl are remapped onto it so every text-* utility lands
+     on the scale; xl and lg are both 20 so no two sizes sit 2 px apart. */
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.4;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.4;
+  --text-2xl: 1.5625rem;
+  --text-2xl--line-height: 1.25;
+  --text-3xl: 1.9375rem;
+  --text-3xl--line-height: 1.2;
+
   --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'Inter', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
 
@@ -290,11 +303,12 @@
   color: var(--color-fg-muted);
 }
 
-/* W26-04 (UI-11): the one help-text tier. 12 px muted, a readable measure;
+/* W26-04 (UI-11): the one help-text tier. 14 px muted (was 12, W28-03), a readable measure;
    anything longer than two lines goes behind a disclosure. */
 @utility help-text {
-  font-size: 0.75rem;
-  line-height: 1.1rem;
+  /* W28-03: 14 px, not 12 — help text is read, not glanced at (TY-2). */
+  font-size: 0.875rem;
+  line-height: 1.4;
   color: var(--color-fg-muted);
   max-width: 70ch;
 }
@@ -399,7 +413,7 @@ main[tabindex='-1']:focus,
    small uppercase heading (AI review) shows that heading as the card title,
    and a card with nothing to say is not drawn. */
 .finding-card-lead > :first-child > h3:first-child {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   letter-spacing: normal;
   text-transform: none;
@@ -434,5 +448,55 @@ main[tabindex='-1']:focus,
     & tbody tr:hover {
       background: color-mix(in srgb, var(--color-accent) 7%, transparent);
     }
+  }
+}
+
+/* W28-03 (IN-2, TG-1): phone ergonomics. Under 640 px, text inputs use 16 px
+   text (below 16 iOS Safari zooms the whole page on focus) and every control
+   outside running text gets a 44 px hit area. Unlayered on purpose so it beats
+   the h-8 / text-sm utilities at the call sites; desktop keeps the dense sizes. */
+@media (width < 40rem) {
+  input:not([type='checkbox']):not([type='radio']):not([type='hidden']),
+  select,
+  textarea {
+    font-size: 16px;
+    min-height: 44px;
+  }
+  button,
+  summary,
+  [role='button'],
+  [role='tab'],
+  [role='menuitem'],
+  nav a[href],
+  a[href].btn-primary {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  label:has(> input[type='checkbox']),
+  label:has(> input[type='radio']) {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  /* TG-1: a link that stands on its own (a table cell, a card line, a "more"
+     link) is a tap target too. Links inside a sentence stay inline. Inline
+     links become inline-flex so the height applies; links that already lay
+     themselves out (block, flex, grid) keep their display. */
+  a[href]:not(p a):not(.sr-only) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  a[href]:not(p a):not(.sr-only):not([class*='block']):not([class*='flex']):not([class*='grid']) {
+    display: inline-flex;
+    align-items: center;
+  }
+  /* Links in neighbouring table rows: 4 px above and below keeps 8 px between. */
+  :is(td, th) a[href]:not(p a) {
+    margin-block: 4px;
+  }
+  /* GL-10: once targets are 44 px tall, the 4 px strips (tabs, link lists)
+     put neighbours too close; 8 px between them. */
+  :is(.gap-1, .gap-x-1, .gap-y-1):has(:is(a[href], button)) {
+    gap: 8px;
   }
 }

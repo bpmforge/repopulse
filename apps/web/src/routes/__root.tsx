@@ -375,12 +375,12 @@ function OutageGate() {
       >
         <div className="panel max-w-lg p-6" role="alert">
           <h1 className="text-base font-medium">RepoPulse can’t reach its server</h1>
-          <p className="mt-2 text-sm text-fg-muted">
+          <p className="mt-2 text-base text-fg-muted">
             It may still be starting up (the first start after an install or upgrade applies
             database migrations), or a proxy in front of it is not forwarding. This page checks
             again every {OUTAGE_POLL_MS / 1000} seconds and opens the app by itself.
           </p>
-          <p className="mt-2 text-xs text-fg-muted">
+          <p className="mt-2 text-sm text-fg-muted">
             Your admin can check <code className="font-mono">/healthz</code> and the logs of the api
             container (<code className="font-mono">deploy/up.sh</code> prints how).
           </p>
@@ -406,12 +406,12 @@ function OutageGate() {
     >
       <div className="panel max-w-lg p-6" role="alert">
         <h1 className="text-base font-medium">RepoPulse can’t reach {names.join(' or ')}</h1>
-        <p className="mt-2 text-sm text-fg-muted">
+        <p className="mt-2 text-base text-fg-muted">
           Your admin needs to check the server. Nothing you would see right now is current, so
           nothing is shown. This page checks again every {OUTAGE_POLL_MS / 1000} seconds and opens
           the app by itself once the server recovers.
         </p>
-        <p className="mt-2 font-mono text-xs text-fg-faint" data-testid="outage-detail">
+        <p className="mt-2 font-mono text-sm text-fg-faint" data-testid="outage-detail">
           {down.map((d) => `${d}: down`).join(' · ')}
         </p>
         <button
@@ -539,7 +539,7 @@ function OutageBanner({
         type="button"
         onClick={recheck}
         disabled={checking}
-        className="mt-2 rounded-sm border border-border px-2 py-1 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+        className="mt-2 rounded-sm border border-border text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
         data-testid="outage-banner-retry"
       >
         {checking ? 'Checking…' : 'Check again'}
@@ -578,7 +578,7 @@ function SessionProbe() {
       data-testid="session-probe"
       aria-busy={!slow}
     >
-      <p className="text-sm">Checking your session…</p>
+      <p className="text-base">Checking your session…</p>
 
       {slow && (
         <div className="flex flex-col items-center gap-2 text-xs" data-testid="session-probe-stuck">

@@ -50,7 +50,7 @@ export function CiPullSetup({ repoId }: { repoId: string }) {
           </pre>
         </li>
       </ol>
-      <p className="mt-2 text-xs text-fg-muted">
+      <p className="mt-2 text-sm text-fg-muted">
         Thresholds, SARIF and PR-comment output are in{' '}
         <a
           href={docsUrl('/docs/CI_INTEGRATION.md')}

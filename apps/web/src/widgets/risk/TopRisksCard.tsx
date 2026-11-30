@@ -66,7 +66,7 @@ export function TopRisksCard({ repoId, repos }: { repoId?: string; repos?: strin
       </ol>
 
       {data?.counts && (
-        <p className="mt-2 text-xs text-fg-muted" data-testid="top-risks-counts">
+        <p className="mt-2 text-sm text-fg-muted" data-testid="top-risks-counts">
           {data.counts.open} open findings → {data.counts.act} act, {data.counts.schedule} schedule,{' '}
           {data.counts.track} track
           {/* Unpriced is called out rather than folded into `track`, which
