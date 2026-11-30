@@ -34,7 +34,7 @@ export function SecondOpinionAnswer({
   const agrees = first.verdict === second.verdict;
   return (
     <div
-      className="flex flex-col gap-1 rounded-sm border border-border px-2 py-1.5"
+      className="flex flex-col gap-1 rounded-sm border border-border px-2 py-2"
       data-testid={`ai-second-opinion-${second.id}`}
       data-agrees={agrees ? 'true' : 'false'}
     >

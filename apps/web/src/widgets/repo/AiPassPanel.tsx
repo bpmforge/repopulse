@@ -243,7 +243,7 @@ function RunRow({
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <button
             type="button"
-            className="rounded-md border border-border px-2 py-0.5 hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-md border border-border px-2 py-1 hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             data-testid="ai-pass-cancel"
             disabled={cancel.isPending}
             onClick={() => cancel.mutate({})}
@@ -324,7 +324,7 @@ function RunRow({
         </p>
       ) : null}
       {run.status === 'succeeded' || run.status === 'skipped' ? (
-        <ul className="flex flex-col gap-0.5 text-xs text-fg-muted">
+        <ul className="flex flex-col gap-1 text-xs text-fg-muted">
           {raised.length > 0 ? (
             <li data-testid="ai-pass-raised">
               Specialists raised:{' '}
@@ -477,7 +477,7 @@ export function PassDestinations({ repoId }: { repoId: string }) {
   }
   return (
     <div
-      className={`rounded-sm border px-2 py-1.5 text-xs ${egress.leaves_network || egress.destinations.length === 0 ? 'border-warn/40 bg-warn/10' : 'border-ok/40 bg-ok/10'}`}
+      className={`rounded-sm border px-2 py-2 text-xs ${egress.leaves_network || egress.destinations.length === 0 ? 'border-warn/40 bg-warn/10' : 'border-ok/40 bg-ok/10'}`}
       data-testid="ai-pass-egress"
       data-leaves={egress.leaves_network ? 'true' : 'false'}
     >
@@ -485,7 +485,7 @@ export function PassDestinations({ repoId }: { repoId: string }) {
         <span className="font-semibold">Where the code goes:</span> {egress.sentence}
       </p>
       {egress.destinations.length > 0 ? (
-        <ul className="mt-1 flex flex-col gap-0.5">
+        <ul className="mt-1 flex flex-col gap-1">
           {egress.destinations.map((d) => (
             <li key={d.provider_id} data-testid={`ai-pass-dest-${d.provider_id}`}>
               <span className="font-medium">{d.provider_name}</span>{' '}
@@ -879,7 +879,7 @@ export function AiPassPanel({
             <label className="flex items-start gap-2 text-xs text-fg-muted">
               <input
                 type="checkbox"
-                className="mt-0.5"
+                className="mt-1"
                 data-testid="ai-pass-full-review"
                 checked={fullReview}
                 onChange={(e) => setFullReview(e.target.checked)}
@@ -896,7 +896,7 @@ export function AiPassPanel({
             <label className="flex items-start gap-2 text-xs text-fg-muted">
               <input
                 type="checkbox"
-                className="mt-0.5"
+                className="mt-1"
                 data-testid="ai-pass-include-tests"
                 checked={includeTests}
                 onChange={(e) => setIncludeTests(e.target.checked)}

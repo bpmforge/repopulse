@@ -76,7 +76,7 @@ export function OnboardingChecklist({ hasRepos }: Props) {
   return (
     <WidgetFrame title={isAdmin ? 'Finish setting up' : 'Find your way around'} state="ready">
       <div className="flex flex-col gap-3" data-testid="onboarding-checklist">
-        <ol className="flex flex-col gap-1.5">
+        <ol className="flex flex-col gap-2">
           {steps.map((step) => (
             <li key={step.label} className="flex items-center gap-2 text-sm">
               {/* The mark is paired with text, never colour alone (WCAG). */}
@@ -97,7 +97,7 @@ export function OnboardingChecklist({ hasRepos }: Props) {
         <div>
           <button
             type="button"
-            className="rounded-md border border-border px-2.5 py-1 text-xs text-fg-muted hover:border-accent hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-md border border-border px-3 py-1 text-xs text-fg-muted hover:border-accent hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             data-testid="onboarding-dismiss"
             disabled={dismiss.isPending}
             onClick={() => dismiss.mutate({ onboardingDismissed: true })}

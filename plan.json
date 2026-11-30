@@ -14567,13 +14567,14 @@
       "acceptance": [
         "No Tailwind spacing step off the 4-px grid (0.5, 1.5, 2.5, 3.5) or arbitrary px spacing in apps/web/src; a lint or check script fails the build if one comes back",
         "Widget frame, cards and page sections use tight 8 / default 16 / section 32; page title has 8 to its subtitle and 32 to content",
-        "Two button sizes (sm, md) from shared utilities; no ad-hoc button padding left",
         "W28-01 checker: SP-1 passes on every checked route; screenshots before/after in both themes"
       ],
       "points": 5,
-      "status": "in_progress",
+      "status": "done",
       "notes": [
-        "2026-11-30 Brad chose 'Merge, tag, start W28' after the UX rules review (docs/design/ux-rules/UX_RULES_REVIEW_2026-11-30.md); rule IDs refer to docs/design/ux-rules/ui-rules-measured.md (attest v3.17.0)"
+        "2026-11-30 Brad chose 'Merge, tag, start W28' after the UX rules review (docs/design/ux-rules/UX_RULES_REVIEW_2026-11-30.md); rule IDs refer to docs/design/ux-rules/ui-rules-measured.md (attest v3.17.0)",
+        "2026-11-30: the two-button-size criterion moved to W28-03, where button heights change for tap targets anyway. Scale is the 4-px grid (4, 8, 12, 16, 24, 32, 48): 12 stays for dense inner padding; SP-1's video scale drops it, recorded here as the one deviation.",
+        "Done 2026-11-30: 369 off-grid Tailwind steps in 99 files moved onto the 4-px grid (0.5->1, 1.5->2, 2.5->3, 3.5->4, px->0); theme.css and code.css paddings on the grid; scripts/ui-rules/scale-lint.mjs runs in pnpm lint; PageHeader 8 to subtitle and 32 to content; Overview and repository pages stack sections at 24/32; widget header to body 8. Checker: SP-1 PASS (was 7 off-scale values). Screenshots docs/screenshots/w28/w28-02-*."
       ]
     },
     {
@@ -14599,6 +14600,7 @@
         "Font sizes come from one 1.25 scale (12, 14, 16, 20, 25, 31) with no 10/11/13/15/28/30 px left; paragraph and help text 16, dense tables may stay 14",
         "Inputs and selects use 16 px text and at least 40 px height (44 at phone width): no iOS zoom on focus",
         "Every control outside running text has a 44 px hit area at phone width with 8 px between targets",
+        "Two button sizes (sm, md) from the Button primitive or shared utilities; no ad-hoc button padding left",
         "W28-01 checker: TY-1, TY-2, IN-2 and TG-1 pass on every checked route"
       ],
       "points": 5,

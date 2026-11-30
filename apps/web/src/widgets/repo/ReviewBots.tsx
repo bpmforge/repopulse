@@ -90,7 +90,7 @@ function footnotes() {
     if (n === 0) n = notes.push(reason);
     return (
       <>
-        <sup aria-hidden="true" className="ml-0.5 text-fg-muted">
+        <sup aria-hidden="true" className="ml-1 text-fg-muted">
           {n}
         </sup>
         <span className="sr-only"> ({reason})</span>

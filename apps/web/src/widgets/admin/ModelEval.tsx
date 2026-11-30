@@ -52,7 +52,7 @@ function ScoreCells({ score, testId }: { score: RoleScore | undefined; testId: s
     return (
       <td
         colSpan={2}
-        className="border-l border-border px-3 py-1.5 text-right text-xs text-fg-faint"
+        className="border-l border-border px-3 py-2 text-right text-xs text-fg-faint"
         data-testid={testId}
       >
         not yet run
@@ -66,7 +66,7 @@ function ScoreCells({ score, testId }: { score: RoleScore | undefined; testId: s
       // listed under the row.
       <td
         colSpan={2}
-        className="border-l border-border px-3 py-1.5 text-xs text-warn"
+        className="border-l border-border px-3 py-2 text-xs text-warn"
         data-testid={testId}
       >
         incomplete: {score.errored} of {score.cases} case{score.cases === 1 ? '' : 's'} hit a
@@ -77,12 +77,12 @@ function ScoreCells({ score, testId }: { score: RoleScore | undefined; testId: s
   return (
     <>
       <td
-        className="border-l border-border px-3 py-1.5 text-right text-xs tabular-nums"
+        className="border-l border-border px-3 py-2 text-right text-xs tabular-nums"
         data-testid={`${testId}-p`}
       >
         {pct(score.precision)}
       </td>
-      <td className="py-1.5 pr-3 text-right text-xs tabular-nums" data-testid={`${testId}-r`}>
+      <td className="py-2 pr-3 text-right text-xs tabular-nums" data-testid={`${testId}-r`}>
         {pct(score.recall)}
       </td>
     </>
@@ -215,7 +215,7 @@ export function ModelEval() {
                 >
                   <th
                     scope="row"
-                    className="py-1.5 pr-6 text-left text-xs font-normal whitespace-nowrap"
+                    className="py-2 pr-6 text-left text-xs font-normal whitespace-nowrap"
                   >
                     {r.label}
                   </th>
@@ -234,7 +234,7 @@ export function ModelEval() {
               >
                 <th
                   scope="row"
-                  className="py-1.5 pr-6 text-left text-xs font-normal whitespace-nowrap"
+                  className="py-2 pr-6 text-left text-xs font-normal whitespace-nowrap"
                 >
                   Triage agreement
                 </th>
@@ -242,7 +242,7 @@ export function ModelEval() {
                   <td
                     key={`${m.model}-${m.provider_name ?? 'x'}`}
                     colSpan={2}
-                    className="border-l border-border px-3 py-1.5 text-right text-xs tabular-nums"
+                    className="border-l border-border px-3 py-2 text-right text-xs tabular-nums"
                     data-testid={`model-eval-${m.model}-triage`}
                   >
                     {m.result?.triage ? (

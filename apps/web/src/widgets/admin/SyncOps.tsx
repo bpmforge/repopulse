@@ -209,7 +209,7 @@ export function PurgeButton({ row }: { row: RepoSyncStatus }) {
         onChange={(e) => setTyped(e.target.value)}
         data-testid={`sync-purge-input-${row.repoId}`}
       />
-      <div className="flex gap-1.5">
+      <div className="flex gap-2">
         <button
           type="button"
           disabled={!matches || purge.isPending}
@@ -460,7 +460,7 @@ export function SyncOps() {
       id: 'tracking',
       header: 'Tracking',
       cell: (row) => (
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {row.phase === 'error' && <RetryButton row={row} />}
           {row.phase === 'live' && <SyncNowButton row={row} />}
           <TrackingButton row={row} />
@@ -513,7 +513,7 @@ export function SyncOps() {
                 type="button"
                 aria-pressed={phaseFilter === phase}
                 onClick={() => setPhaseFilter(phaseFilter === phase ? null : phase)}
-                className={`rounded-md border px-2 py-0.5 ${
+                className={`rounded-md border px-2 py-1 ${
                   phaseFilter === phase ? 'border-accent text-fg' : 'border-border text-fg-muted'
                 } hover:border-accent`}
                 data-testid={`sync-phase-filter-${phase}`}

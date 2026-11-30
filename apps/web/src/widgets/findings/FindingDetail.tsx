@@ -52,13 +52,13 @@ const ACTION_BUTTON =
   'rounded-md border border-border px-2 py-1 text-xs hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent';
 
 /** One card in the finding's card list (W26-02). */
-const CARD = 'panel flex scroll-mt-4 flex-col gap-2 px-4 pt-3.5 pb-4';
+const CARD = 'panel flex scroll-mt-4 flex-col gap-2 px-4 pt-4 pb-4';
 const CARD_TITLE = 'text-[15px] font-semibold text-fg';
 /** Status moves are the card's main act, so they get full-size buttons (W26-02). */
 const STATUS_BUTTON =
-  'min-w-[7.5rem] rounded-md border border-border px-3 py-1.5 text-sm hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent';
+  'min-w-[7.5rem] rounded-md border border-border px-3 py-2 text-sm hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent';
 const STATUS_PRIMARY =
-  'min-w-[7.5rem] rounded-md btn-primary px-3 py-1.5 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent';
+  'min-w-[7.5rem] rounded-md btn-primary px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent';
 
 const FOCUS_RING = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent';
 
@@ -366,11 +366,11 @@ export function FindingDetail({
         {finding.rule_id && <RulePrecisionSummary ruleId={finding.rule_id} />}
       </section>
 
-      <details className="panel px-4 py-3.5" data-testid="finding-history-card">
+      <details className="panel px-4 py-4" data-testid="finding-history-card">
         <summary className={`cursor-pointer ${CARD_TITLE} ${FOCUS_RING}`}>
           History ({(history?.items ?? []).length})
         </summary>
-        <ul className="mt-1 flex flex-col gap-0.5 text-xs" data-testid="finding-history">
+        <ul className="mt-1 flex flex-col gap-1 text-xs" data-testid="finding-history">
           {(history?.items ?? []).map((e, i) => (
             <li key={i}>
               <span className="text-fg-muted">{e.at.slice(0, 10)}</span> {e.from_status ?? 'new'} →{' '}
@@ -411,7 +411,7 @@ export function FindingDetail({
           <h3 id="finding-status-h" className={CARD_TITLE}>
             Status
           </h3>
-          <span className="rounded-sm bg-surface-2 px-2 py-0.5 text-xs font-semibold text-fg">
+          <span className="rounded-sm bg-surface-2 px-2 py-1 text-xs font-semibold text-fg">
             {statusLabel(finding.status)}
           </span>
         </div>
@@ -564,7 +564,7 @@ export function FindingDetail({
             it. A link from Chains or Sensitive changes opens this panel with
             no list, and the repository, CVE, KEV, risk and dates were nowhere. */}
         <dl
-          className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs sm:grid-cols-[auto_1fr_auto_1fr]"
+          className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs sm:grid-cols-[auto_1fr_auto_1fr]"
           data-testid="finding-meta"
         >
           <dt className="text-fg-muted">Repository</dt>

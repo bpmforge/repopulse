@@ -122,7 +122,7 @@ export function UserMenu({ placement = 'up' }: { placement?: 'up' | 'down' } = {
                 aria-checked={current}
                 data-testid={`user-menu-persona-${persona}`}
                 tabIndex={-1}
-                className="flex w-full items-center gap-2 rounded-sm px-1.5 py-1 text-left text-sm text-fg-muted hover:bg-surface-2 hover:text-fg focus-visible:bg-surface-2 focus-visible:outline-none"
+                className="flex w-full items-center gap-2 rounded-sm px-2 py-1 text-left text-sm text-fg-muted hover:bg-surface-2 hover:text-fg focus-visible:bg-surface-2 focus-visible:outline-none"
                 onClick={() => {
                   setPersona.mutate({ persona });
                   close(true);
@@ -149,7 +149,7 @@ export function UserMenu({ placement = 'up' }: { placement?: 'up' | 'down' } = {
               role="menuitem"
               data-testid="user-menu-account"
               tabIndex={-1}
-              className="flex w-full items-center gap-2 rounded-sm px-1.5 py-1 text-left text-sm text-fg-muted hover:bg-surface-2 hover:text-fg focus-visible:bg-surface-2 focus-visible:outline-none"
+              className="flex w-full items-center gap-2 rounded-sm px-2 py-1 text-left text-sm text-fg-muted hover:bg-surface-2 hover:text-fg focus-visible:bg-surface-2 focus-visible:outline-none"
             >
               <span aria-hidden="true" className="w-3" />
               Your account
@@ -161,7 +161,7 @@ export function UserMenu({ placement = 'up' }: { placement?: 'up' | 'down' } = {
               role="menuitem"
               data-testid="user-menu-about"
               tabIndex={-1}
-              className="flex w-full items-center gap-2 rounded-sm px-1.5 py-1 text-left text-sm text-fg-muted hover:bg-surface-2 hover:text-fg focus-visible:bg-surface-2 focus-visible:outline-none"
+              className="flex w-full items-center gap-2 rounded-sm px-2 py-1 text-left text-sm text-fg-muted hover:bg-surface-2 hover:text-fg focus-visible:bg-surface-2 focus-visible:outline-none"
             >
               <span aria-hidden="true" className="w-3" />
               About RepoPulse
@@ -171,7 +171,7 @@ export function UserMenu({ placement = 'up' }: { placement?: 'up' | 'down' } = {
               role="menuitem"
               data-testid="user-menu-signout"
               tabIndex={-1}
-              className="flex w-full items-center gap-2 rounded-sm px-1.5 py-1 text-left text-sm text-fg-muted hover:bg-surface-2 hover:text-fg focus-visible:bg-surface-2 focus-visible:outline-none"
+              className="flex w-full items-center gap-2 rounded-sm px-2 py-1 text-left text-sm text-fg-muted hover:bg-surface-2 hover:text-fg focus-visible:bg-surface-2 focus-visible:outline-none"
               onClick={() => {
                 setOpen(false);
                 void signOutAndReload();
@@ -187,7 +187,7 @@ export function UserMenu({ placement = 'up' }: { placement?: 'up' | 'down' } = {
               role="menuitem"
               data-testid="user-menu-signout-everywhere"
               tabIndex={-1}
-              className="flex w-full items-center gap-2 rounded-sm px-1.5 py-1 text-left text-sm text-fg-muted hover:bg-surface-2 hover:text-fg focus-visible:bg-surface-2 focus-visible:outline-none"
+              className="flex w-full items-center gap-2 rounded-sm px-2 py-1 text-left text-sm text-fg-muted hover:bg-surface-2 hover:text-fg focus-visible:bg-surface-2 focus-visible:outline-none"
               onClick={() => {
                 setOpen(false);
                 signOutEverywhereAndReload().catch((err: unknown) =>

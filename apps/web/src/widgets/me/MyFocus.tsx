@@ -151,7 +151,7 @@ export function MyFocus({ search }: Props) {
         if (!stage) return <span className="text-fg-muted">{row.state}</span>;
         return (
           <span className="whitespace-nowrap" data-testid="pr-stage-chip">
-            <span className="rounded-sm bg-surface-2 px-1.5 py-0.5 text-xs">{stage.label}</span>{' '}
+            <span className="rounded-sm bg-surface-2 px-2 py-1 text-xs">{stage.label}</span>{' '}
             <span className="text-xs tabular-nums text-fg-muted">
               {formatAge(stage.since, now)}
             </span>
@@ -187,7 +187,7 @@ export function MyFocus({ search }: Props) {
       // yet, one by someone else you have not reviewed, marked as such.
       header: 'Pull request',
       cell: (row) => (
-        <span className="flex flex-wrap items-center gap-1.5">
+        <span className="flex flex-wrap items-center gap-2">
           <Link
             to="/repos/$repoId/prs/$number"
             params={{ repoId: String(row.repo_id), number: String(row.number) }}
@@ -223,7 +223,7 @@ export function MyFocus({ search }: Props) {
         const over = isOverSla(wait.since, now);
         return (
           <span
-            className={`flex items-center justify-end gap-1.5 tabular-nums ${over ? 'text-warn' : ''}`}
+            className={`flex items-center justify-end gap-2 tabular-nums ${over ? 'text-warn' : ''}`}
             {...(over ? { 'data-testid': 'over-sla' } : {})}
           >
             {over && <SeverityBadge severity="medium" label="overdue" />}

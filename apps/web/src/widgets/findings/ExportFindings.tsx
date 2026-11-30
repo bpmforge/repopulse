@@ -11,7 +11,7 @@ import { buildUrl } from '../../api/client.js';
 export const EXPORT_CAP = 5000;
 
 const LINK =
-  'rounded-md border border-border px-3 py-1.5 text-sm hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent';
+  'rounded-md border border-border px-3 py-2 text-sm hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent';
 
 export function exportHref(
   format: 'csv' | 'sarif',

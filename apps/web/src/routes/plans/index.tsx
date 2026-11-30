@@ -133,7 +133,7 @@ function PlansPage() {
       <label className="flex items-center gap-2 text-xs text-fg-muted">
         Owner
         <select
-          className="rounded-sm border border-border bg-surface-2 px-1.5 py-0.5 text-xs text-fg"
+          className="rounded-sm border border-border bg-surface-2 px-2 py-1 text-xs text-fg"
           data-testid="plans-owner-filter"
           value={ownerFilter ?? ''}
           onChange={(e) =>

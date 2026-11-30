@@ -421,7 +421,7 @@ main[tabindex='-1']:focus,
       font-weight: 600;
     }
     & tbody :is(td, th) {
-      padding-block: 0.6rem;
+      padding-block: 0.5rem;
       vertical-align: middle;
     }
     & :is(th, td) {

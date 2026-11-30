@@ -270,7 +270,7 @@ export function LlmRouting() {
             onChange={(e) => {
               setLocalOnly(e.target.checked);
             }}
-            className="mt-0.5"
+            className="mt-1"
           />
           <span>
             <strong>Local only.</strong> Refuse any role that would send code outside my network
@@ -281,7 +281,7 @@ export function LlmRouting() {
         {localOnly && offNetwork.length > 0 ? (
           <div
             role="alert"
-            className="flex flex-col gap-1 rounded-sm border border-warn/40 bg-warn/10 px-2 py-1.5 text-xs"
+            className="flex flex-col gap-1 rounded-sm border border-warn/40 bg-warn/10 px-2 py-2 text-xs"
             data-testid="routing-local-only-conflict"
           >
             <p>
@@ -303,7 +303,7 @@ export function LlmRouting() {
                 and save with Local only on? A role left with no link uses your local connections.
               </p>
             ) : null}
-            <div className="flex gap-1.5">
+            <div className="flex gap-2">
               {confirmStrip ? (
                 <>
                   <button
@@ -375,7 +375,7 @@ export function LlmRouting() {
                   ),
                 );
               }}
-              className="rounded-sm border border-border bg-surface-2 px-1.5 py-0.5 text-xs"
+              className="rounded-sm border border-border bg-surface-2 px-2 py-1 text-xs"
             >
               <option value="">Choose…</option>
               {providers.map((p) => (
@@ -410,7 +410,7 @@ export function LlmRouting() {
           const e = summarizeRole({ chain: [], providers: egressProviders, localOnly });
           return (
             <div
-              className="flex flex-col gap-0.5 rounded-sm border border-border bg-surface-2 px-2 py-1.5 text-xs"
+              className="flex flex-col gap-1 rounded-sm border border-border bg-surface-2 px-2 py-2 text-xs"
               data-testid="routing-shared-pool"
             >
               <p>
@@ -497,7 +497,7 @@ export function LlmRouting() {
                                     ),
                                   )
                                 }
-                                className="w-40 rounded-sm border border-border bg-surface-2 px-1.5 py-0.5 font-mono"
+                                className="w-40 rounded-sm border border-border bg-surface-2 px-2 py-1 font-mono"
                               />
                               <button
                                 type="button"
@@ -565,7 +565,7 @@ export function LlmRouting() {
                         if (chain.length === 0 && OPTIONAL_ROLES.has(role)) {
                           return (
                             <p
-                              className="mt-0.5 text-xs text-fg"
+                              className="mt-1 text-xs text-fg"
                               data-testid={`routing-egress-${role}`}
                               data-tone="unavailable"
                             >
@@ -592,7 +592,7 @@ export function LlmRouting() {
                         }
                         return (
                           <p
-                            className="mt-0.5 text-xs text-fg"
+                            className="mt-1 text-xs text-fg"
                             data-testid={`routing-egress-${role}`}
                             data-tone={e.tone}
                           >
@@ -615,7 +615,7 @@ export function LlmRouting() {
                               { provider_id: p.id, provider_name: p.name, model: null },
                             ]);
                         }}
-                        className="rounded-sm border border-border bg-surface-2 px-1.5 py-0.5 text-xs"
+                        className="rounded-sm border border-border bg-surface-2 px-2 py-1 text-xs"
                       >
                         <option value="">Add a connection…</option>
                         {providers.map((p) => (
@@ -642,7 +642,7 @@ export function LlmRouting() {
               setSavedKey(null);
               save.mutate(body(), { onSuccess: () => setSavedKey(sent) });
             }}
-            className="rounded-sm border border-border bg-accent-strong px-3 py-1.5 text-sm text-accent-fg disabled:opacity-50"
+            className="rounded-sm border border-border bg-accent-strong px-3 py-2 text-sm text-accent-fg disabled:opacity-50"
           >
             {save.isPending ? 'Saving…' : 'Save routing'}
           </button>

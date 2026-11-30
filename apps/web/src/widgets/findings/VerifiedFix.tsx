@@ -96,7 +96,7 @@ function DrafterNote({ drafter }: { drafter: Drafter | undefined }) {
 }
 
 /** The card every state of this section sits in (W26-02). */
-const CARD = 'panel flex scroll-mt-4 flex-col gap-2 px-4 pt-3.5 pb-4';
+const CARD = 'panel flex scroll-mt-4 flex-col gap-2 px-4 pt-4 pb-4';
 
 /** Where a reader's diff view choice is kept (W26-02). */
 export const DIFF_VIEW_KEY = 'repopulse.diffView';
@@ -253,7 +253,7 @@ export function VerifiedFix({ findingId }: { findingId: number }) {
             <div className="flex flex-wrap items-center gap-2">
               {heading}
               <span
-                className="inline-flex items-center gap-1 rounded-sm bg-ok/15 px-1.5 py-0.5 text-xs font-medium text-ok"
+                className="inline-flex items-center gap-1 rounded-sm bg-ok/15 px-2 py-1 text-xs font-medium text-ok"
                 data-testid="verified-fix-badge"
               >
                 <span aria-hidden="true">✓</span>

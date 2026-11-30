@@ -256,7 +256,7 @@ export function Agreements({ readOnly = false }: { readOnly?: boolean } = {}) {
           </label>
           <button
             type="button"
-            className="rounded-md btn-primary px-3 py-1.5 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-md btn-primary px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             data-testid="agreement-create"
             disabled={create.isPending}
             onClick={() => {
@@ -368,7 +368,7 @@ function AgreementItem({
         )}
         <span className="text-xs text-fg-faint">last {a.window_days}d</span>
       </div>
-      <p className="mt-0.5 text-xs text-fg-muted" data-testid={`agreement-scope-${a.id}`}>
+      <p className="mt-1 text-xs text-fg-muted" data-testid={`agreement-scope-${a.id}`}>
         {appliesToText(a)}
       </p>
 
@@ -383,7 +383,7 @@ function AgreementItem({
                 <input
                   type="number"
                   step="any"
-                  className="w-24 panel px-2 py-0.5 text-sm"
+                  className="w-24 panel px-2 py-1 text-sm"
                   data-testid={`agreement-edit-value-${a.id}`}
                   placeholder={String(meta.placeholder)}
                   value={draft}

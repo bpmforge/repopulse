@@ -79,11 +79,11 @@ export function noticeTarget(n: { kind?: string; repo_id: number }): {
  */
 function ActionRow({ action, search }: { action: TopActionItem; search: Record<string, string> }) {
   const className =
-    'panel-inset panel-link flex flex-col gap-0.5 px-3 py-2.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent';
+    'panel-inset panel-link flex flex-col gap-1 px-3 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent';
   const body = (
     <>
       <span className="flex items-center gap-2">
-        <span className="rounded-sm border border-border px-1.5 py-0.5 text-xs text-fg-muted">
+        <span className="rounded-sm border border-border px-2 py-1 text-xs text-fg-muted">
           {KIND_LABEL[action.kind]}
         </span>
         <span className="truncate text-sm font-medium text-fg">{action.title}</span>

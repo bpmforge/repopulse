@@ -144,7 +144,7 @@ export function ScheduledPasses({ repoId, isAdmin }: { repoId: string; isAdmin: 
       {on && schedule ? (
         <div className="flex flex-col gap-2" data-testid="schedule-on">
           <p className="text-sm">
-            <span className="rounded-sm border border-ok/50 bg-ok/10 px-1.5 py-0.5 text-xs">
+            <span className="rounded-sm border border-ok/50 bg-ok/10 px-2 py-1 text-xs">
               <span aria-hidden="true">✓ </span>On
             </span>{' '}
             {schedule.frequency === 'daily' ? 'Daily' : 'Weekly'}, reviewing{' '}
@@ -179,7 +179,7 @@ export function ScheduledPasses({ repoId, isAdmin }: { repoId: string; isAdmin: 
         </div>
       ) : (
         <p className="text-sm text-fg-muted" data-testid="schedule-off">
-          <span className="rounded-sm border border-border px-1.5 py-0.5 text-xs">Off</span> No pass
+          <span className="rounded-sm border border-border px-2 py-1 text-xs">Off</span> No pass
           runs on a schedule for this repository. Nothing is sent to a model unless someone starts a
           pass.
         </p>

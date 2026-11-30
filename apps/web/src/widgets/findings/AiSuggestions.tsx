@@ -75,7 +75,7 @@ export function triageIneligibleReason(f: AiFindingContext): string | null {
 export function AiBadge() {
   return (
     <span
-      className="rounded-sm border border-info/50 bg-info/10 px-1.5 py-0.5 text-xs font-medium text-fg"
+      className="rounded-sm border border-info/50 bg-info/10 px-2 py-1 text-xs font-medium text-fg"
       data-testid="ai-badge"
     >
       AI
@@ -298,12 +298,12 @@ function Suggestion({
           </span>
           {/* W20-16 (UX_TODO AI-40): an optional "why", kept with the answer,
               so whoever tunes the rules or the model reads why it was wrong. */}
-          <label className="flex w-full flex-col gap-0.5 text-xs text-fg-muted">
+          <label className="flex w-full flex-col gap-1 text-xs text-fg-muted">
             Why (optional, saved with your answer)
             <textarea
               rows={2}
               maxLength={NOTE_MAX}
-              className="rounded-sm border border-border bg-surface-2 px-1.5 py-1 text-fg"
+              className="rounded-sm border border-border bg-surface-2 px-2 py-1 text-fg"
               value={note}
               onChange={(e) => setNote(e.target.value)}
               data-testid="ai-decision-note"

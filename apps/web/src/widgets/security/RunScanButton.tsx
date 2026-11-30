@@ -151,12 +151,12 @@ export function RunScanButton({
           setFinished(false);
           run.mutate();
         }}
-        className="rounded-sm border border-border bg-surface-2 px-2.5 py-1 text-xs text-fg disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+        className="rounded-sm border border-border bg-surface-2 px-3 py-1 text-xs text-fg disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
       >
         {label}
       </button>
 
-      <label className="flex items-center gap-1.5 text-xs text-fg-muted">
+      <label className="flex items-center gap-2 text-xs text-fg-muted">
         <input
           type="checkbox"
           data-testid="run-scan-force"
@@ -266,7 +266,7 @@ export function RunSummary({ repoId, since }: { repoId: string; since: string })
     [key]: String(value),
   });
   return (
-    <ul className="mt-1 flex flex-col gap-0.5" data-testid="run-scan-summary">
+    <ul className="mt-1 flex flex-col gap-1" data-testid="run-scan-summary">
       {runs.map((r) => (
         <li key={r.id} data-testid={`run-summary-${r.scanner_key}`}>
           <span className="text-fg">{r.scanner_key.replace(/_/g, ' ')}</span>:{' '}

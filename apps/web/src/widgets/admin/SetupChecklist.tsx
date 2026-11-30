@@ -132,7 +132,7 @@ export function SetupChecklist({ linkActions = true }: { linkActions?: boolean }
       >
         <ul className="flex flex-col gap-3 text-sm">
           {checks.map((check) => (
-            <li key={check.id} className="flex flex-col gap-0.5" data-testid={`setup-${check.id}`}>
+            <li key={check.id} className="flex flex-col gap-1" data-testid={`setup-${check.id}`}>
               <div className="flex items-center gap-2">
                 <span
                   aria-label={

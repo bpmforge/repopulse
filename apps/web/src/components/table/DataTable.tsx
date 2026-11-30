@@ -134,7 +134,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
           <button
             type="button"
             onClick={exportCsv}
-            className="inline-flex min-h-6 items-center rounded-sm px-1.5 py-0.5 text-xs text-fg-muted hover:text-fg"
+            className="inline-flex min-h-6 items-center rounded-sm px-2 py-1 text-xs text-fg-muted hover:text-fg"
             data-testid={`table-${name}-csv`}
           >
             Download CSV
@@ -247,7 +247,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
           <button
             type="button"
             onClick={() => onLoadMore?.()}
-            className="rounded-md border border-border px-3 py-1.5 text-sm text-fg-muted hover:border-border-strong hover:text-fg"
+            className="rounded-md border border-border px-3 py-2 text-sm text-fg-muted hover:border-border-strong hover:text-fg"
             data-testid="table-load-more"
           >
             Load more

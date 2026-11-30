@@ -210,7 +210,7 @@ const TITLES: Record<string, string> = {
  */
 const TABLE = 'w-full table-auto text-xs';
 const ROW = 'border-t border-border break-inside-avoid';
-const CELL = 'py-0.5 pr-2 align-top [overflow-wrap:anywhere]';
+const CELL = 'py-1 pr-2 align-top [overflow-wrap:anywhere]';
 const HEADING = 'mb-1 text-sm font-medium break-after-avoid';
 
 export function cell(v: unknown): string {
@@ -533,7 +533,7 @@ function PrintReport() {
         <h2 className={HEADING}>Appendix A — metric definitions</h2>
         <dl className="text-xs [overflow-wrap:anywhere]">
           {report.appendix.definitions.map((d) => (
-            <div key={d.id} className="mb-1.5 break-inside-avoid">
+            <div key={d.id} className="mb-2 break-inside-avoid">
               <dt className="font-medium">
                 {d.id} · {d.name} ({d.unit})
               </dt>

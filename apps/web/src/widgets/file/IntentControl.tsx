@@ -173,7 +173,7 @@ export function IntentControl({ repoId, path }: { repoId: number; path: string }
       <div className="flex flex-wrap gap-2">
         <button
           type="submit"
-          className="rounded-md btn-primary px-2 py-0.5 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
+          className="rounded-md btn-primary px-2 py-1 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
           data-testid="intent-save"
           disabled={busy || !choice || !dirty}
         >
@@ -182,7 +182,7 @@ export function IntentControl({ repoId, path }: { repoId: number; path: string }
         {current && (
           <button
             type="button"
-            className="rounded-md border border-border px-2 py-0.5 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             data-testid="intent-clear"
             disabled={busy}
             onClick={() => {

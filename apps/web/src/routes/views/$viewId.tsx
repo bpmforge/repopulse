@@ -33,11 +33,11 @@ function ViewDetailRoute() {
 }
 
 const BUTTON =
-  'panel-inset px-3 py-1.5 text-sm hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50';
+  'panel-inset px-3 py-2 text-sm hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50';
 const PRIMARY =
-  'rounded-md btn-primary px-3 py-1.5 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50';
+  'rounded-md btn-primary px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50';
 const DANGER =
-  'rounded-md border border-crit/40 px-3 py-1.5 text-sm text-crit hover:border-crit focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50';
+  'rounded-md border border-crit/40 px-3 py-2 text-sm text-crit hover:border-crit focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50';
 
 const WINDOWS: ViewWindow[] = ['7d', '14d', '30d', '90d', '365d'];
 
@@ -317,7 +317,7 @@ export function ViewDetail({ viewId }: { viewId: string }) {
           <ShareLink slug={data.share_slug} />
           <button
             type="button"
-            className="panel-inset px-2 py-0.5 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="panel-inset px-2 py-1 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             data-testid="share-reset"
             onClick={() => setConfirming('reset-link')}
           >
@@ -325,7 +325,7 @@ export function ViewDetail({ viewId }: { viewId: string }) {
           </button>
           <button
             type="button"
-            className="panel-inset px-2 py-0.5 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="panel-inset px-2 py-1 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             data-testid="share-stop"
             onClick={() => setConfirming('stop-sharing')}
           >
@@ -458,7 +458,7 @@ export function FindingsViewPanel({
             No filters: the explorer&rsquo;s default list (findings still to fix).
           </p>
         ) : (
-          <ul className="flex flex-col gap-0.5" data-testid="findings-view-filters">
+          <ul className="flex flex-col gap-1" data-testid="findings-view-filters">
             {entries.map(([key, value]) => (
               <li key={key}>
                 <span className="text-fg-muted">{FILTER_WORDS[key] ?? key}:</span>{' '}
@@ -470,7 +470,7 @@ export function FindingsViewPanel({
         <Link
           to="/findings"
           search={search as never}
-          className="self-start rounded-md btn-primary px-3 py-1.5 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          className="self-start rounded-md btn-primary px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           data-testid="open-findings-view"
         >
           Open in Findings
@@ -498,7 +498,7 @@ export function RepoSetPanel({
           Pick it from the Repositories filter at the top of any screen to narrow that screen to
           these repositories.
         </p>
-        <ul className="flex flex-col gap-0.5" data-testid="repo-set-repos">
+        <ul className="flex flex-col gap-1" data-testid="repo-set-repos">
           {repoIds.map((id) => (
             <li key={id}>{names[id] ?? `repository ${id} (no longer tracked)`}</li>
           ))}
@@ -507,7 +507,7 @@ export function RepoSetPanel({
         <Link
           to="/repos"
           search={{ repos: repoIds.join(',') } as never}
-          className="self-start rounded-md btn-primary px-3 py-1.5 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          className="self-start rounded-md btn-primary px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           data-testid="open-repo-set"
         >
           Open Repositories narrowed to this set
@@ -637,7 +637,7 @@ function ScopeEditor({
           </legend>
           <div className="max-h-40 overflow-y-auto" data-testid="view-repos">
             {repos.map((r) => (
-              <label key={r.id} className="flex items-center gap-1.5 text-sm">
+              <label key={r.id} className="flex items-center gap-2 text-sm">
                 <input
                   type="checkbox"
                   data-testid={`view-repo-${r.id}`}
@@ -678,7 +678,7 @@ export function ShareLink({ slug }: { slug: string }) {
       </code>
       <button
         type="button"
-        className="panel-inset px-2 py-0.5 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+        className="panel-inset px-2 py-1 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
         data-testid="share-copy"
         onClick={() => {
           void navigator.clipboard

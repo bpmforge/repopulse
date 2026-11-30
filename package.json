@@ -9,7 +9,7 @@
   "type": "module",
   "packageManager": "pnpm@9.15.9",
   "scripts": {
-    "lint": "eslint .",
+    "lint": "eslint . && node scripts/ui-rules/scale-lint.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json && pnpm -r --if-present run typecheck",
     "test": "node scripts/check-live-infra.mjs && vitest run",
     "test:watch": "vitest",

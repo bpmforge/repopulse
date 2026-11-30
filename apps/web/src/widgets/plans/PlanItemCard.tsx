@@ -213,10 +213,10 @@ export function PlanItemCard({
         data-testid={`plan-item-owner-${item.id}`}
       >
         {owners && owners.length > 0 && item.status !== 'dismissed' ? (
-          <label className="flex items-center gap-1.5">
+          <label className="flex items-center gap-2">
             Owner
             <select
-              className="rounded-sm border border-border bg-surface-2 px-1.5 py-0.5 text-xs text-fg"
+              className="rounded-sm border border-border bg-surface-2 px-2 py-1 text-xs text-fg"
               data-testid={`plan-item-owner-select-${item.id}`}
               value={item.owner ? String(item.owner.id) : ''}
               disabled={setOwner.isPending}
@@ -243,7 +243,7 @@ export function PlanItemCard({
         )}
       </div>
 
-      <div className="mt-2 flex flex-wrap gap-1.5">
+      <div className="mt-2 flex flex-wrap gap-2">
         {/* W20-12 (UX_TODO DSH-89): a regressed item is the verifier's verdict
             that a fix came undone. It was highlighted at the top of the plan
             with no buttons; the API lets a person pick it up again or dismiss
@@ -251,7 +251,7 @@ export function PlanItemCard({
         {item.status === 'regressed' && (
           <button
             type="button"
-            className="rounded-md border border-border px-2 py-0.5 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             data-testid={`plan-restart-${item.id}`}
             disabled={transition.isPending}
             onClick={() => transition.mutate({ status: 'in_progress' })}
@@ -262,7 +262,7 @@ export function PlanItemCard({
         {(item.status === 'proposed' || item.status === 'regressed') && (
           <button
             type="button"
-            className="rounded-md border border-border px-2 py-0.5 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             data-testid={`plan-dismiss-${item.id}`}
             disabled={transition.isPending}
             aria-expanded={dismissing}
@@ -275,7 +275,7 @@ export function PlanItemCard({
           <>
             <button
               type="button"
-              className="rounded-md border border-border px-2 py-0.5 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
               data-testid={`plan-accept-${item.id}`}
               disabled={transition.isPending}
               onClick={() => transition.mutate({ status: 'accepted' })}
@@ -287,7 +287,7 @@ export function PlanItemCard({
         {item.status === 'dismissed' && (
           <button
             type="button"
-            className="rounded-md border border-border px-2 py-0.5 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             data-testid={`plan-restore-${item.id}`}
             disabled={transition.isPending}
             onClick={() => transition.mutate({ status: 'proposed' })}
@@ -299,7 +299,7 @@ export function PlanItemCard({
         {item.status === 'accepted' && (
           <button
             type="button"
-            className="rounded-md border border-border px-2 py-0.5 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             data-testid={`plan-unaccept-${item.id}`}
             disabled={transition.isPending}
             onClick={() => transition.mutate({ status: 'proposed' })}
@@ -310,7 +310,7 @@ export function PlanItemCard({
         {item.status === 'accepted' && (
           <button
             type="button"
-            className="rounded-md border border-border px-2 py-0.5 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             data-testid={`plan-start-${item.id}`}
             disabled={transition.isPending}
             onClick={() => transition.mutate({ status: 'in_progress' })}
@@ -327,7 +327,7 @@ export function PlanItemCard({
         {item.status === 'in_progress' && (
           <button
             type="button"
-            className="rounded-md border border-border px-2 py-0.5 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             data-testid={`plan-pause-${item.id}`}
             disabled={transition.isPending}
             onClick={() => transition.mutate({ status: 'accepted' })}

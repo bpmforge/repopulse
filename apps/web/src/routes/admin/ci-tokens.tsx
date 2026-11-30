@@ -163,7 +163,7 @@ export function CiTokens() {
             <button
               type="submit"
               disabled={!canCreate}
-              className="btn-primary rounded-md px-3 py-1.5 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="btn-primary rounded-md px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
               data-testid="ci-token-submit"
             >
               {create.isPending ? 'Creating…' : 'Create token'}
@@ -190,7 +190,7 @@ export function CiTokens() {
             <div className="flex gap-2">
               <button
                 type="button"
-                className="rounded-md border border-border px-2 py-0.5 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                className="rounded-md border border-border px-2 py-1 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                 data-testid="ci-token-copy"
                 onClick={() => void navigator.clipboard?.writeText(minted.token)}
               >
@@ -198,7 +198,7 @@ export function CiTokens() {
               </button>
               <button
                 type="button"
-                className="rounded-md border border-border px-2 py-0.5 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                className="rounded-md border border-border px-2 py-1 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                 data-testid="ci-token-dismiss"
                 onClick={() => setMinted(null)}
               >
@@ -288,7 +288,7 @@ function RevokeButton({ token }: { token: CiTokenRow }) {
           Any pipeline using it fails from its next run.
           <button
             type="button"
-            className="rounded-md border border-border px-2 py-0.5 text-crit focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-md border border-border px-2 py-1 text-crit focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             data-testid={`ci-token-revoke-yes-${token.id}`}
             disabled={revoke.isPending}
             onClick={() => revoke.mutate(undefined, { onSettled: () => setAsking(false) })}
@@ -297,7 +297,7 @@ function RevokeButton({ token }: { token: CiTokenRow }) {
           </button>
           <button
             type="button"
-            className="rounded-md border border-border px-2 py-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-md border border-border px-2 py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             onClick={() => setAsking(false)}
           >
             Cancel
@@ -306,7 +306,7 @@ function RevokeButton({ token }: { token: CiTokenRow }) {
       ) : (
         <button
           type="button"
-          className="rounded-md border border-border px-2 py-0.5 hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          className="rounded-md border border-border px-2 py-1 hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           data-testid={`ci-token-revoke-${token.id}`}
           onClick={() => setAsking(true)}
         >

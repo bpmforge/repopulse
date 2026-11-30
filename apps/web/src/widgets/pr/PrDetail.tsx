@@ -120,7 +120,7 @@ export function PrDetailScreen({ repoId, number, search }: Props) {
         <h1 className="text-lg font-semibold" data-testid="pr-title">
           #{data.number} {data.title}
         </h1>
-        <span className="rounded-sm bg-surface-2 px-1.5 py-0.5 text-xs" data-testid="pr-state">
+        <span className="rounded-sm bg-surface-2 px-2 py-1 text-xs" data-testid="pr-state">
           {data.state}
         </span>
         <span className="text-xs text-fg-muted" data-testid="pr-size">

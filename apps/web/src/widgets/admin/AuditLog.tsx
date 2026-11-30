@@ -123,7 +123,7 @@ export function AuditLog() {
           onSubmit={(e) => e.preventDefault()}
           aria-label="Filter the audit log"
         >
-          <label className="flex flex-col gap-0.5 text-xs text-fg-muted">
+          <label className="flex flex-col gap-1 text-xs text-fg-muted">
             Event
             <select
               className={field}
@@ -142,7 +142,7 @@ export function AuditLog() {
               ))}
             </select>
           </label>
-          <label className="flex flex-col gap-0.5 text-xs text-fg-muted">
+          <label className="flex flex-col gap-1 text-xs text-fg-muted">
             Who
             <input
               className={field}
@@ -155,7 +155,7 @@ export function AuditLog() {
               }}
             />
           </label>
-          <label className="flex flex-col gap-0.5 text-xs text-fg-muted">
+          <label className="flex flex-col gap-1 text-xs text-fg-muted">
             From
             <input
               type="date"
@@ -165,7 +165,7 @@ export function AuditLog() {
               onChange={(e) => setFrom(e.target.value)}
             />
           </label>
-          <label className="flex flex-col gap-0.5 text-xs text-fg-muted">
+          <label className="flex flex-col gap-1 text-xs text-fg-muted">
             To
             <input
               type="date"

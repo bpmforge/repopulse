@@ -95,7 +95,7 @@ function RepoRow({ repo }: { repo: RepoPolicy }) {
           ) : null}
         </td>
         <td className="py-1">
-          <label className="flex items-center gap-1.5 text-xs">
+          <label className="flex items-center gap-2 text-xs">
             <input
               type="checkbox"
               checked={repo.tier3_opt_in}
@@ -133,7 +133,7 @@ function RepoRow({ repo }: { repo: RepoPolicy }) {
       {confirming ? (
         <tr data-testid={`tier3-confirm-${repo.id}`}>
           <td colSpan={4} className="pb-2">
-            <div className="flex flex-col gap-1 rounded-sm border border-warn/40 bg-warn/10 px-2 py-1.5 text-xs">
+            <div className="flex flex-col gap-1 rounded-sm border border-warn/40 bg-warn/10 px-2 py-2 text-xs">
               <p>
                 <strong>Opt {repo.name} in to Tier 3?</strong> Tier 3 would send this
                 repository&apos;s diff, the pull-request description and the review checklist to
@@ -147,7 +147,7 @@ function RepoRow({ repo }: { repo: RepoPolicy }) {
                 (not the whole file), is recorded in the egress audit, and counts toward the daily
                 AI-pass limit. The Tier-3 deep review itself is not available yet and sends nothing.
               </p>
-              <div className="flex gap-1.5">
+              <div className="flex gap-2">
                 <button
                   type="button"
                   data-testid={`tier3-confirm-do-${repo.id}`}

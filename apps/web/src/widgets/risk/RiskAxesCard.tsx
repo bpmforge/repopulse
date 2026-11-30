@@ -105,7 +105,7 @@ function AxisRow({ axis }: { axis: RiskAxis }) {
   const measured = isMeasuredAxis(axis);
   const word = axis.band ? HEALTH_BAND_LABEL[axis.band] : null;
   return (
-    <li className="flex min-w-0 flex-col gap-0.5" data-testid={`axis-${axis.axis}`}>
+    <li className="flex min-w-0 flex-col gap-1" data-testid={`axis-${axis.axis}`}>
       {/* flex-wrap (W21-01): in a quarter-width card at 768px the band word
           ran 32px past the edge of the page. */}
       <div className="flex flex-wrap items-baseline gap-x-2">

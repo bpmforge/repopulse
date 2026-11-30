@@ -20,7 +20,7 @@ export function DemoBanner() {
 
   return (
     <div
-      className="flex items-center gap-2 border-b border-warn/40 bg-warn/10 px-4 py-1.5 text-xs text-fg"
+      className="flex items-center gap-2 border-b border-warn/40 bg-warn/10 px-4 py-2 text-xs text-fg"
       data-testid="demo-banner"
       role="status"
     >
