@@ -52,7 +52,7 @@ export function Topbar({
           aria-keyshortcuts="Meta+K Control+K"
           data-testid="topbar-search"
         >
-          Search <kbd className="font-mono text-[10px] text-fg-faint">⌘K</kbd>
+          Search <kbd className="font-mono text-xs text-fg-faint">⌘K</kbd>
         </button>
         {/* UI-01: on a phone the dot alone says it (the chip keeps its
             aria-label), so filters and Inbox share one row. */}

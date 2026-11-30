@@ -90,7 +90,7 @@ export function WidgetFrame({
     >
       <header className="flex items-center justify-between gap-2 px-4 pt-4">
         <div className="flex items-center gap-2">
-          <h3 className="text-[15px] font-semibold text-fg">{title}</h3>
+          <h3 className="text-base font-semibold text-fg">{title}</h3>
           {/* W20-17 (UX_TODO ADM-31): an outside docs page opens in a new tab
               rather than replacing the app; the glyph gets a real target and
               a focus ring; "definition" was wrong for INSTALL.md links. */}
@@ -147,7 +147,7 @@ export function WidgetFrame({
                 "it broke" cannot be found in a log. Rendered selectable and in
                 a monospace face because someone is going to copy it. */}
             {(requestId ?? requestIdOf(error)) && (
-              <p className="font-mono text-xs text-fg-faint" data-testid="error-request-id">
+              <p className="font-mono text-sm text-fg-faint" data-testid="error-request-id">
                 request {requestId ?? requestIdOf(error)}
               </p>
             )}
@@ -155,7 +155,7 @@ export function WidgetFrame({
               <button
                 type="button"
                 onClick={onRetry}
-                className="rounded-sm border border-border px-2 py-1 text-xs text-fg-muted hover:text-fg"
+                className="rounded-sm border border-border text-xs text-fg-muted hover:text-fg inline-flex items-center justify-center h-8 px-3"
                 data-testid="widget-retry"
               >
                 Retry

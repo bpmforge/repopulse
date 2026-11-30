@@ -53,13 +53,13 @@ export function AppError({ error }: { error: unknown }) {
         <h1 className="text-base font-medium">
           {stale ? 'A new version of RepoPulse is available' : 'Something went wrong on this page'}
         </h1>
-        <p className="mt-2 text-sm text-fg-muted">
+        <p className="mt-2 text-base text-fg-muted">
           {stale
             ? 'RepoPulse was upgraded while this tab was open, so this page belongs to the old version. Reload to continue; nothing you saved is lost.'
             : 'This page hit an error it could not recover from. Reloading usually fixes it; if it keeps happening, tell your admin what you were doing.'}
         </p>
         {!stale && typeof message === 'string' && message !== '' ? (
-          <p className="mt-2 font-mono text-xs text-fg-faint" data-testid="app-error-detail">
+          <p className="mt-2 font-mono text-sm text-fg-faint" data-testid="app-error-detail">
             {message}
           </p>
         ) : null}

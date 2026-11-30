@@ -100,7 +100,7 @@ function AdminLayout() {
               : 'You need an admin role in this workspace. Ask an admin to connect your organization or change your role.'
           }
         />
-        <p className="text-sm text-fg-muted">
+        <p className="text-base text-fg-muted">
           Your own theme, home screen and password are in{' '}
           <Link to="/account" className="text-accent underline" data-testid="admin-wall-account">
             Account

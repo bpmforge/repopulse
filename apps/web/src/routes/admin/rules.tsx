@@ -107,7 +107,7 @@ export function RuleWorkbench() {
         testId="rules-frame"
       >
         {message && (
-          <p className="mb-2 text-sm" role="status" data-testid="rule-status-message">
+          <p className="mb-2 text-base" role="status" data-testid="rule-status-message">
             <span className="font-mono">{message.ruleId}</span>: {message.text}
           </p>
         )}

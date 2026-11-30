@@ -225,7 +225,7 @@ export function AnalysisPolicy() {
           while this screen showed checkboxes that looked ready. */}
       {gateway && !gateway.configured ? (
         <p
-          className="rounded-sm border border-warn/40 bg-warn/10 px-3 py-2 text-xs text-fg"
+          className="rounded-sm border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-fg"
           data-testid="gateway-unconfigured"
           role="status"
         >
@@ -239,7 +239,7 @@ export function AnalysisPolicy() {
         </p>
       ) : null}
       {gateway?.configured ? (
-        <p className="text-xs text-fg-muted" data-testid="gateway-configured">
+        <p className="text-sm text-fg-muted" data-testid="gateway-configured">
           Tier 2 runs on {gateway.provider_count} configured model
           {gateway.provider_count === 1 ? '' : 's'}
           {gateway.off_network ? (
@@ -301,7 +301,7 @@ export function AnalysisPolicy() {
         </div>
         {/* W20-06 (UX_TODO AI-09): Tier 2 can be a hosted vendor since W19-01,
             so "nothing leaves your network" is not ours to promise here. */}
-        <p className="mt-2 text-xs text-fg-muted" data-testid="analysis-tiers-note">
+        <p className="mt-2 text-sm text-fg-muted" data-testid="analysis-tiers-note">
           Tier 2 uses the models in Settings → Models, for every repository; see{' '}
           <Link to="/admin/models" className="text-fg underline underline-offset-2">
             Routing
@@ -387,7 +387,7 @@ export function AnalysisPolicy() {
           ) : null}
         </div>
         {filtered && log.length === 0 && !page.isLoading ? (
-          <p className="text-xs text-fg-muted" data-testid="egress-filter-empty">
+          <p className="text-sm text-fg-muted" data-testid="egress-filter-empty">
             Nothing matching these filters has been sent off your network.
           </p>
         ) : null}
@@ -478,7 +478,7 @@ export function AnalysisPolicy() {
             ) : null}
           </div>
         ) : null}
-        <p className="mt-2 text-xs text-fg-faint">
+        <p className="mt-2 text-sm text-fg-faint">
           &ldquo;?&rdquo; means the provider did not report token counts. &ldquo;For&rdquo; is the
           analysis role and, when the request was part of one, the AI pass; rows written before this
           was recorded show a dash.

@@ -283,7 +283,7 @@ export function RepoPicker({
             aria-label="Repositories by organization"
           >
             {groups.length === 0 && (
-              <p className="px-1 py-2 text-xs text-fg-muted">No repository matches.</p>
+              <p className="px-1 py-2 text-sm text-fg-muted">No repository matches.</p>
             )}
             {groups.map(([org, list]) => (
               <fieldset key={org} className="mb-2">
@@ -328,7 +328,7 @@ export function RepoPicker({
               </label>
               <button
                 type="submit"
-                className="rounded-md btn-primary px-2 py-1 text-xs disabled:opacity-50"
+                className="rounded-md btn-primary text-xs disabled:opacity-50 inline-flex items-center justify-center h-8 px-3"
                 disabled={saving || setName.trim() === ''}
                 data-testid={`${testId}-set-save`}
               >
@@ -337,7 +337,7 @@ export function RepoPicker({
               {saveError && (
                 <p
                   role="alert"
-                  className="w-full text-xs text-crit"
+                  className="w-full text-sm text-crit"
                   data-testid={`${testId}-set-error`}
                 >
                   {saveError}
@@ -358,14 +358,14 @@ export function RepoPicker({
             )}
             <button
               type="button"
-              className="rounded-md border border-border px-2 py-1 text-xs"
+              className="rounded-md border border-border text-xs inline-flex items-center justify-center h-8 px-3"
               onClick={close}
             >
               Cancel
             </button>
             <button
               type="button"
-              className="rounded-md btn-primary px-2 py-1 text-xs"
+              className="rounded-md btn-primary text-xs inline-flex items-center justify-center h-8 px-3"
               data-testid={`${testId}-apply`}
               onClick={apply}
             >

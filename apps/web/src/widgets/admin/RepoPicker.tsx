@@ -129,7 +129,7 @@ export function RepoPicker({ connectionId, connectionsKey, sourceLabel, autoFocu
           {/* W20-07 (UX_TODO INS-52): the count makes a short list visible. The
             picker used to offer only the forge's first page — 100 on GitHub,
             50 on Gitea — and nothing said the rest existed. */}
-          <p className="text-xs text-fg-muted" data-testid="repo-picker-count">
+          <p className="text-sm text-fg-muted" data-testid="repo-picker-count">
             {repoCount(data?.total ?? items.length)} visible to this token
             {trackedCount > 0 ? ` · ${trackedCount} already tracked` : ''}
             {selected.size > 0 ? ` · ${selected.size} selected` : ''}
@@ -296,7 +296,7 @@ export function RepoPicker({ connectionId, connectionsKey, sourceLabel, autoFocu
             <button
               type="submit"
               disabled={!byNameValid || select.isPending}
-              className="rounded-md border border-border px-3 py-1 text-sm hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="rounded-md border border-border text-sm hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
               data-testid="repo-by-name-submit"
             >
               Track
@@ -316,7 +316,7 @@ export function RepoPicker({ connectionId, connectionsKey, sourceLabel, autoFocu
           )}
           {trackedByName.length > 0 && select.isSuccess && (
             <p
-              className="text-xs text-fg-muted"
+              className="text-sm text-fg-muted"
               role="status"
               data-testid="repo-select-by-name-note"
             >

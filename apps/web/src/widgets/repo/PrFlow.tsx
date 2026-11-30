@@ -182,13 +182,13 @@ export function PrFlow({ repoId, window }: Props) {
           option={prStageChartOption(stages)}
         />
         {exceedsOpened.length > 0 && (
-          <p className="text-xs text-warn" data-testid="pr-funnel-anomaly">
+          <p className="text-sm text-warn" data-testid="pr-funnel-anomaly">
             {exceedsOpened.map((s) => s.name).join(' and ')} exceeds Opened in this window — the
             counts and the PR list are not bounded by the same dates. Read these as three separate
             counts, not as a flow.
           </p>
         )}
-        <p className="mt-1 text-xs text-fg-faint" data-testid="pr-funnel-review-note">
+        <p className="mt-1 text-sm text-fg-faint" data-testid="pr-funnel-review-note">
           “Got any review” counts PRs opened in the last {window} with at least one review. It is
           not review coverage, which counts merged PRs reviewed by someone other than the author.
         </p>
@@ -251,7 +251,7 @@ export function PrFlow({ repoId, window }: Props) {
           }}
         />
         {/* W20-12 (UX_TODO DSH-30): the buckets were never defined on screen. */}
-        <p className="mt-1 text-xs text-fg-faint" data-testid="pr-size-legend">
+        <p className="mt-1 text-sm text-fg-faint" data-testid="pr-size-legend">
           Lines changed: {SIZE_BUCKETS.map((b) => `${b} ${SIZE_BUCKET_RANGE[b]}`).join(' · ')}
         </p>
       </WidgetFrame>
@@ -314,7 +314,7 @@ export function PrFlow({ repoId, window }: Props) {
           </table>
           {/* State the exclusions rather than presenting a filtered number as a
               total — a reader who cannot see what was removed cannot judge it. */}
-          <p className="text-xs text-fg-muted">
+          <p className="text-sm text-fg-muted">
             {load?.prs_with_review ?? 0} PRs reviewed by someone other than their author. Excludes{' '}
             {load?.excluded.self_reviews ?? 0} self-review(s) and {load?.excluded.bot_reviews ?? 0}{' '}
             bot review(s). Workload distribution, not a ranking of people.

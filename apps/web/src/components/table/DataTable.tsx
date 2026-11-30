@@ -134,7 +134,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
           <button
             type="button"
             onClick={exportCsv}
-            className="inline-flex min-h-6 items-center rounded-sm px-2 py-1 text-xs text-fg-muted hover:text-fg"
+            className="inline-flex min-h-6 items-center rounded-sm text-xs text-fg-muted hover:text-fg h-8 px-3"
             data-testid={`table-${name}-csv`}
           >
             Download CSV
@@ -157,7 +157,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
                 return (
                   <th
                     key={header.id}
-                    className={`sticky top-0 z-10 border-b border-border bg-surface px-3 py-2 text-[13px] font-medium text-fg-muted ${
+                    className={`sticky top-0 z-10 border-b border-border bg-surface px-3 py-2 text-sm font-medium text-fg-muted ${
                       col.align === 'right' ? 'text-right' : 'text-left'
                     }`}
                     aria-sort={isSorted ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}

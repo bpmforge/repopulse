@@ -55,7 +55,7 @@ function ResetPasswordButton({ row, onToast }: { row: MemberRow; onToast: (t: To
   if (reset.isSuccess) {
     return (
       <div className="flex flex-col gap-1" data-testid={`member-reset-result-${row.user_id}`}>
-        <p className="max-w-md text-xs text-fg-muted">
+        <p className="max-w-md text-sm text-fg-muted">
           Temporary password for <span className="text-fg">{row.login}</span> — shown once. Give it
           to them privately; they must choose a new one when they sign in.
         </p>
@@ -68,7 +68,7 @@ function ResetPasswordButton({ row, onToast }: { row: MemberRow; onToast: (t: To
         <div>
           <button
             type="button"
-            className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent"
+            className="rounded-md border border-border text-xs hover:border-accent inline-flex items-center justify-center h-8 px-3"
             onClick={() => {
               // Dropped from memory and the DOM once the admin is done with it.
               reset.reset();
@@ -86,7 +86,7 @@ function ResetPasswordButton({ row, onToast }: { row: MemberRow; onToast: (t: To
     return (
       <button
         type="button"
-        className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent"
+        className="rounded-md border border-border text-xs hover:border-accent inline-flex items-center justify-center h-8 px-3"
         data-testid={`member-reset-${row.user_id}`}
         onClick={() => setConfirming(true)}
       >
@@ -97,14 +97,14 @@ function ResetPasswordButton({ row, onToast }: { row: MemberRow; onToast: (t: To
 
   return (
     <div className="flex flex-col gap-1" data-testid={`member-reset-confirm-${row.user_id}`}>
-      <p className="max-w-md text-xs text-fg-muted">
+      <p className="max-w-md text-sm text-fg-muted">
         Reset <span className="text-fg">{row.login}</span>’s password? Their current password stops
         working now, and you will get a one-time temporary password to give them.
       </p>
       <div className="flex gap-2">
         <button
           type="button"
-          className="rounded-md border border-accent px-2 py-1 text-xs hover:bg-accent/10"
+          className="rounded-md border border-accent text-xs hover:bg-accent/10 inline-flex items-center justify-center h-8 px-3"
           data-testid={`member-reset-do-${row.user_id}`}
           disabled={reset.isPending}
           onClick={() =>
@@ -118,7 +118,7 @@ function ResetPasswordButton({ row, onToast }: { row: MemberRow; onToast: (t: To
         </button>
         <button
           type="button"
-          className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent"
+          className="rounded-md border border-border text-xs hover:border-accent inline-flex items-center justify-center h-8 px-3"
           onClick={() => setConfirming(false)}
         >
           Cancel
@@ -158,7 +158,7 @@ function RoleButton({
     return (
       <button
         type="button"
-        className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent"
+        className="rounded-md border border-border text-xs hover:border-accent inline-flex items-center justify-center h-8 px-3"
         data-testid={`member-role-${row.user_id}`}
         onClick={() => setConfirming(true)}
       >
@@ -177,7 +177,7 @@ function RoleButton({
   return (
     <div className="flex flex-col gap-1" data-testid={`member-role-confirm-${row.user_id}`}>
       <p
-        className={`max-w-md text-xs ${isSelf && next === 'member' ? 'text-warn' : 'text-fg-muted'}`}
+        className={`max-w-md text-sm ${isSelf && next === 'member' ? 'text-warn' : 'text-fg-muted'}`}
         data-testid={`member-role-consequence-${row.user_id}`}
       >
         Make <span className="text-fg">{isSelf ? 'yourself' : row.login}</span>{' '}
@@ -186,7 +186,7 @@ function RoleButton({
       <div className="flex gap-2">
         <button
           type="button"
-          className="rounded-md border border-accent px-2 py-1 text-xs hover:bg-accent/10"
+          className="rounded-md border border-accent text-xs hover:bg-accent/10 inline-flex items-center justify-center h-8 px-3"
           data-testid={`member-role-do-${row.user_id}`}
           disabled={setRole.isPending}
           onClick={() =>
@@ -215,7 +215,7 @@ function RoleButton({
         </button>
         <button
           type="button"
-          className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent"
+          className="rounded-md border border-border text-xs hover:border-accent inline-flex items-center justify-center h-8 px-3"
           data-testid={`member-role-cancel-${row.user_id}`}
           onClick={() => setConfirming(false)}
         >
@@ -333,7 +333,7 @@ function RemoveButton({
       <span className="flex flex-col gap-1">
         <button
           type="button"
-          className="w-fit rounded-md border border-border px-2 py-1 text-xs opacity-50"
+          className="w-fit rounded-md border border-border text-xs opacity-50 inline-flex items-center justify-center h-8 px-3"
           data-testid={`member-remove-${row.user_id}`}
           disabled
           aria-describedby={`member-remove-why-${row.user_id}`}
@@ -356,7 +356,7 @@ function RemoveButton({
       <button
         ref={buttonRef}
         type="button"
-        className="rounded-md border border-border px-2 py-1 text-xs hover:border-crit"
+        className="rounded-md border border-border text-xs hover:border-crit inline-flex items-center justify-center h-8 px-3"
         data-testid={`member-remove-${row.user_id}`}
         onClick={() => setConfirming(true)}
       >
@@ -370,7 +370,7 @@ function RemoveButton({
       <p
         ref={textRef}
         tabIndex={-1}
-        className="max-w-md text-xs text-fg-muted outline-none"
+        className="max-w-md text-sm text-fg-muted outline-none"
         data-testid={`member-remove-consequence-${row.user_id}`}
       >
         Remove <span className="text-fg">{row.login}</span>? {removeConsequenceText(holdings)}
@@ -378,7 +378,7 @@ function RemoveButton({
       <div className="flex gap-2">
         <button
           type="button"
-          className="rounded-md border border-crit px-2 py-1 text-xs text-crit hover:bg-crit/10"
+          className="rounded-md border border-crit text-xs text-crit hover:bg-crit/10 inline-flex items-center justify-center h-8 px-3"
           data-testid={`member-remove-do-${row.user_id}`}
           disabled={remove.isPending}
           onClick={() =>
@@ -413,7 +413,7 @@ function RemoveButton({
         </button>
         <button
           type="button"
-          className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent"
+          className="rounded-md border border-border text-xs hover:border-accent inline-flex items-center justify-center h-8 px-3"
           data-testid={`member-remove-cancel-${row.user_id}`}
           onClick={() => setConfirming(false)}
         >
@@ -491,7 +491,7 @@ export function Members() {
     >
       {/* W20-19 (UX_TODO INS-61; decision 2026-10-20): accounts are never
           joined by email, so say what a second sign-in route does. */}
-      <p className="mb-2 max-w-3xl text-xs text-fg-muted" data-testid="members-one-account-note">
+      <p className="mb-2 max-w-3xl text-sm text-fg-muted" data-testid="members-one-account-note">
         Each sign-in method makes its own account: someone who signs in with a password and later
         with SSO or GitHub appears here twice, because RepoPulse never joins accounts by email.
         Remove the one they do not use, and link the other to their forge identity in the Identities

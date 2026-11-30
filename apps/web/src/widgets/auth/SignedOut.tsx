@@ -29,7 +29,7 @@ export function SignedOut({ expired }: SignedOutProps) {
         data-testid="signin-probe"
         aria-busy="true"
       >
-        <p className="text-sm">Checking your session…</p>
+        <p className="text-base">Checking your session…</p>
       </div>
     );
   }

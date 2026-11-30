@@ -235,7 +235,7 @@ export function Rail({ badges = {}, isAdmin = true, search }: RailProps) {
           type="button"
           hidden={narrow}
           onClick={toggleRail}
-          className="rounded-md px-2 py-1 text-fg-faint hover:bg-surface-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          className="rounded-md text-fg-faint hover:bg-surface-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
           data-testid="rail-collapse"
           aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'}
           aria-expanded={!collapsed}
@@ -288,7 +288,7 @@ export function Rail({ badges = {}, isAdmin = true, search }: RailProps) {
                       badge > 0 &&
                       item.to !== '/pull-requests' && (
                         <span
-                          className={`rounded-full px-2 py-0 text-[11px] font-medium tabular-nums ${
+                          className={`rounded-full px-2 py-0 text-xs font-medium tabular-nums ${
                             item.to === '/admin'
                               ? 'bg-warn/20 text-warn'
                               : 'bg-accent/15 text-accent'
@@ -317,7 +317,7 @@ export function Rail({ badges = {}, isAdmin = true, search }: RailProps) {
                         to="/me"
                         hash="review-queue"
                         search={search}
-                        className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full bg-accent/15 px-2 py-0 text-[11px] font-medium tabular-nums text-accent hover:bg-accent/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                        className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full bg-accent/15 px-2 py-0 text-xs font-medium tabular-nums text-accent hover:bg-accent/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                         aria-label={`${badge} ${badge === 1 ? 'review' : 'reviews'} waiting on you — open your review queue`}
                         title="Reviews waiting on you — opens your queue on My Focus"
                         data-testid={`rail-badge-${navTestId(item.to)}`}

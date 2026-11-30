@@ -358,7 +358,7 @@ export function MyFocus({ search }: Props) {
           {shownPrItems.length === 0 ? (
             // Not the frame's empty state: the author HAS pull requests, just
             // none open, and the toggle above shows them.
-            <p className="text-sm text-fg-muted" data-testid="my-prs-none-open">
+            <p className="text-base text-fg-muted" data-testid="my-prs-none-open">
               Nothing open — {closedCount} merged or closed{' '}
               {closedCount === 1 ? 'pull request is' : 'pull requests are'} hidden.
             </p>

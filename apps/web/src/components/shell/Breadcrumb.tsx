@@ -28,7 +28,7 @@ export function Breadcrumb({ crumbs, search }: BreadcrumbProps) {
       // UI-02: a trail of one ("Overview" on Overview) says nothing the page
       // title does not, so it collapses to the header's bottom rule and stays
       // only for screen readers.
-      className={`sticky top-0 z-20 flex min-w-0 flex-nowrap items-center gap-2 overflow-hidden border-b border-border bg-bg/85 text-[13px] backdrop-blur ${
+      className={`sticky top-0 z-20 flex min-w-0 flex-nowrap items-center gap-2 overflow-hidden border-b border-border bg-bg/85 text-sm backdrop-blur ${
         crumbs.length <= 1 ? 'pt-2' : 'px-4 pt-2 pb-3'
       }`}
       aria-label="Breadcrumb"

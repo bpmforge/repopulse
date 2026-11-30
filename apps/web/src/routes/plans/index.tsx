@@ -113,7 +113,7 @@ function PlansPage() {
         }
       />
       {scopeIds.length > 0 && (
-        <p className="text-xs text-fg-muted" data-testid="plans-scope-note">
+        <p className="text-sm text-fg-muted" data-testid="plans-scope-note">
           Showing plans generated for exactly {planScopeLabel(scopeIds, repoNames)}
           {hidden > 0
             ? ` · ${hidden} plan${hidden === 1 ? '' : 's'} with another scope hidden`
@@ -265,11 +265,11 @@ function PlansPage() {
                     ))}
                   </ul>
                 ) : ownerFilter ? (
-                  <p className="text-sm text-fg-muted" data-testid={`plan-owner-empty-${plan.id}`}>
+                  <p className="text-base text-fg-muted" data-testid={`plan-owner-empty-${plan.id}`}>
                     No item in this plan matches the owner filter.
                   </p>
                 ) : (
-                  <p className="text-sm text-fg-muted">
+                  <p className="text-base text-fg-muted">
                     Nothing outstanding in this plan — every threshold in the catalog is currently
                     met.
                   </p>
@@ -309,7 +309,7 @@ function PlansPage() {
             );
           })}
           {data?.truncated ? (
-            <p className="text-xs text-fg-muted" data-testid="plans-truncated">
+            <p className="text-sm text-fg-muted" data-testid="plans-truncated">
               Older plans are not listed here.
             </p>
           ) : null}

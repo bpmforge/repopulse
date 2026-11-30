@@ -138,7 +138,7 @@ export function Inbox() {
           // contrasting one in both themes (white on #b61e28, near-black on
           // #ff645a).
           <span
-            className="rounded-full bg-crit px-2 text-[11px] font-medium text-surface tabular-nums"
+            className="rounded-full bg-crit px-2 text-xs font-medium text-surface tabular-nums"
             data-testid="inbox-count"
           >
             {unread > 99 ? '99+' : unread}
@@ -165,9 +165,9 @@ export function Inbox() {
             ) : null}
           </div>
           {data === undefined ? (
-            <p className="text-xs text-fg-muted">Loading…</p>
+            <p className="text-sm text-fg-muted">Loading…</p>
           ) : unread === 0 && tokens.length === 0 ? (
-            <p className="text-xs text-fg-muted" data-testid="inbox-empty">
+            <p className="text-sm text-fg-muted" data-testid="inbox-empty">
               Nothing new: no high, critical, known-exploited or secrets findings, no failed scans
               and no AI pass news since you last looked.
             </p>

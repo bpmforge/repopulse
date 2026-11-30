@@ -644,7 +644,7 @@ function FindingsExplorer() {
 
   /** A row is one wide click target; only the checkbox is exempt (W17-22). */
   const onRowClick = (f: Finding) => (e: MouseEvent<HTMLTableRowElement>) => {
-    if ((e.target as HTMLElement).closest('input, a')) return;
+    if ((e.target as HTMLElement).closest('input, a, label')) return;
     openFromRow(f.id);
   };
   const onRowKey = (f: Finding) => (e: KeyboardEvent<HTMLTableRowElement>) => {
@@ -730,7 +730,7 @@ function FindingsExplorer() {
                 fifty, and was labelled as though it were the whole queue. */}
             <button
               type="button"
-              className="rounded-md btn-primary px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="rounded-md btn-primary text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-10 px-3"
               data-testid="start-triage"
               disabled={items.length === 0}
               onClick={() => setTriage(true)}
@@ -748,7 +748,7 @@ function FindingsExplorer() {
           that says how many filters are on. */}
       <button
         type="button"
-        className="self-start rounded-md border border-border px-2 py-1 text-sm md:hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+        className="self-start rounded-md border border-border text-sm md:hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
         aria-expanded={filtersOpen}
         aria-controls="finding-filters"
         data-testid="filters-toggle"
@@ -787,7 +787,7 @@ function FindingsExplorer() {
           </label>
           <button
             type="submit"
-            className="rounded-md border border-border px-2 py-1 text-sm hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-md border border-border text-sm hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
             data-testid="filter-q-submit"
           >
             Search
@@ -990,7 +990,7 @@ function FindingsExplorer() {
       </div>
       {/* Filters that only arrive by link are said, and can be removed. */}
       {linkFilters.length > 0 && (
-        <p className="flex flex-wrap items-center gap-2 text-xs" data-testid="link-filters">
+        <p className="flex flex-wrap items-center gap-2 text-sm" data-testid="link-filters">
           {linkFilters.map((f) => (
             <span key={f.key}>
               {f.label}{' '}
@@ -1017,14 +1017,14 @@ function FindingsExplorer() {
       <WidgetFrame title="Analysis quality (whole workspace)" state="ready">
         <div className="flex flex-wrap gap-6 text-sm" data-testid="fp-widget">
           <div>
-            <p className="text-[28px] leading-none tabular-nums">
+            <p className="text-3xl leading-none tabular-nums">
               {/* null, not 0: nothing reviewed yet must not read as a flawless
                   model (FR-INSIGHTS-1). */}
               {stats?.false_positive_rate === null || stats?.false_positive_rate === undefined
                 ? '—'
                 : `${Math.round(stats.false_positive_rate * 100)}%`}
             </p>
-            <p className="text-xs text-fg-muted" data-testid="fp-basis">
+            <p className="text-sm text-fg-muted" data-testid="fp-basis">
               {stats?.false_positive_rate === null
                 ? 'no findings triaged yet'
                 : typeof stats?.triaged === 'number'
@@ -1034,8 +1034,8 @@ function FindingsExplorer() {
             </p>
           </div>
           <div>
-            <p className="text-[28px] leading-none tabular-nums">{stats?.total ?? 0}</p>
-            <p className="text-xs text-fg-muted">findings total, all repositories</p>
+            <p className="text-3xl leading-none tabular-nums">{stats?.total ?? 0}</p>
+            <p className="text-sm text-fg-muted">findings total, all repositories</p>
           </div>
         </div>
       </WidgetFrame>
@@ -1110,7 +1110,7 @@ function FindingsExplorer() {
           and says so whenever that changed what the list shows. */}
       {shadowMode === 'exclude' && shadowHidden > 0 && (
         <p
-          className="flex flex-wrap items-center gap-2 text-xs text-fg-muted"
+          className="flex flex-wrap items-center gap-2 text-sm text-fg-muted"
           data-testid="shadow-hidden-note"
           role="status"
         >
@@ -1240,17 +1240,20 @@ function FindingsExplorer() {
                   onKeyDown={onRowKey(f)}
                 >
                   <td className="py-1">
-                    <input
-                      type="checkbox"
-                      aria-label={`Select finding ${f.id}`}
-                      data-testid={`finding-select-${f.id}`}
-                      checked={selected.includes(f.id)}
-                      onChange={(e) =>
-                        setSelected((s) =>
-                          e.target.checked ? [...s, f.id] : s.filter((i) => i !== f.id),
-                        )
-                      }
-                    />
+                    {/* TG-1 (W28-03): the label is the 44 px hit area on a phone. */}
+                    <label className="inline-flex items-center max-md:min-h-11 max-md:min-w-11">
+                      <input
+                        type="checkbox"
+                        aria-label={`Select finding ${f.id}`}
+                        data-testid={`finding-select-${f.id}`}
+                        checked={selected.includes(f.id)}
+                        onChange={(e) =>
+                          setSelected((s) =>
+                            e.target.checked ? [...s, f.id] : s.filter((i) => i !== f.id),
+                          )
+                        }
+                      />
+                    </label>
                   </td>
                   {/* Paired mark + word — never colour alone (UX_SPEC §7). */}
                   <td className="py-1 whitespace-nowrap">
@@ -1324,7 +1327,7 @@ function FindingsExplorer() {
           <div className="mt-2 flex items-center gap-2 text-xs" data-testid="findings-paging">
             <button
               type="button"
-              className="rounded-md border border-border px-2 py-1 hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="rounded-md border border-border hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
               data-testid="findings-prev-page"
               disabled={cursors.length === 0}
               onClick={() => setPaging({ key: filterKey, cursors: cursors.slice(0, -1) })}
@@ -1342,7 +1345,7 @@ function FindingsExplorer() {
             </span>
             <button
               type="button"
-              className="rounded-md border border-border px-2 py-1 hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="rounded-md border border-border hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
               data-testid="findings-next-page"
               disabled={!data?.next_cursor}
               onClick={() => {
@@ -1429,7 +1432,7 @@ function SortHeader({
   return (
     <button
       type="button"
-      className={`-mx-1 inline-flex items-center gap-1 rounded-sm px-1 font-semibold whitespace-nowrap hover:bg-surface-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${shown ? 'text-fg' : ''}`}
+      className={`-ml-1 inline-flex items-center gap-1 rounded-sm px-1 font-semibold whitespace-nowrap hover:bg-surface-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${shown ? 'text-fg' : ''}`}
       data-testid={testId}
       aria-pressed={shown !== null}
       title={

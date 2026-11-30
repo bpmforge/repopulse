@@ -121,7 +121,7 @@ export function IntentControl({ repoId, path }: { repoId: number; path: string }
         save.mutate({ repo_id: repoId, path, intent: choice, note });
       }}
     >
-      <p className="text-xs" data-testid="intent-current">
+      <p className="text-sm" data-testid="intent-current">
         {current ? (
           <>
             <span className="font-medium">{status}</span>
@@ -173,7 +173,7 @@ export function IntentControl({ repoId, path }: { repoId: number; path: string }
       <div className="flex flex-wrap gap-2">
         <button
           type="submit"
-          className="rounded-md btn-primary px-2 py-1 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
+          className="rounded-md btn-primary text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50 inline-flex items-center justify-center h-8 px-3"
           data-testid="intent-save"
           disabled={busy || !choice || !dirty}
         >
@@ -182,7 +182,7 @@ export function IntentControl({ repoId, path }: { repoId: number; path: string }
         {current && (
           <button
             type="button"
-            className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-md border border-border text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
             data-testid="intent-clear"
             disabled={busy}
             onClick={() => {

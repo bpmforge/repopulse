@@ -37,7 +37,7 @@ export function ExportFindings({
       <summary className={`${LINK} cursor-pointer list-none`} title={title}>
         Export…
       </summary>
-      <div className="panel absolute right-0 z-10 mt-1 flex w-72 flex-col gap-2 p-3 text-xs">
+      <div className="panel absolute right-0 z-10 mt-1 flex w-72 flex-col gap-2 p-3 text-sm">
         <p className="text-fg-muted" data-testid="findings-export-scope">
           {title}
         </p>

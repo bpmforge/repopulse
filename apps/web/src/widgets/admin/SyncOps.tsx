@@ -101,7 +101,7 @@ export function TrackingButton({ row }: { row: RepoSyncStatus }) {
     <button
       type="button"
       disabled={toggle.isPending}
-      className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent disabled:opacity-50"
+      className="rounded-md border border-border text-xs hover:border-accent disabled:opacity-50 inline-flex items-center justify-center h-8 px-3"
       data-testid={`sync-tracking-${row.repoId}`}
       title={
         paused
@@ -178,7 +178,7 @@ export function PurgeButton({ row }: { row: RepoSyncStatus }) {
     return (
       <button
         type="button"
-        className="rounded-md border border-border px-2 py-1 text-xs hover:border-crit"
+        className="rounded-md border border-border text-xs hover:border-crit inline-flex items-center justify-center h-8 px-3"
         data-testid={`sync-purge-${row.repoId}`}
         title="Stop tracking it and delete everything stored about it"
         onClick={() => setOpen(true)}
@@ -191,7 +191,7 @@ export function PurgeButton({ row }: { row: RepoSyncStatus }) {
   const inputId = `sync-purge-input-${row.repoId}`;
   return (
     <div className="flex max-w-xs flex-col gap-1" data-testid={`sync-purge-confirm-${row.repoId}`}>
-      <p className="text-xs text-fg-muted">
+      <p className="text-sm text-fg-muted">
         Remove <span className="text-fg">{name}</span> and delete its history? Its pull requests,
         commits, findings, scans and metrics are deleted for good, and its webhook is removed. To
         stop syncing and keep the history, use Pause instead.
@@ -213,7 +213,7 @@ export function PurgeButton({ row }: { row: RepoSyncStatus }) {
         <button
           type="button"
           disabled={!matches || purge.isPending}
-          className="rounded-md border border-crit px-2 py-1 text-xs text-crit hover:bg-crit/10 disabled:opacity-50"
+          className="rounded-md border border-crit text-xs text-crit hover:bg-crit/10 disabled:opacity-50 inline-flex items-center justify-center h-8 px-3"
           data-testid={`sync-purge-do-${row.repoId}`}
           onClick={() =>
             purge.mutate(
@@ -236,7 +236,7 @@ export function PurgeButton({ row }: { row: RepoSyncStatus }) {
         </button>
         <button
           type="button"
-          className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent"
+          className="rounded-md border border-border text-xs hover:border-accent inline-flex items-center justify-center h-8 px-3"
           onClick={() => {
             setOpen(false);
             setTyped('');
@@ -264,7 +264,7 @@ export function RetryButton({ row }: { row: RepoSyncStatus }) {
     <button
       type="button"
       disabled={retry.isPending}
-      className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+      className="rounded-md border border-border text-xs hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
       data-testid={`sync-retry-${row.repoId}`}
       title="Plan this repository's sync again now, from where it stopped"
       onClick={() =>
@@ -305,7 +305,7 @@ export function SyncNowButton({ row }: { row: RepoSyncStatus }) {
     <button
       type="button"
       disabled={syncNow.isPending}
-      className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+      className="rounded-md border border-border text-xs hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
       data-testid={`sync-now-${row.repoId}`}
       title="Fetch what changed on the forge since the last sync, now rather than tonight"
       onClick={() =>

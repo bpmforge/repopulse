@@ -408,7 +408,7 @@ export function ClaudeCliPanel({
     onAcceptedChange(on);
   }, [on, onAcceptedChange]);
 
-  if (info.isLoading || !d) return <p className="text-xs text-fg-muted">Loading…</p>;
+  if (info.isLoading || !d) return <p className="text-sm text-fg-muted">Loading…</p>;
 
   return (
     <section
@@ -631,7 +631,7 @@ export function LlmProviders({ section = 'all' }: { section?: LlmProvidersSectio
   const modelsForm = (
     <WidgetFrame title="Models" state="ready">
       {/* W20-11 (UX_TODO AI-23): this named only OpenAI-compatible servers. */}
-      <p className="text-xs text-fg-muted" data-testid="provider-form-intro">
+      <p className="text-sm text-fg-muted" data-testid="provider-form-intro">
         RepoPulse runs its analysis on a model you provide: a server speaking the OpenAI
         chat-completions API (Ollama, LM Studio, vLLM and llama.cpp locally, or OpenRouter, Groq,
         Together and OpenAI over the network), Google Gemini, Anthropic, Google Vertex AI, AWS
@@ -713,7 +713,7 @@ export function LlmProviders({ section = 'all' }: { section?: LlmProvidersSectio
               Vertex should learn why it is unavailable before filling the form. */}
         {spec && !spec.supported ? (
           <p
-            className="rounded-sm border border-warn/40 bg-warn/10 px-2 py-2 text-xs text-fg"
+            className="rounded-sm border border-warn/40 bg-warn/10 px-2 py-2 text-sm text-fg"
             data-testid="provider-unsupported"
           >
             {spec.unsupported_reason}
@@ -765,7 +765,7 @@ export function LlmProviders({ section = 'all' }: { section?: LlmProvidersSectio
           </label>
 
           {isCli ? (
-            <p className="text-xs text-fg-muted" data-testid="claude-cli-no-key">
+            <p className="text-sm text-fg-muted" data-testid="claude-cli-no-key">
               No key or address to enter: the CLI keeps its own login, and nothing is stored here.
             </p>
           ) : (
@@ -812,7 +812,7 @@ export function LlmProviders({ section = 'all' }: { section?: LlmProvidersSectio
             type="submit"
             data-testid="provider-save"
             disabled={create.isPending || spec?.supported === false || (isCli && !cliAccepted)}
-            className="rounded-sm border border-border bg-accent-strong px-3 py-2 text-sm text-accent-fg disabled:opacity-50"
+            className="rounded-sm border border-border bg-accent-strong text-sm text-accent-fg disabled:opacity-50 inline-flex items-center justify-center h-10 px-3"
           >
             {create.isPending ? 'Saving…' : 'Add provider'}
           </button>
@@ -866,7 +866,7 @@ export function LlmProviders({ section = 'all' }: { section?: LlmProvidersSectio
       {list.data?.env_fallback?.configured ? (
         // W20-21 (UX_TODO AI-78): the .env route said aloud, with how to retire it.
         <p
-          className="rounded-sm border border-warn/40 bg-warn/10 px-3 py-2 text-xs text-fg"
+          className="rounded-sm border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-fg"
           role="note"
           data-testid="llm-env-fallback"
         >
@@ -1215,7 +1215,7 @@ function ProviderTableRow({ p, routedRoles }: { p: ProviderRow; routedRoles: str
                       type="submit"
                       data-testid={`provider-edit-save-${p.id}`}
                       disabled={patch.isPending}
-                      className="rounded-md border border-border bg-accent-strong px-2 py-1 text-xs text-accent-fg disabled:opacity-50"
+                      className="rounded-md border border-border bg-accent-strong text-xs text-accent-fg disabled:opacity-50 inline-flex items-center justify-center h-8 px-3"
                     >
                       {patch.isPending ? 'Saving…' : 'Save changes'}
                     </button>
@@ -1233,7 +1233,7 @@ function ProviderTableRow({ p, routedRoles }: { p: ProviderRow; routedRoles: str
                   a duplicate name, a model that cannot be resolved. */}
               <ErrorNote error={patch.error} testId={`provider-patch-error-${p.id}`} />
               {(patch.error as { detail?: string } | null)?.detail ? (
-                <p className="text-xs text-crit" data-testid={`provider-patch-detail-${p.id}`}>
+                <p className="text-sm text-crit" data-testid={`provider-patch-detail-${p.id}`}>
                   {(patch.error as { detail?: string }).detail}
                 </p>
               ) : null}

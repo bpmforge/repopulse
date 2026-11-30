@@ -85,7 +85,7 @@ export function SystemStatus() {
       {data ? (
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs text-fg-muted">
+            <p className="text-sm text-fg-muted">
               Checked {relative(data.checkedAt)}
               {isFetching ? ' · refreshing' : ''}
               {/* W20-10 (UX_TODO ADM-13): which release, before following an
@@ -133,7 +133,7 @@ export function SystemStatus() {
                   data-testid={`system-component-${c.id}`}
                 >
                   <div className="min-w-0">
-                    <p className="flex items-center gap-2 text-sm font-medium">
+                    <p className="flex items-center gap-2 text-base font-medium">
                       <span
                         className={`inline-block h-2 w-2 shrink-0 rounded-full ${p.dot}`}
                         aria-hidden="true"
@@ -146,7 +146,7 @@ export function SystemStatus() {
                         {p.label}
                       </span>
                     </p>
-                    <p className="mt-1 text-xs text-fg-muted">{c.reason}</p>
+                    <p className="mt-1 text-sm text-fg-muted">{c.reason}</p>
                   </div>
                   <div className="flex shrink-0 items-center gap-3 text-xs">
                     {/* ADM-67: labelled, not a bare "5 min ago". */}
@@ -192,7 +192,7 @@ export function SystemStatus() {
                 tabIndex={0}
                 role="region"
                 aria-label="Diagnostics (raw status response)"
-                className="mt-2 max-h-64 overflow-auto rounded-md border border-border p-2 text-[11px] leading-relaxed focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                className="mt-2 max-h-64 overflow-auto rounded-md border border-border p-2 text-xs leading-relaxed focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                 data-testid="system-status-diagnostics"
               >
                 {JSON.stringify(data, null, 2)}

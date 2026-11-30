@@ -115,7 +115,7 @@ export function PasswordChange({ variant = 'forced' }: PasswordChangeProps = {})
       {variant === 'account' ? (
         <>
           <h2 className="text-base font-medium">Change your password</h2>
-          <p className="mt-2 text-sm text-fg-muted">
+          <p className="mt-2 text-base text-fg-muted">
             For accounts that sign in with an email and password. A single sign-on or GitHub account
             changes its password with that provider instead.{' '}
             {/* W20-10 (UX_TODO ADM-78): it now does, so it says so. */}
@@ -123,7 +123,7 @@ export function PasswordChange({ variant = 'forced' }: PasswordChangeProps = {})
             stays signed in.
           </p>
           {saved ? (
-            <p className="mt-3 text-sm text-ok" role="status" data-testid="password-change-saved">
+            <p className="mt-3 text-base text-ok" role="status" data-testid="password-change-saved">
               Password changed.
             </p>
           ) : null}
@@ -135,7 +135,7 @@ export function PasswordChange({ variant = 'forced' }: PasswordChangeProps = {})
             <RepoPulseWordmark />
           </div>
           <h1 className="text-base font-medium">Choose a new password</h1>
-          <p className="mt-2 text-sm text-fg-muted">
+          <p className="mt-2 text-base text-fg-muted">
             {/* W20-17 (UX_TODO INS-41): "someone else chose" was wrong for the
                 bootstrap admin, who chose ADMIN_PASSWORD themselves. */}
             The password this account started with was set at install or by an admin, and is stored
@@ -207,7 +207,7 @@ export function PasswordChange({ variant = 'forced' }: PasswordChangeProps = {})
             aria-describedby={hintId}
             className={field}
           />
-          <p id={hintId} className="text-xs text-fg-faint">
+          <p id={hintId} className="text-sm text-fg-faint">
             At least {MIN_PASSWORD_LENGTH} characters, and not the one you were given.
           </p>
         </div>
@@ -233,7 +233,7 @@ export function PasswordChange({ variant = 'forced' }: PasswordChangeProps = {})
           type="submit"
           data-testid="password-submit"
           disabled={change.isPending}
-          className="inline-flex w-full items-center justify-center rounded-sm border border-border bg-accent-strong px-3 py-2 text-sm text-accent-fg disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          className="inline-flex w-full items-center justify-center rounded-sm border border-border bg-accent-strong text-sm text-accent-fg disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent h-10 px-3"
         >
           {change.isPending ? 'Saving…' : 'Set new password'}
         </button>

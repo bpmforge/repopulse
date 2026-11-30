@@ -14604,9 +14604,11 @@
         "W28-01 checker: TY-1, TY-2, IN-2 and TG-1 pass on every checked route"
       ],
       "points": 5,
-      "status": "todo",
+      "status": "done",
       "notes": [
-        "2026-11-30 Brad chose 'Merge, tag, start W28' after the UX rules review (docs/design/ux-rules/UX_RULES_REVIEW_2026-11-30.md); rule IDs refer to docs/design/ux-rules/ui-rules-measured.md (attest v3.17.0)"
+        "2026-11-30 Brad chose 'Merge, tag, start W28' after the UX rules review (docs/design/ux-rules/UX_RULES_REVIEW_2026-11-30.md); rule IDs refer to docs/design/ux-rules/ui-rules-measured.md (attest v3.17.0)",
+        "2026-11-30: two recorded deviations from the measured rules, both in docs/design/ux-rules/ui-rules-measured.md: TY-1 keeps 12/14/16 as three steps (labels, dense tables, body), so only sizes 1 px apart fail; TY-2 explanatory notes under a card or control are 14 px muted text like tables, and nothing long is under 14. Body text and the finding card are 16.",
+        "Done 2026-11-30: six sizes (12, 14, 16, 20, 25, 31) with 21 arbitrary sizes replaced; 289 <p> notes from 12 to 14 and 62 body paragraphs to 16; 132 buttons on two heights (h-8, h-10); phone block in theme.css gives inputs 16 px / 44 px and every control and stand-alone link a 44 px hit area with 8 px between; row checkboxes get a label hit area. Checker learned to skip hidden, covered and behind-modal controls and to list offenders, and takes --widths. ui:rules after-w28-03: TY-1, TY-2, IN-2, TG-1, GL-10, SP-1, RS-1 PASS (7/9). Screenshots docs/screenshots/w28/w28-03-*."
       ]
     },
     {

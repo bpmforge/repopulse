@@ -60,7 +60,7 @@ export function ReadyFixes({
       <h2 id="ready-fixes-heading" className="text-sm font-medium text-fg">
         Fixes ready to apply ({items.length})
       </h2>
-      <p className="mt-1 text-xs text-fg-muted">
+      <p className="mt-1 text-sm text-fg-muted">
         Each fix was applied to the scanned commit and re-scanned: the finding cleared and nothing
         new fired. Open one to copy or download the patch and apply it with your own tools; Repo
         Pulse does not change your repository.

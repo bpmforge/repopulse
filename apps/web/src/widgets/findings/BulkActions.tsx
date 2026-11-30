@@ -330,7 +330,7 @@ export function BulkActions({
             })}
           </div>
           {moves.some((to) => CLOSING.includes(to)) && (
-            <p className="mt-1 text-xs text-fg-faint" data-testid="bulk-dismiss-rule">
+            <p className="mt-1 text-sm text-fg-faint" data-testid="bulk-dismiss-rule">
               Dismiss and Won&apos;t fix need a note of at least {DISMISS_NOTE_MIN} characters. High
               and critical findings, and findings on a pull request that is still open, are closed
               only by an admin; for anyone else they are skipped and listed.

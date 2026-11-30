@@ -172,7 +172,7 @@ export function ViewDetail({ viewId }: { viewId: string }) {
             {data?.name ?? 'View'}
           </h1>
           {shown && !repoSetView && (
-            <p className="text-xs text-fg-muted" data-testid="view-scope">
+            <p className="text-sm text-fg-muted" data-testid="view-scope">
               {scopeLabel(shown.window, shown.repoIds, repoNames)}
             </p>
           )}
@@ -181,7 +181,7 @@ export function ViewDetail({ viewId }: { viewId: string }) {
               sparklines are per-series, so a multi-repository view shows the
               values and deltas without the line. */}
           {shown && !repoSetView && shown.repoIds.length > 1 && (
-            <p className="text-xs text-fg-faint" data-testid="view-scope-note">
+            <p className="text-sm text-fg-faint" data-testid="view-scope-note">
               Every tile follows this scope. KPI tiles show values and changes without sparklines,
               which exist per repository and for the whole workspace only.
             </p>
@@ -317,7 +317,7 @@ export function ViewDetail({ viewId }: { viewId: string }) {
           <ShareLink slug={data.share_slug} />
           <button
             type="button"
-            className="panel-inset px-2 py-1 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="panel-inset text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
             data-testid="share-reset"
             onClick={() => setConfirming('reset-link')}
           >
@@ -325,7 +325,7 @@ export function ViewDetail({ viewId }: { viewId: string }) {
           </button>
           <button
             type="button"
-            className="panel-inset px-2 py-1 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="panel-inset text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
             data-testid="share-stop"
             onClick={() => setConfirming('stop-sharing')}
           >
@@ -678,7 +678,7 @@ export function ShareLink({ slug }: { slug: string }) {
       </code>
       <button
         type="button"
-        className="panel-inset px-2 py-1 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+        className="panel-inset text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
         data-testid="share-copy"
         onClick={() => {
           void navigator.clipboard

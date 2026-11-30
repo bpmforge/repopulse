@@ -11,7 +11,7 @@
   color: var(--code-fg);
   overflow: hidden;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 20px;
   font-variant-ligatures: none;
   tab-size: 2;
@@ -46,7 +46,7 @@
   border-radius: 4px;
   background: var(--color-surface-2);
   padding: 0 4px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.04em;
   color: var(--color-fg);
@@ -267,7 +267,7 @@
   border: 1px solid var(--color-warn);
   border-radius: 3px;
   padding: 0 4px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 @media (max-width: 480px) {

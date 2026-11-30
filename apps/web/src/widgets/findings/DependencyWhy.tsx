@@ -17,7 +17,7 @@ export function DependencyWhy({ finding }: { finding: Finding }) {
     <div data-testid="dependency-why">
       <h3 className="section-label">Why this applies</h3>
       {finding.rationale && (
-        <p className="mt-1 text-sm" data-testid="finding-rationale">
+        <p className="mt-1 text-base" data-testid="finding-rationale">
           {finding.rationale}
         </p>
       )}

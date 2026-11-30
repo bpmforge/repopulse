@@ -127,7 +127,7 @@ function PriceForm({ model, price }: { model: string; price: ModelPrice | undefi
       </label>
       <button
         type="submit"
-        className="rounded-md btn-primary px-2 py-1 disabled:opacity-50"
+        className="rounded-md btn-primary disabled:opacity-50 inline-flex items-center justify-center h-8 px-3"
         disabled={!valid || save.isPending}
         data-testid={`price-save-${model}`}
       >
@@ -136,7 +136,7 @@ function PriceForm({ model, price }: { model: string; price: ModelPrice | undefi
       {price && (
         <button
           type="button"
-          className="panel-inset px-2 py-1"
+          className="panel-inset inline-flex items-center justify-center h-8 px-3"
           disabled={save.isPending}
           onClick={() => save.mutate({ model, clear: true })}
         >
@@ -244,7 +244,7 @@ export function AiSpend({ spend }: { spend: Spend | undefined }) {
             ))}
           </div>
         </details>
-        <p className="text-xs text-fg-faint">
+        <p className="text-sm text-fg-faint">
           Counted from the egress audit, so only calls that left your network appear. Models on your
           own network are not counted: they cost no per-call money.
         </p>

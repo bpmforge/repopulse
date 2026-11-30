@@ -188,7 +188,7 @@ function RunRow({
       className="flex flex-col gap-1 border-t border-border pt-2"
       data-testid={`ai-pass-${run.id}`}
     >
-      <p className="text-sm">
+      <p className="text-base">
         <span aria-hidden="true">{MARK[run.status]}</span>{' '}
         <span data-testid="ai-pass-status">{WORD[run.status]}</span>
         <span className="text-xs text-fg-muted">
@@ -203,7 +203,7 @@ function RunRow({
         </span>
       </p>
       {!ACTIVE(run.status) && ranFor !== null ? (
-        <p className="text-xs text-fg-muted" data-testid="ai-pass-took">
+        <p className="text-sm text-fg-muted" data-testid="ai-pass-took">
           Ran for {ranFor < 1 ? 'under a minute' : duration(ranFor)}
           {waitedFor !== null && waitedFor >= 1
             ? `, after waiting ${duration(waitedFor)} to start`
@@ -215,7 +215,7 @@ function RunRow({
           "queued…" forever, and a long one on a slow local model showed nothing
           moving. Calls so far are not recorded until the pass ends. */}
       {run.status === 'running' && elapsed !== null ? (
-        <p className="text-xs text-fg-muted" data-testid="ai-pass-elapsed">
+        <p className="text-sm text-fg-muted" data-testid="ai-pass-elapsed">
           {/* W20-21 (AI-64): calls are now counted as they happen. */}
           Running for {duration(elapsed)}
           {run.calls !== null && run.calls !== undefined
@@ -225,7 +225,7 @@ function RunRow({
         </p>
       ) : null}
       {run.status === 'running' && live ? (
-        <p className="text-xs text-fg-muted" data-testid="ai-pass-live-call">
+        <p className="text-sm text-fg-muted" data-testid="ai-pass-live-call">
           {live.state === 'waiting' ? (
             <span data-testid="ai-pass-live-waiting">
               Call {live.call}: waiting for the model
@@ -243,7 +243,7 @@ function RunRow({
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <button
             type="button"
-            className="rounded-md border border-border px-2 py-1 hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-md border border-border hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
             data-testid="ai-pass-cancel"
             disabled={cancel.isPending}
             onClick={() => cancel.mutate({})}
@@ -257,14 +257,14 @@ function RunRow({
         </div>
       ) : null}
       {run.status === 'pending' && waiting !== null && waiting >= STALLED_AFTER_MIN ? (
-        <p className="text-xs text-fg" role="alert" data-testid="ai-pass-stalled">
+        <p className="text-sm text-fg" role="alert" data-testid="ai-pass-stalled">
           Queued for {duration(waiting)} and no worker has picked it up.{' '}
           {isAdmin
             ? 'Check that the worker is running (Settings → System health).'
             : 'Ask an admin to check the worker.'}
         </p>
       ) : null}
-      <p className="text-xs text-fg-faint" data-testid="ai-pass-scope">
+      <p className="text-sm text-fg-faint" data-testid="ai-pass-scope">
         Reviewed{' '}
         <span>
           {passLabel({
@@ -284,17 +284,17 @@ function RunRow({
         ) : null}
       </p>
       {run.reason ? (
-        <p className="text-xs text-fg-muted" data-testid="ai-pass-reason">
+        <p className="text-sm text-fg-muted" data-testid="ai-pass-reason">
           {run.reason}
         </p>
       ) : null}
       {fix ? (
-        <p className="text-xs text-fg" data-testid="ai-pass-fix">
+        <p className="text-sm text-fg" data-testid="ai-pass-fix">
           Next step: {fix}
         </p>
       ) : null}
       {run.status === 'failed' && savedBeforeFailure > 0 ? (
-        <p className="text-xs text-fg" data-testid="ai-pass-saved-before-failure">
+        <p className="text-sm text-fg" data-testid="ai-pass-saved-before-failure">
           {savedBeforeFailure} finding{savedBeforeFailure === 1 ? ' was' : 's were'} saved before it
           failed ({raised.map(([id, u]) => `${specialistLabel(id)} ${u.findings}`).join(', ')}).
           They are on the findings list like any other.
@@ -318,7 +318,7 @@ function RunRow({
         </div>
       ) : null}
       {rejectedCount > 0 ? (
-        <p className="text-xs text-fg-muted" data-testid="ai-pass-rejected">
+        <p className="text-sm text-fg-muted" data-testid="ai-pass-rejected">
           {rejectedCount} suggested finding{rejectedCount === 1 ? ' was' : 's were'} discarded
           because the evidence did not match the source.
         </p>
@@ -469,7 +469,7 @@ export function PassDestinations({ repoId }: { repoId: string }) {
   const egress = data?.egress;
   if (isError || !egress) {
     return (
-      <p className="text-xs text-fg-muted" data-testid="ai-pass-egress-unknown">
+      <p className="text-sm text-fg-muted" data-testid="ai-pass-egress-unknown">
         Where the code would be sent could not be loaded. Check Settings → Models → Routing before
         starting.
       </p>
@@ -567,7 +567,7 @@ function AskAnAdmin({ repoId, admins }: { repoId: string; admins: string[] }) {
           </label>
           <button
             type="submit"
-            className="rounded-md border border-border px-2 py-1 hover:border-accent disabled:opacity-50"
+            className="rounded-md border border-border hover:border-accent disabled:opacity-50 inline-flex items-center justify-center h-8 px-3"
             data-testid="ai-pass-ask"
             disabled={ask.isPending}
           >
@@ -684,7 +684,7 @@ export function AiPassPanel({
 
   return (
     <div className="flex flex-col gap-3" data-testid="ai-pass-panel" id="ai-review-pass">
-      <p className="flex flex-wrap items-center gap-2 text-xs text-fg-muted">
+      <p className="flex flex-wrap items-center gap-2 text-sm text-fg-muted">
         <AiBadge />
         <span>
           Reads the files you name, or the diff of a pull request or a short range of commits,
@@ -694,7 +694,7 @@ export function AiPassPanel({
           repository.
         </span>
       </p>
-      <p className="text-xs text-fg-faint" data-testid="ai-pass-caps">
+      <p className="text-sm text-fg-faint" data-testid="ai-pass-caps">
         Limits: at most {PASS_CAPS.paths} paths, {PASS_CAPS.files} files and{' '}
         {PASS_CAPS.bytes / 1000} KB read (of source, or of diff), {PASS_CAPS.calls} model calls per
         pass, and {PASS_CAPS.perDay} passes a day for the workspace (passes that ran, failed ones
@@ -703,7 +703,7 @@ export function AiPassPanel({
       </p>
       {off ? (
         <p
-          className="rounded-sm border border-warn/40 bg-warn/10 px-3 py-2 text-xs text-fg"
+          className="rounded-sm border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-fg"
           role="status"
           data-testid="ai-pass-paused"
         >
@@ -777,7 +777,7 @@ export function AiPassPanel({
                   </datalist>
                   <button
                     type="button"
-                    className="rounded-md border border-border px-2 py-1 hover:border-accent disabled:opacity-50"
+                    className="rounded-md border border-border hover:border-accent disabled:opacity-50 inline-flex items-center justify-center h-8 px-3"
                     data-testid="ai-pass-file-add"
                     disabled={addPath.trim() === ''}
                     onClick={() => {
@@ -827,7 +827,7 @@ export function AiPassPanel({
                   </select>
                 </label>
               ) : null}
-              <p className="text-xs text-fg-faint">
+              <p className="text-sm text-fg-faint">
                 Reviews the lines the pull request changes, as the forge reports them. Files whose
                 patch the forge does not send in full are listed as not reviewed.
               </p>
@@ -867,7 +867,7 @@ export function AiPassPanel({
                   ))}
                 </datalist>
               ) : null}
-              <p className="text-xs text-fg-faint">
+              <p className="text-sm text-fg-faint">
                 Reviews the commits RepoPulse has ingested after the base up to the head, oldest
                 first, at most {PASS_CAPS.commits}, merges skipped. RepoPulse keeps no commit graph,
                 so this is the time-ordered set, and each commit&rsquo;s diff is reviewed on its
@@ -912,7 +912,7 @@ export function AiPassPanel({
           <div>
             <button
               type="submit"
-              className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="rounded-md border border-border text-xs hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
               data-testid="ai-pass-start"
               disabled={body === null || start.isPending || active || off !== null}
               aria-busy={start.isPending || undefined}
@@ -924,7 +924,7 @@ export function AiPassPanel({
           {startBlocker ? (
             <p
               id="ai-pass-start-hint"
-              className="text-xs text-fg-muted"
+              className="text-sm text-fg-muted"
               data-testid="ai-pass-start-hint"
             >
               To start: {startBlocker}.
@@ -938,13 +938,13 @@ export function AiPassPanel({
       )}
 
       {isLoading ? (
-        <p className="text-sm text-fg-muted">Loading…</p>
+        <p className="text-base text-fg-muted">Loading…</p>
       ) : isError ? (
-        <p className="text-sm text-fg-muted" data-testid="ai-pass-unavailable">
+        <p className="text-base text-fg-muted" data-testid="ai-pass-unavailable">
           The pass list could not be loaded. That says nothing about the repository.
         </p>
       ) : runs.length === 0 ? (
-        <p className="text-sm text-fg-muted" data-testid="ai-pass-not-run">
+        <p className="text-base text-fg-muted" data-testid="ai-pass-not-run">
           Not yet run: no AI pass has been started for this repository, so no AI review exists here.
           That is an absence of review, not a clean result.
         </p>

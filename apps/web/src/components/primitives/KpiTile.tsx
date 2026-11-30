@@ -64,12 +64,12 @@ export function KpiTile({
           sparkline beside it, "Review coverage" wrapped to two lines in a
           190px tile and the chart touched the tile's top edge. The sparkline
           now sits on the value row, bottom-aligned with the number. */}
-      <span className="truncate text-[13px] font-medium text-fg-muted" title={label}>
+      <span className="truncate text-sm font-medium text-fg-muted" title={label}>
         {label}
       </span>
       <div className="flex items-end justify-between gap-2">
         <div className="flex min-w-0 items-baseline gap-2">
-          <span className="text-[30px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-fg">
+          <span className="text-3xl font-semibold leading-none tracking-[-0.02em] tabular-nums text-fg">
             {value ?? '—'}
           </span>
           {unit && value !== null && <span className="text-sm text-fg-muted">{unit}</span>}
