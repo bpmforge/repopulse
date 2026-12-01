@@ -520,9 +520,9 @@ function HostedPermissions({ data }: { data: ScheduleResponse }) {
   const scheduleOn = data.schedule?.enabled === true && !data.acknowledgement_stale;
   const tier3 = data.tier3_opt_in === true;
   return (
-    <div className="mt-1.5 border-t border-warn/30 pt-1.5" data-testid="ai-pass-permissions">
+    <div className="mt-2 border-t border-warn/30 pt-2" data-testid="ai-pass-permissions">
       <p className="font-semibold">A model outside your network needs two permissions here:</p>
-      <ul className="mt-0.5 flex flex-col gap-0.5">
+      <ul className="mt-1 flex flex-col gap-1">
         <li data-testid="ai-pass-permission-schedule" data-on={scheduleOn ? 'true' : 'false'}>
           {scheduleOn ? '✓' : '✗'} <strong>AI review schedule</strong>{' '}
           {scheduleOn
