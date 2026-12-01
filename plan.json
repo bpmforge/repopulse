@@ -587,7 +587,10 @@
         "packages/security/src/benchmark/**",
         "packages/security/fixtures/benchmark/**",
         "docs/BENCHMARKS.md",
-        "plan.json"
+        "plan.json",
+        "packages/security/package.json",
+        "docs/benchmarks/stages.json",
+        "docs/benchmarks/stages.md"
       ],
       "depends_on": [
         "W22-03"
@@ -597,7 +600,7 @@
         "Results published per release in docs/BENCHMARKS.md with the corpus SHAs"
       ],
       "points": 8,
-      "status": "todo",
+      "status": "in_progress",
       "notes": [
         "Planned 2026-10-28 from the owner's 'close the loop' request; design in docs/design/CLOSE_THE_LOOP.md.",
         "2026-12-01 W30 build thread (Brad: 'do what you recommend', fold order from the review thread): kept and scheduled first in the W30 build order, on cloud models only (Brad, 2026-12-01). Carried forward into W30.",
