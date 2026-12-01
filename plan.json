@@ -14727,9 +14727,10 @@
         "pnpm ui:rules still 9/9 PASS"
       ],
       "points": 2,
-      "status": "in_progress",
+      "status": "done",
       "notes": [
-        "2026-12-01 Brad said 'go' on the combined site and app UI-rules review (/mnt/project-files/repopulse/site-ux/UX_REVIEW_SITE_AND_APP_2026-12-01.md); rule IDs refer to docs/design/ux-rules/ui-rules-measured.md"
+        "2026-12-01 Brad said 'go' on the combined site and app UI-rules review (/mnt/project-files/repopulse/site-ux/UX_REVIEW_SITE_AND_APP_2026-12-01.md); rule IDs refer to docs/design/ux-rules/ui-rules-measured.md",
+        "Done 2026-12-01: Reports keeps Generate filled and Schedule becomes bordered; Settings > Models keeps the wizard button filled and Save routing becomes bordered; on Findings, Triage this page steps back to bordered while a finding is open (its Confirm is the filled one). The wizard's first button reads \"Next: connect and test\" (was \"Continue\")."
       ]
     },
     {
@@ -14756,7 +14757,7 @@
         "pnpm ui:rules still 9/9 PASS"
       ],
       "points": 2,
-      "status": "todo",
+      "status": "in_progress",
       "notes": [
         "2026-12-01 Brad said 'go' on the combined site and app UI-rules review (/mnt/project-files/repopulse/site-ux/UX_REVIEW_SITE_AND_APP_2026-12-01.md); rule IDs refer to docs/design/ux-rules/ui-rules-measured.md"
       ]

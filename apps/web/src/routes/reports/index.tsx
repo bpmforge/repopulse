@@ -634,7 +634,9 @@ export function SchedulesPanel() {
         </label>
         <button
           type="button"
-          className="rounded-md btn-primary text-sm disabled:opacity-50 inline-flex items-center justify-center h-10 px-3"
+          // W29-02 (HI-1): Generate is this page's one filled button; adding a
+          // schedule is the secondary action.
+          className="rounded-md border border-border text-sm hover:border-accent disabled:opacity-50 inline-flex items-center justify-center h-10 px-3"
           data-testid="schedule-add"
           disabled={add.isPending}
           onClick={() => add.mutate({ type, cadence, window_days: windowDays })}

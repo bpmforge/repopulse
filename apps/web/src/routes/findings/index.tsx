@@ -795,7 +795,9 @@ function FindingsExplorer() {
                 fifty, and was labelled as though it were the whole queue. */}
             <button
               type="button"
-              className="rounded-md btn-primary text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-10 px-3"
+              // W29-02 (HI-1): while a finding is open its Confirm is the one
+              // filled button; Triage steps back to a bordered button.
+              className={`rounded-md ${openId ? 'border border-border hover:border-accent' : 'btn-primary'} text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-10 px-3`}
               data-testid="start-triage"
               disabled={items.length === 0}
               onClick={() => setTriage(true)}

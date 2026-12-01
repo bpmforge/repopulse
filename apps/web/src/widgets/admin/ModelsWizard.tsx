@@ -424,7 +424,8 @@ export function ModelsWizard() {
                 onClick={() => setStep(1)}
                 className="rounded-sm border border-border bg-accent-strong px-3 py-2 text-sm text-accent-fg"
               >
-                Continue
+                {/* W29-02 (WG-6): the button names the step it opens. */}
+                Next: connect and test
               </button>
             </div>
           </section>
