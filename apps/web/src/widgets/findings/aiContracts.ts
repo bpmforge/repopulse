@@ -299,6 +299,8 @@ export interface ScheduleResponse {
   schedule: ScheduleView | null;
   egress: PassEgress;
   acknowledgement_stale: boolean;
+  /** W27-32: this repository is opted in to Tier 3. Absent from older payloads. */
+  tier3_opt_in?: boolean;
   monthly: { cap: number; used: number; remaining: number };
   limits: { passes_per_day: number; tick_minutes: number };
   /** W20-18 (UX_TODO AI-53): the zone run windows are in, e.g. Europe/London. */

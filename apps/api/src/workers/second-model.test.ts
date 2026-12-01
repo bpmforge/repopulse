@@ -287,6 +287,23 @@ describeIfLiveInfra('the second-model verifier (W21-03)', () => {
     expect(sent.map((s) => s.providerId)).toEqual([P.hosted]);
   });
 
+  it('W27-32: a refused CVE second opinion is written on the scan row, not only logged', async () => {
+    const only = hosts.filter((h) => h.providerId === P.hosted);
+    const hook = cveVerifyHook({
+      db,
+      workspaceId: WS,
+      repoId: REPO,
+      verifier: verifier({ hosts: only }),
+    });
+    const summary = await hook({ candidates: [], scanRunId, commitSha: 'abc' });
+    expect(summary).toMatchObject({ asked: 0, refused: OFF_NETWORK_NOT_ALLOWED });
+    const [run] = await db
+      .select({ note: security.scanRuns.secondOpinionNote })
+      .from(security.scanRuns)
+      .where(eq(security.scanRuns.id, scanRunId));
+    expect(run?.note).toBe(OFF_NETWORK_NOT_ALLOWED);
+  });
+
   it('never asks the finder: one connection alone means no second opinion', async () => {
     const only = hosts.filter((h) => h.providerId === P.finder);
     expect(await verifier({ hosts: only }).verify(req())).toEqual({

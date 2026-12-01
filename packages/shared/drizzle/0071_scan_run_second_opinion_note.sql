@@ -1,0 +1,12 @@
+-- W27-32 (2026-12-01): why a dependency scan's CVE second opinion was not asked.
+--
+-- Before this the refusal (for example: the only other connection is off the
+-- network and the repository is not opted in to Tier 3) was written only to the
+-- worker log, so a person could not see it. Null when the second opinion was
+-- asked, or never applied (non-dependency scanners).
+--
+-- No tenancy change: scan_runs already carries workspace_id (Law 5).
+--
+-- ROLLBACK. ALTER TABLE "scan_runs" DROP COLUMN "second_opinion_note"; the
+-- reason goes back to the worker log only.
+ALTER TABLE "scan_runs" ADD COLUMN "second_opinion_note" text;

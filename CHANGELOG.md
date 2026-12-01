@@ -21,6 +21,16 @@ The release procedure is in [docs/RELEASE.md](docs/RELEASE.md).
   `repopulse.scan=1`; remove it once with `podman rm -f` (or `docker rm -f`).
 - A dashboard test failed from 23 November 2026 by the calendar alone; it now uses a fixed
   date (W27-43).
+- Claude Code CLI option: **Test connection** runs in the worker, which runs every pass, so it
+  passes for a CLI the worker uses. Settings → Models no longer says the two containers
+  disagree when only the API container cannot run the CLI (W27-27).
+
+### Changed
+
+- A repository's AI review page lists the two permissions a hosted model needs (an AI review
+  schedule and Tier 3), each with where it is turned on. A dependency scan whose CVE second
+  opinion was not asked says why on its row in the Security tab (migration 0071). The Claude
+  Code CLI panel says the reasoning settings do not apply to it (W27-32).
 
 ## [0.3.0] — 2026-11-19
 

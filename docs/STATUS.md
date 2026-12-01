@@ -4537,3 +4537,12 @@ on the Mac:**
   W27-42 (todo): an undecryptable forge credential leaves its connection active and silent.
   The 9 tickets marked in progress with nobody on them (W21-20, W22-01/02/03/06/07/09/13/14)
   are back to todo, with their landed slices kept in the notes.
+- 2026-12-01 — W27-27 and W27-32 done (Brad, after "we got it to work with cloud ones": "fix").
+  W27-27: Test connection for the Claude Code CLI runs in the worker (Redis request list,
+  apps/api/src/workers/claude-cli-probe.ts), and Settings → Models no longer reports a false
+  "containers disagree" when only the Alpine api cannot run the worker's CLI. W27-32: the
+  repository's AI page names both hosted-model permissions (AI review schedule, Tier 3) with
+  links; a refused CVE second opinion is on the scan row (migration 0071,
+  scan_runs.second_opinion_note) and the Security tab; the CLI panel says *_REASONING does not
+  apply to it. Brad's decision the same evening: no local-model eval for now, hosted models are
+  the path.

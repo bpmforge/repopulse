@@ -165,6 +165,8 @@ interface TestResult {
   /** W20-06 (UX_TODO AI-57): why a localhost test failed in a container, in plain words. */
   hint?: string;
   latency_ms?: number;
+  /** W27-27: where a CLI test ran. */
+  ran_in?: 'worker' | 'api';
   model?: string;
   sample?: string;
   capabilities?: Capabilities;
@@ -330,6 +332,7 @@ function TestResultNote({ result, testId }: { result: TestResult; testId: string
           <strong>Reached it.</strong> {result.latency_ms}ms, answered as{' '}
           <code className="font-mono">{result.model}</code>
           {result.sample ? <> — “{result.sample}”</> : null}
+          {result.ran_in === 'worker' ? ' (run in the worker, which runs every pass)' : null}
         </>
       ) : (
         <>
@@ -431,6 +434,12 @@ export function ClaudeCliPanel({
           </li>
         ))}
       </ol>
+      <p className="text-fg-muted" data-testid="claude-cli-reasoning">
+        {/* W27-32: the CLI is run with no reasoning flag, so these do nothing here. */}
+        The reasoning settings (<code>AI_JUDGE_REASONING</code>, <code>AI_REVIEW_REASONING</code>,{' '}
+        <code>FIRST_LOOK_QUICK_REASONING</code> and the other <code>*_REASONING</code> values) do
+        not apply to this option: the CLI runs with its own default effort.
+      </p>
       <div className="flex flex-col gap-0.5 text-fg-muted" data-testid="claude-cli-status">
         {/* W20-16 (UX_TODO AI-73): both containers, each named. The worker
             runs every pass; the API container runs this check and Test
@@ -440,14 +449,23 @@ export function ClaudeCliPanel({
             ? cliSentence('Worker container (runs every pass)', d.worker_cli)
             : 'Worker container (runs every pass): no check reported yet — the worker publishes one within a minute of starting.'}
         </p>
+        {/* W27-27: Test connection runs in the worker when one reports. The
+            api image (Alpine) cannot run the glibc CLI the worker installs,
+            so "the api cannot run it" is expected and not a warning. */}
         <p data-testid="claude-cli-status-api">
-          {cliSentence('API container (runs this check and Test connection)', d.cli)} Only Test
-          connection proves a signed-in CLI actually answers.
+          {d.worker_cli?.found && !d.cli.found
+            ? 'API container: cannot run this CLI, which is expected (its image is built differently). It does not need to: Test connection runs in the worker.'
+            : cliSentence('API container', d.cli)}{' '}
+          Only Test connection proves a signed-in CLI actually answers.
         </p>
-        {d.worker_cli && d.worker_cli.found !== d.cli.found && (
+        {d.worker_cli && !d.worker_cli.found && (
           <p className="text-warn" role="status" data-testid="claude-cli-status-mismatch">
-            The two containers disagree. Start the stack with{' '}
-            <code>deploy/up.sh --with-claude-cli</code> so both mount the CLI volume.
+            {d.cli.found
+              ? 'The worker, which runs every pass, cannot find the CLI that the API container can. '
+              : 'The worker, which runs every pass, cannot find the CLI. '}
+            Start the stack with <code>deploy/up.sh --with-claude-cli</code> so the worker mounts
+            the CLI volume, then install the CLI and sign in inside the worker container
+            (INSTALL.md, &ldquo;Use your own Claude Code CLI&rdquo;).
           </p>
         )}
       </div>

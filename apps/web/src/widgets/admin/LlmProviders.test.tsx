@@ -760,8 +760,29 @@ describe('Claude Code CLI switch-off and acceptance on the row (W20-11)', () => 
     expect(await screen.findByTestId('claude-cli-status-worker')).toHaveTextContent(
       /Worker container \(runs every pass\): found 2\.1\.287/,
     );
-    expect(screen.getByTestId('claude-cli-status-api')).toHaveTextContent(/API container/);
-    expect(screen.getByTestId('claude-cli-status-mismatch')).toHaveTextContent(/--with-claude-cli/);
+    // W27-27: the api image cannot run the worker's CLI; that is expected, not a warning.
+    expect(screen.getByTestId('claude-cli-status-api')).toHaveTextContent(
+      /cannot run this CLI, which is expected.*Test connection runs in the worker/,
+    );
+    expect(screen.queryByTestId('claude-cli-status-mismatch')).toBeNull();
+  });
+
+  it('warns, naming the worker, when the worker cannot find the CLI (W27-27)', async () => {
+    claudeBody = {
+      ...accepted,
+      cli: { found: true, version: '2.1.287 (Claude Code)', reportsLoggedIn: true, reason: null },
+      worker_cli: {
+        found: false,
+        version: null,
+        reportsLoggedIn: null,
+        reason: 'no "claude" here',
+        checked_at: '2026-10-20T00:00:00.000Z',
+      },
+    };
+    await pick();
+    expect(await screen.findByTestId('claude-cli-status-mismatch')).toHaveTextContent(
+      /worker, which runs every pass, cannot find the CLI that the API container can.*--with-claude-cli.*inside the worker container/,
+    );
   });
 
   // UX_TODO AI-67: a CLI row says whether the statement is accepted.

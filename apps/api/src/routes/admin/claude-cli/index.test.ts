@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import Fastify, { type FastifyInstance } from 'fastify';
+import { Redis } from 'ioredis';
 import { and, eq } from 'drizzle-orm';
 import { core, createDb } from '@repopulse/shared';
 import {
@@ -15,6 +16,8 @@ import llmProviderRoutes from '../llm-providers/index.js';
 import llmRoutingRoutes from '../llm-routing/index.js';
 import errorEnvelopePlugin from '../../../plugins/error-envelope.js';
 import { isClaudeCliAccepted } from '../../../lib/claude-cli-acceptance.js';
+import { HEARTBEAT_PREFIX } from '../../../workers/heartbeat.js';
+import { serveCliProbes } from '../../../workers/claude-cli-probe.js';
 
 // W19-08. The customer-supplied Claude Code CLI option: OFF by default, turned
 // on only by an admin's recorded acceptance of the exact statement, per
@@ -369,6 +372,95 @@ describeIfLiveInfra('the customer-supplied Claude Code CLI option (W19-08)', () 
         /signed out or its login expired.*Sign in again inside this container/s,
       );
     });
+
+    // W27-27: the api image (Alpine) cannot run the CLI the worker (Debian)
+    // installed, so with a worker running, Test runs there. Its own request
+    // list, so a real worker on this machine never takes the request.
+    it('runs in the worker when a worker reports a CLI check, and says so', async () => {
+      await accept();
+      const redis = new Redis(process.env.REDIS_URL as string);
+      const probeKey = `repopulse:test:cli-probe:route:${process.pid}`;
+      const beatKey = `${HEARTBEAT_PREFIX}test-w27-27-${process.pid}`;
+      await redis.set(
+        beatKey,
+        JSON.stringify({
+          instanceId: 'test-w27-27',
+          startedAt: new Date().toISOString(),
+          lastBeatAt: new Date().toISOString(),
+          pid: 1,
+          host: 'worker',
+          queues: [],
+          claudeCli: {
+            found: true,
+            version: '2.1.327',
+            reportsLoggedIn: true,
+            reason: null,
+            checkedAt: new Date().toISOString(),
+          },
+        }),
+        'EX',
+        60,
+      );
+      const models: string[] = [];
+      const server = serveCliProbes(new Redis(process.env.REDIS_URL as string), {
+        key: probeKey,
+        blockSeconds: 1,
+        run: async (model) => {
+          models.push(model);
+          return {
+            ok: true,
+            ranIn: 'worker',
+            model: 'claude-sonnet-w',
+            sample: 'ok',
+            latencyMs: 3,
+          };
+        },
+      });
+      const app2 = Fastify();
+      app2.addHook('onRequest', async (request) => {
+        request.workspace = { id: asWorkspace, slug: 'test', name: 'test' };
+        request.role = 'admin';
+      });
+      await app2.register(llmProviderRoutes, {
+        db,
+        tokenKey: TOKEN_KEY,
+        redis,
+        cliProbeKey: probeKey,
+        cliProbeTimeoutMs: 10_000,
+        // The api's own CLI is missing, as in the Alpine image: it must not be asked.
+        cli: fakeCli({ enoent: true }) as never,
+      });
+      try {
+        const r = (
+          await app2.inject({
+            method: 'POST',
+            url: '/admin/llm-providers/test',
+            headers: CSRF,
+            payload: { kind: 'claude_cli', model: 'sonnet' },
+          })
+        ).json();
+        expect(r).toMatchObject({ ok: true, ran_in: 'worker', model: 'claude-sonnet-w' });
+        expect(models).toEqual(['sonnet']);
+
+        // No worker takes the request: a plain-words timeout, not the api's check.
+        await server.stop();
+        const r2 = (
+          await app2.inject({
+            method: 'POST',
+            url: '/admin/llm-providers/test',
+            headers: CSRF,
+            payload: { kind: 'claude_cli', model: 'sonnet' },
+          })
+        ).json();
+        expect(r2).toMatchObject({ ok: false, ran_in: 'worker', stage: 'transport' });
+        expect(r2.detail).toMatch(/worker did not answer within 10 seconds/);
+      } finally {
+        await server.stop();
+        await app2.close();
+        await redis.del(beatKey, probeKey);
+        await redis.quit();
+      }
+    }, 30_000);
   });
 
   it('local-only refuses a role routed to it, naming the role and the connection', async () => {

@@ -10,7 +10,7 @@ import {
   type VerifyOutcome,
   type VerifyRefusal,
 } from '@repopulse/analysis';
-import { core, read, safeErrorText, type Database } from '@repopulse/shared';
+import { core, read, safeErrorText, security, type Database } from '@repopulse/shared';
 import { recordVerdicts } from '@repopulse/insights';
 import {
   DEFAULT_BUDGET,
@@ -311,7 +311,14 @@ export function cveVerifyHook(deps: {
   const run = deps.runVerify ?? runVerifyPass;
   return async ({ candidates, scanRunId, commitSha }) => {
     const tv = await deps.verifier.toolVerifier();
-    if ('refused' in tv) return { asked: 0, confirmed: 0, contradicted: 0, refused: tv.refused };
+    if ('refused' in tv) {
+      // W27-32: on the scan row, not only in the worker log, so the Security
+      // tab can say why no second opinion was asked (e.g. Tier 3 is off).
+      await recordSecondOpinionRefusal(deps.db, deps.workspaceId, scanRunId, tv.refused).catch(
+        () => undefined,
+      );
+      return { asked: 0, confirmed: 0, contradicted: 0, refused: tv.refused };
+    }
     const result = await run({
       db: deps.db,
       gateway: tv.gateway,
@@ -351,6 +358,24 @@ export function cveVerifyHook(deps: {
       ...(result.error ? { error: result.error } : {}),
     };
   };
+}
+
+/**
+ * W27-32: why a scan's CVE second opinion was not asked, on the scan row so
+ * the Security tab can say it (before, only the worker log had it).
+ */
+export async function recordSecondOpinionRefusal(
+  db: Database,
+  workspaceId: number,
+  scanRunId: number,
+  reason: string,
+): Promise<void> {
+  await db
+    .update(security.scanRuns)
+    .set({ secondOpinionNote: reason.slice(0, 500) })
+    .where(
+      and(eq(security.scanRuns.id, scanRunId), eq(security.scanRuns.workspaceId, workspaceId)),
+    );
 }
 
 /**

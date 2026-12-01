@@ -502,6 +502,52 @@ export function PassDestinations({ repoId }: { repoId: string }) {
         </ul>
       ) : null}
       <p className="mt-1 text-fg-muted">Sent: {egress.sends}.</p>
+      {egress.leaves_network && !egress.local_only && egress.destinations.length > 0 ? (
+        <HostedPermissions data={data} />
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * W27-32. A model outside the network needs two separate permissions on a
+ * repository, and before this neither was visible here: the first look after a
+ * scan needs an enabled review schedule (acknowledging where code goes), and
+ * the CVE second opinion needs Tier 3. Both are said in words, each with where
+ * it is turned on.
+ */
+function HostedPermissions({ data }: { data: ScheduleResponse }) {
+  const scheduleOn = data.schedule?.enabled === true && !data.acknowledgement_stale;
+  const tier3 = data.tier3_opt_in === true;
+  return (
+    <div className="mt-1.5 border-t border-warn/30 pt-1.5" data-testid="ai-pass-permissions">
+      <p className="font-semibold">A model outside your network needs two permissions here:</p>
+      <ul className="mt-0.5 flex flex-col gap-0.5">
+        <li data-testid="ai-pass-permission-schedule" data-on={scheduleOn ? 'true' : 'false'}>
+          {scheduleOn ? '✓' : '✗'} <strong>AI review schedule</strong>{' '}
+          {scheduleOn
+            ? 'is on: the first look runs after each scan.'
+            : data.acknowledgement_stale
+              ? 'needs acknowledging again (the model routing changed): until then the first look after a scan does not run.'
+              : 'is off: the first look after a scan does not run.'}{' '}
+          {scheduleOn ? null : (
+            <a href="#scheduled-passes" className="text-accent hover:underline">
+              Turn it on under Scheduled passes
+            </a>
+          )}
+        </li>
+        <li data-testid="ai-pass-permission-tier3" data-on={tier3 ? 'true' : 'false'}>
+          {tier3 ? '✓' : '✗'} <strong>Tier 3</strong>{' '}
+          {tier3
+            ? 'is on: the dependency scan asks this model for a second opinion on its CVEs.'
+            : 'is off: the dependency scan does not ask this model for a second opinion on its CVEs.'}{' '}
+          {tier3 ? null : (
+            <Link to="/admin/analysis" className="text-accent hover:underline">
+              An admin turns it on in Settings → Analysis
+            </Link>
+          )}
+        </li>
+      </ul>
     </div>
   );
 }

@@ -403,6 +403,8 @@ export default async function securityRoutes(
         // rather than only that some were (W16-38). Null for every scanner
         // that has no funnel, which the UI reads as "not measured".
         validation_funnel: run?.validationFunnel ?? null,
+        // W27-32: why the CVE second opinion was not asked on this run.
+        second_opinion_note: run?.secondOpinionNote ?? null,
         open_findings: findings.filter((f) => f.scannerKey === key).length,
         // W20-21 (UX_TODO FND-52): when this scanner runs without anyone
         // pressing Run — on every pull request, weekly, nightly or by hand only.

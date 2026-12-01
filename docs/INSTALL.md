@@ -608,7 +608,12 @@ the hosted one a small fast model through the Claude Code CLI option below).
 
 - **Fast path:** a small hosted model. Use it to see RepoPulse work end to end
   in minutes. Your code leaves your network, each repository must be opted in,
-  and every request is in the egress audit.
+  and every request is in the egress audit. Opting in is two separate
+  permissions per repository, and the repository's AI review page lists both
+  with a ✓ or ✗: an enabled **AI review schedule** (the first look after each
+  scan) and **Tier 3** (the CVE second opinion on dependency scans, turned on
+  in Settings → Analysis). A dependency scan whose second opinion was not
+  asked says why on its row in the Security tab.
 - **Private path:** a local model. Nothing leaves your network. Expect the
   first results on a new repository in tens of minutes, and plan AI work for
   off hours. The rule-based scans do not use a model and are as fast either way.
@@ -694,8 +699,10 @@ time and the exact version of the statement.
    CLI. Then, once, inside the worker container, install the CLI into that
    volume and run `claude` to complete the login yourself.
 3. Add the connection (a model name such as `sonnet`; there is no key or address
-   to enter). **Test connection** runs your CLI once. If the CLI is missing, or
-   its login has expired, it says so in those words and nothing is sent.
+   to enter). **Test connection** runs your CLI once, **in the worker** when one
+   is running (the container that runs every pass), and says so. If the CLI is
+   missing, or its login has expired, it says so in those words and nothing is
+   sent.
 
 How it is run: with **no tools** (it cannot run commands or read files), nothing
 saved to disk, the code on standard input (never on the command line), in an empty
@@ -712,10 +719,13 @@ successful answer from a live CLI (the available login had expired and signing
 in is yours to do, not ours), installing the CLI inside the worker image, and
 the compose override. Note that `claude auth status` can report *logged in* while
 the session has expired, so **Test connection** is the only proof. Settings →
-Models shows two lines: what the **worker** found (it runs every pass, and checks
-every ten minutes) and what the **api** found (it runs Test connection). The
-overlay mounts the same volume into both, so they agree; if they do not, the
-stack was started without the overlay.
+Models shows two lines: what the **worker** found (it runs every pass and Test
+connection, and checks every ten minutes) and what the **api** found. The api
+image is Alpine (musl) and the worker image Debian (glibc), so a CLI installed
+inside the worker usually cannot run in the api container; that is expected and
+the page says so. It warns only when the **worker** cannot find the CLI: then the
+stack was started without the overlay, or the CLI was never installed inside the
+worker.
 
 **Removing it.** **Switch off** only withdraws the acceptance: RepoPulse stops
 using the CLI, but it stays installed and signed in inside the worker's

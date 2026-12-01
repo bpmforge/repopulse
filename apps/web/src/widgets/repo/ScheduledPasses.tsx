@@ -124,6 +124,7 @@ export function ScheduledPasses({ repoId, isAdmin }: { repoId: string; isAdmin: 
 
   return (
     <section
+      id="scheduled-passes"
       className="flex flex-col gap-3 border-t border-border pt-3"
       data-testid="scheduled-passes"
       aria-labelledby="scheduled-passes-h"
@@ -403,9 +404,7 @@ export function ScheduledPasses({ repoId, isAdmin }: { repoId: string; isAdmin: 
             data-testid="schedule-egress"
             data-leaves={egress.leaves_network ? 'true' : 'false'}
           >
-            <h4 className="section-label">
-              Where source would be sent
-            </h4>
+            <h4 className="section-label">Where source would be sent</h4>
             <p className="mt-1" data-testid="schedule-egress-sentence">
               {egress.sentence}
             </p>

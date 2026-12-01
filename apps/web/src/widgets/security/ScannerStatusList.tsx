@@ -283,6 +283,15 @@ export function ScannerStatusList({ scanners, manage = null }: Props) {
                 {scanner.error && (
                   <ScannerErrorDetail scannerKey={scanner.key} error={scanner.error} />
                 )}
+                {scanner.second_opinion_note ? (
+                  // W27-32: said here, not only in the worker log.
+                  <div
+                    className="text-xs text-fg-muted"
+                    data-testid={`scanner-second-opinion-${scanner.key}`}
+                  >
+                    No second opinion on these CVEs: {scanner.second_opinion_note}
+                  </div>
+                ) : null}
                 {manage &&
                   scanner.registered &&
                   scanner.enabled &&

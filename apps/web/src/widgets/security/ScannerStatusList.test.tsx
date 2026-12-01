@@ -119,6 +119,22 @@ describe('scanner coverage table', () => {
     expect(screen.getByTestId('scanner-row-secrets').textContent).toContain('—');
   });
 
+  it('says why a dependency scan asked no second opinion (W27-32)', () => {
+    render(
+      <ScannerStatusList
+        scanners={[
+          scanner({
+            key: 'dependency_cve',
+            second_opinion_note: 'this repository is not opted in to Tier 3.',
+          }),
+        ]}
+      />,
+    );
+    expect(screen.getByTestId('scanner-second-opinion-dependency_cve')).toHaveTextContent(
+      'No second opinion on these CVEs: this repository is not opted in to Tier 3.',
+    );
+  });
+
   it('says a partial run is partial — an unflagged one reads as clean', () => {
     render(<ScannerStatusList scanners={[scanner({ state: 'partial', open_findings: 3 })]} />);
     expect(screen.getByTestId('scanner-state-secrets').textContent).toContain('incomplete');

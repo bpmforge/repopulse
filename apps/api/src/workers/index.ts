@@ -19,6 +19,7 @@ import {
 } from './processors.js';
 import { startWorkerHealthServer } from './health.js';
 import { startWorkerHeartbeat, type WorkerCliStatus } from './heartbeat.js';
+import { serveCliProbes } from './claude-cli-probe.js';
 import { listenHost } from '../lib/listen-host.js';
 import { reportProcessor } from './report-processor.js';
 import { plansVerifyProcessor } from './plans-processor.js';
@@ -1700,6 +1701,12 @@ async function main(): Promise<void> {
   const cliTimer = setInterval(() => void checkCli(), 10 * 60 * 1000);
   cliTimer.unref?.();
 
+  // W27-27: Settings -> Models, Test connection for the CLI, runs HERE, in the
+  // container that runs every pass. Its own connection, because BRPOP blocks.
+  const cliProbes = serveCliProbes(createRedisConnection(redisUrl), {
+    onError: (err) => log.warn({ err }, '[worker] claude cli probe failed'),
+  });
+
   const heartbeat = startWorkerHeartbeat({
     redis: healthRedis,
     queues: [...runtime.queues.keys()],
@@ -1771,6 +1778,7 @@ async function main(): Promise<void> {
   process.once('SIGTERM', () => {
     if (schedulerTimer) clearInterval(schedulerTimer);
     clearInterval(cliTimer);
+    void cliProbes.stop();
     void aiPassQueue.close().catch(() => {});
     sweeper.stop();
     healthServer.close();

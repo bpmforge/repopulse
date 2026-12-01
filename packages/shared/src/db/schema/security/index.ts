@@ -112,6 +112,13 @@ export const scanRuns = pgTable(
      * declares none, which `isUpToDate` reads as "do not compare".
      */
     dataVersion: text('data_version'),
+    /**
+     * W27-32. Why a dependency scan's CVE second opinion was not asked (for
+     * example: the other connection is off the network and the repository is
+     * not opted in to Tier 3). Null when it was asked, or never applied. Its
+     * own column, not the funnel: a dependency run's funnel is null by design.
+     */
+    secondOpinionNote: text('second_opinion_note'),
     startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
     finishedAt: timestamp('finished_at', { withTimezone: true }),
   },

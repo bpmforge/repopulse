@@ -14201,7 +14201,12 @@
         "apps/web/src/widgets/admin/LlmProviders.tsx",
         "docs/INSTALL.md",
         "docs/STATUS.md",
-        "plan.json"
+        "plan.json",
+        "apps/api/src/routes/admin/llm-providers",
+        "apps/api/src/plugins/api-v1.ts",
+        "apps/api/src/workers",
+        "apps/web/src/widgets/admin/LlmProviders.test.tsx",
+        "CHANGELOG.md"
       ],
       "depends_on": [
         "W27-26"
@@ -14212,10 +14217,11 @@
         "The mismatch advice names the real cause when the two containers differ for another reason"
       ],
       "points": 3,
-      "status": "todo",
+      "status": "done",
       "notes": [
         "2026-11-19 on the M4 (install rpcli, 8719e00): the API image is Alpine (musl) and the worker is Debian 12 (glibc). npm installs a glibc native binary for @anthropic-ai/claude-code 2.1.327, so in the API container the CLI fails with exit 127 (not found) while the worker runs it and reports logged in. The page then says the two containers disagree and advises --with-claude-cli, which was already used. Reviews work (they run in the worker); only the status line and Test connection are wrong.",
-        "Options: run Test connection through the worker; build the API image on the worker's base; or install a musl build for the API."
+        "Options: run Test connection through the worker; build the API image on the worker's base; or install a musl build for the API.",
+        "Done 2026-12-01 (Brad: 'fix'): Test connection for a claude_cli provider runs in the WORKER when a worker reports a CLI check (apps/api/src/workers/claude-cli-probe.ts: a Redis request list the worker serves with BRPOP, each request with its own deadline; 90 s wait; answer says ran_in worker). Without a worker it runs in the api as before. Settings, Models no longer warns when only the api cannot run the CLI (expected: Alpine api, Debian worker) and says so; it warns only when the WORKER cannot find the CLI, naming that and the fix. Tests: probe round trip, timeout and expired-request drop on live Redis; route test with a fake worker; web tests for both status cases. Not checked on a real stack: needs a Mac run with --with-claude-cli."
       ]
     },
     {
@@ -14334,7 +14340,12 @@
         "apps/api/src/workers",
         "docs/INSTALL.md",
         "docs/STATUS.md",
-        "plan.json"
+        "plan.json",
+        "apps/api/src/routes/ai-pass",
+        "apps/api/src/routes/security",
+        "packages/shared/src/db/schema/security",
+        "packages/shared/drizzle",
+        "CHANGELOG.md"
       ],
       "depends_on": [
         "W27-31"
@@ -14345,10 +14356,11 @@
         "The Claude Code CLI backend's page says that the reasoning settings do not apply to it, or the runner passes them once the CLI's flag is verified against its documentation"
       ],
       "points": 3,
-      "status": "todo",
+      "status": "done",
       "notes": [
         "2026-11-19 on the M4 (install rpcli, Haiku through the Claude Code CLI): the first look ran once a review schedule was enabled, but the CVE second opinion was refused for gin and the Repo Pulse copy because core.repos.tier3_opt_in was false. The only trace was the worker's info line. After PATCH /admin/analysis/repos/:id tier3_opt_in true and a forced rescan: asked 8, confirmed 8, 8 to 26 s per call. Working as designed (Law 8), but a person cannot see it.",
-        "Same run: providers/claude-cli.ts passes no reasoning flag, so AI_JUDGE_REASONING, AI_REVIEW_REASONING and FIRST_LOOK_QUICK_REASONING do nothing on this backend."
+        "Same run: providers/claude-cli.ts passes no reasoning flag, so AI_JUDGE_REASONING, AI_REVIEW_REASONING and FIRST_LOOK_QUICK_REASONING do nothing on this backend.",
+        "Done 2026-12-01 (Brad: 'fix'): the repository's AI page (PassDestinations) lists both permissions a model off the network needs, each with a check or cross and where it is turned on: the AI review schedule (link to Scheduled passes) and Tier 3 (link to Settings, Analysis); GET /repos/:id/ai-pass/schedule carries tier3_opt_in. A refused CVE second opinion is stored on scan_runs.second_opinion_note (migration 0071, hand-written like 0068 to 0070 because drizzle-kit generate trips on a duplicate snapshot parent at 0032/0033) and shown on the dependency scanner's row in the Security tab. The Claude Code CLI panel says the *_REASONING settings do not apply to it (the runner passes no effort flag; verifying the CLI's flag was left for later)."
       ]
     },
     {

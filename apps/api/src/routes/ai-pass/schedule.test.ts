@@ -227,6 +227,8 @@ describeIfLiveInfra('scheduled AI pass routes (W19-12)', () => {
     expect(read1.schedule.enabled).toBe(true);
     expect(read1.schedule.enabled_by).toBe('admin-ada');
     expect(read1.acknowledgement_stale).toBe(false);
+    // W27-32: the Tier-3 flag rides along, so the page can name both permissions.
+    expect(read1.tier3_opt_in).toBe(false);
   });
 
   it('a hosted model must be acknowledged as LEAVING the network, naming the host', async () => {

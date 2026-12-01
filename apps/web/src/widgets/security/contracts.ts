@@ -45,6 +45,8 @@ export interface ScannerStatus {
    * "not measured", never as zero.
    */
   validation_funnel: { proposed?: number; rejected?: number; created?: number } | null;
+  /** W27-32: why the CVE second opinion was not asked. Absent from older payloads. */
+  second_opinion_note?: string | null;
   open_findings: number;
   /** W20-21 (FND-52): when it runs on its own; absent from older payloads. */
   runs?: {

@@ -463,6 +463,13 @@
       "when": 1794800005000,
       "tag": "0070_slop_candidate_verdicts",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1794800006000,
+      "tag": "0071_scan_run_second_opinion_note",
+      "breakpoints": true
     }
   ]
 }
