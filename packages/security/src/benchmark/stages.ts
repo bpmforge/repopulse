@@ -202,6 +202,19 @@ export interface StagesReport {
     /** Real findings (tp) the judge dropped, and false ones (fp) it dropped. */
     droppedTp: number;
     droppedFp: number;
+    /**
+     * The findings the judge read: all of them, or an even sample of each
+     * suite (--judge-max-per-suite; unjudged findings are kept, as the product
+     * keeps an unjudged finding). Precision over that sample before and after.
+     */
+    sample: {
+      judged: number;
+      of: number;
+      tp: number;
+      fp: number;
+      precisionBefore: number | null;
+      precisionAfter: number | null;
+    };
   };
   hunt: StageScores & { files: number; findings: number; errors: number };
   /** Which stages had provider errors; a number beside an error is a lower bound of effort, not of accuracy. */
@@ -244,6 +257,28 @@ export function huntFiles(
   return out;
 }
 
+/** Every finding, or at most `maxPerSuite` of each suite taken evenly across it. */
+export function judgeSample(
+  findings: readonly BenchFinding[],
+  maxPerSuite = Number.POSITIVE_INFINITY,
+): Set<BenchFinding> {
+  const bySuite = new Map<string, BenchFinding[]>();
+  for (const f of findings) {
+    const xs = bySuite.get(f.suite);
+    if (xs) xs.push(f);
+    else bySuite.set(f.suite, [f]);
+  }
+  const out = new Set<BenchFinding>();
+  for (const xs of bySuite.values()) {
+    if (xs.length <= maxPerSuite) xs.forEach((f) => out.add(f));
+    else {
+      const step = xs.length / maxPerSuite;
+      for (let i = 0; i < maxPerSuite; i++) out.add(xs[Math.floor(i * step)]!);
+    }
+  }
+  return out;
+}
+
 export async function runStages(
   input: StageInput,
   model: StageModel,
@@ -252,6 +287,8 @@ export async function runStages(
     now?: () => Date;
     read?: (abs: string) => string;
     huntMaxFiles?: number;
+    /** Most rule findings the judge reads per suite, sampled evenly. */
+    judgeMaxPerSuite?: number;
   } = {},
 ): Promise<StagesReport> {
   const read = opts.read ?? ((abs: string) => readFileSync(abs, 'utf8'));
@@ -290,7 +327,9 @@ export async function runStages(
     needs_human: 0,
   };
   let judgeErrors = 0;
+  const toJudge = judgeSample(findings, opts.judgeMaxPerSuite);
   const judged = await pool(findings, async (f) => {
+    if (!toJudge.has(f)) return null;
     try {
       const source = read(path.join(treeDir.get(`${f.suite}/${f.tree}`)!, f.file));
       const v = await model.judge(f, source);
@@ -312,9 +351,15 @@ export async function runStages(
       .filter((o) => o.ruleId !== null)
       .map((o) => [`${o.suite}/${o.tree}/${o.file}:${o.line}:${o.ruleId}`, o.kind]),
   );
-  const droppedKinds = dropped.map((f) =>
-    kindOf.get(`${f.suite}/${f.tree}/${f.file}:${f.lineStart}:${f.ruleId}`),
-  );
+  const kindFor = (f: BenchFinding) =>
+    kindOf.get(`${f.suite}/${f.tree}/${f.file}:${f.lineStart}:${f.ruleId}`);
+  const droppedKinds = dropped.map(kindFor);
+  const sampleKinds = [...toJudge].map(kindFor);
+  const sTp = sampleKinds.filter((k) => k === 'tp').length;
+  const sFp = sampleKinds.filter((k) => k === 'fp').length;
+  const dTp = droppedKinds.filter((k) => k === 'tp').length;
+  const dFp = droppedKinds.filter((k) => k === 'fp').length;
+  const ratio = (tp: number, fp: number) => (tp + fp === 0 ? null : tp / (tp + fp));
 
   // Stage 3: the hunt reads every labelled file on its own.
   const files = huntFiles(input.suites, opts.huntMaxFiles);
@@ -357,8 +402,16 @@ export async function runStages(
       ...scores(judgeOutcomes),
       verdicts,
       errors: judgeErrors,
-      droppedTp: droppedKinds.filter((k) => k === 'tp').length,
-      droppedFp: droppedKinds.filter((k) => k === 'fp').length,
+      droppedTp: dTp,
+      droppedFp: dFp,
+      sample: {
+        judged: toJudge.size,
+        of: findings.length,
+        tp: sTp,
+        fp: sFp,
+        precisionBefore: ratio(sTp, sFp),
+        precisionAfter: ratio(sTp - dTp, sFp - dFp),
+      },
     },
     hunt: {
       ...scores(huntOutcomes),
@@ -398,6 +451,11 @@ export function renderStages(r: StagesReport): string {
     row('Rules + AI judge + AI hunt', r.hunt.all),
     '',
     `Judge verdicts: ${r.judge.verdicts.real} real, ${r.judge.verdicts.likely_false_positive} likely false, ${r.judge.verdicts.needs_human} needs a human; ${r.judge.errors} errors. It dropped ${r.judge.droppedFp} false and ${r.judge.droppedTp} real findings.`,
+    ...(r.judge.sample.judged < r.judge.sample.of
+      ? [
+          `The judge read an even sample: ${r.judge.sample.judged} of ${r.judge.sample.of} rule findings (unjudged ones are kept, so the judge row understates its effect). On the sample (${r.judge.sample.tp} real, ${r.judge.sample.fp} false): precision ${pct(r.judge.sample.precisionBefore)} before the judge, ${pct(r.judge.sample.precisionAfter)} after.`,
+        ]
+      : []),
     `Hunt: ${r.hunt.files} files read, ${r.hunt.findings} findings, ${r.hunt.errors} errors.`,
     '',
     '## By language (precision / recall)',

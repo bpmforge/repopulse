@@ -65,16 +65,16 @@ export interface GatewayDeps extends T2Deps {
    */
   egressAuditor?: EgressAuditor;
   /**
-   * Resolves the numeric ids the audit row needs. The gateway speaks in the
-   * string repoId its callers use; the audit table is relational.
-   */
-  /**
    * W30-12: told about every call once it ends (local or hosted, success or
    * failure) with its step, tokens and duration, never its content. For the
    * per-step call log in Settings → Models. Must not throw; a rejection or
    * throw is ignored.
    */
   onCall?: (record: ModelCallRecord) => void | Promise<void>;
+  /**
+   * Resolves the numeric ids the audit row needs. The gateway speaks in the
+   * string repoId its callers use; the audit table is relational.
+   */
   resolveAuditIds?: (meta: {
     repoId: string;
     initiator: string;

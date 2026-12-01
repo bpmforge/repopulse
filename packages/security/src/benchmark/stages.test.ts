@@ -64,6 +64,20 @@ describe('staged benchmark (W22-10)', () => {
     expect(r.complete).toBe(false);
   });
 
+  it('a judge sample reads at most N findings a suite, keeps the rest, and reports precision on the sample', async () => {
+    const r = await runStages(input, model({ judge: async () => 'likely_false_positive' }), {
+      now,
+      judgeMaxPerSuite: 2,
+    });
+    const suites = new Set(prep.findings.map((f) => f.suite));
+    expect(r.judge.sample.judged).toBeLessThanOrEqual(2 * suites.size);
+    expect(r.judge.sample.judged).toBeLessThan(r.judge.sample.of);
+    expect(r.judge.verdicts.likely_false_positive).toBe(r.judge.sample.judged);
+    expect(r.judge.droppedTp).toBe(r.judge.sample.tp);
+    expect(r.judge.sample.precisionAfter).toBeNull();
+    expect(r.judge.errors).toBe(0);
+  });
+
   it('the hunt reads every source file of the stage suites, not only labelled ones', () => {
     const files = huntFiles(prep.suites);
     expect(files.length).toBeGreaterThan(0);
