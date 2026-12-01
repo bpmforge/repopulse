@@ -826,7 +826,16 @@ export function aiPassProcessor(deps: AiPassDeps) {
             }
           : {}),
         prTitle: promptTitle,
-        meta: { repoId: String(run.repoId), prNumber: 0, initiator: 'ai-pass' },
+        // W30-12: the initiator names the step, for the per-step call log.
+        meta: {
+          repoId: String(run.repoId),
+          prNumber: 0,
+          initiator: firstLook
+            ? 'ai-pass:first-look'
+            : input.kind === 'diff'
+              ? 'ai-pass:pull-request'
+              : 'ai-pass:review',
+        },
       });
       progress = {
         calls: spec.calls,
@@ -1425,7 +1434,7 @@ async function triageStep(a: {
     contextWindow: contextWindowForRole(a.wg.routing, 'triage', a.wg.hosts),
     limit: TRIAGE_TOP_N,
     maxCalls: remaining,
-    meta: { repoId: String(a.run.repoId), prNumber: 0, initiator: 'ai-pass' },
+    meta: { repoId: String(a.run.repoId), prNumber: 0, initiator: 'ai-pass:triage' },
   });
 
   for (const p of result.proposals) {

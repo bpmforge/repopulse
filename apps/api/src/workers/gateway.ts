@@ -6,6 +6,7 @@ import {
   type AnalysisGateway,
   type EgressAuditRow,
   type LlmProviderKind,
+  type ModelCallRecord,
   type RoutingPolicy,
   type T2Host,
 } from '@repopulse/analysis';
@@ -213,6 +214,49 @@ export function connectionHealthRecorder(
 }
 
 /**
+ * W30-12: writes each gateway call to model_calls (step, tokens, duration).
+ * The workspace is the gateway's own when it has one, else the repository's;
+ * a call with no resolvable workspace (an evaluation run, repo '0') is not
+ * recorded. Fire-and-forget: a failed write never touches the analysis.
+ */
+export function modelCallRecorder(
+  db: Database,
+  workspaceId: number | undefined,
+): (record: ModelCallRecord) => Promise<void> {
+  return async (r) => {
+    const repoId = Number(r.repoId);
+    const repo =
+      Number.isInteger(repoId) && repoId > 0
+        ? (
+            await db
+              .select({ id: core.repos.id, workspaceId: core.repos.workspaceId })
+              .from(core.repos)
+              .where(
+                workspaceId === undefined
+                  ? eq(core.repos.id, repoId)
+                  : and(eq(core.repos.id, repoId), eq(core.repos.workspaceId, workspaceId)),
+              )
+              .limit(1)
+          )[0]
+        : undefined;
+    const ws = workspaceId ?? repo?.workspaceId;
+    if (ws === undefined) return;
+    await db.insert(read.modelCalls).values({
+      workspaceId: ws,
+      repoId: repo?.id ?? null,
+      step: r.step,
+      role: r.role,
+      providerId: r.providerId,
+      model: r.model,
+      tokensIn: r.tokensIn,
+      tokensOut: r.tokensOut,
+      durationMs: Math.max(0, Math.round(r.durationMs)),
+      ok: r.ok,
+    });
+  };
+}
+
+/**
  * Builds the gateway, or null when this deployment has no Tier-2 host.
  *
  * Tier-3 is deliberately NOT wired here. It needs a per-repo opt-in flag and
@@ -339,6 +383,8 @@ export async function buildWorkerGateway(
     ...(workspaceId !== undefined
       ? { onHostResult: connectionHealthRecorder(db, workspaceId) }
       : {}),
+    // W30-12: every call's step, tokens and duration, for Settings → Models.
+    onCall: modelCallRecorder(db, workspaceId),
     /**
      * The gateway speaks in the string repoId its callers use; the audit table
      * is relational. Resolving here — not in the gateway — keeps the analysis

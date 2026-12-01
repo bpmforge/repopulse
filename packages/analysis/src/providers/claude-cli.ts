@@ -77,6 +77,8 @@ export interface CliResult {
   tokensOut: number;
   /** Already inside tokensIn (W23-06). */
   cacheReadTokens: number;
+  /** W30-12: false when the CLI printed no usage block. */
+  usageReported: boolean;
   durationMs: number;
 }
 
@@ -239,6 +241,7 @@ export async function runClaudeCli(
     tokensIn: n('input_tokens') + n('cache_read_input_tokens') + n('cache_creation_input_tokens'),
     tokensOut: n('output_tokens'),
     cacheReadTokens: n('cache_read_input_tokens'),
+    usageReported: body.usage !== undefined,
     durationMs: Date.now() - started,
   };
 }

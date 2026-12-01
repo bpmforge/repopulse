@@ -470,6 +470,13 @@
       "when": 1794800006000,
       "tag": "0071_scan_run_second_opinion_note",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1794800007000,
+      "tag": "0072_model_calls",
+      "breakpoints": true
     }
   ]
 }

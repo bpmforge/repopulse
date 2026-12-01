@@ -6,6 +6,7 @@ import { LlmProviders } from '../../widgets/admin/LlmProviders.js';
 import { LlmRouting } from '../../widgets/admin/LlmRouting.js';
 import { ModelEval } from '../../widgets/admin/ModelEval.js';
 import { ModelCache } from '../../widgets/admin/ModelCache.js';
+import { ModelUsage } from '../../widgets/admin/ModelUsage.js';
 import { LastChanged } from '../../widgets/admin/AuditLog.js';
 
 // W16-07, W19-02. Admin-only by the API's requireAdmin; the tab itself is presentation.
@@ -74,6 +75,8 @@ function Models() {
       />
       <LlmRouting />
       <ModelEval />
+      {/* W30-12: which step the model budget goes to. */}
+      <ModelUsage />
       {/* W23-06: is the static prompt prefix actually being reused? */}
       <ModelCache />
     </div>

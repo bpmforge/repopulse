@@ -640,6 +640,8 @@ export class T2Client {
             model: body.model ?? host.modelSlot,
             tokensIn: body.usage?.prompt_tokens ?? 0,
             tokensOut: body.usage?.completion_tokens ?? 0,
+            // W30-12: 0 above may mean "not reported"; this says which.
+            usageReported: body.usage !== undefined,
             cacheReadTokens: cacheReadTokensOf(body.usage),
             // null, not 0: a LAN call has no dollar cost, and 0 would read as
             // "measured and free" rather than "does not apply".

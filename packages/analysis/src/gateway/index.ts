@@ -19,6 +19,7 @@ import {
   type RoutingPolicy,
 } from '../routing/index.js';
 import { contentDigest, isLocalHost, type EgressAuditor } from './egress-auditor.js';
+import { modelCallStep, type ModelCallRecord } from './steps.js';
 import {
   notifySent,
   TierNotPermittedError,
@@ -67,6 +68,13 @@ export interface GatewayDeps extends T2Deps {
    * Resolves the numeric ids the audit row needs. The gateway speaks in the
    * string repoId its callers use; the audit table is relational.
    */
+  /**
+   * W30-12: told about every call once it ends (local or hosted, success or
+   * failure) with its step, tokens and duration, never its content. For the
+   * per-step call log in Settings → Models. Must not throw; a rejection or
+   * throw is ignored.
+   */
+  onCall?: (record: ModelCallRecord) => void | Promise<void>;
   resolveAuditIds?: (meta: {
     repoId: string;
     initiator: string;
@@ -215,6 +223,7 @@ export function createAnalysisGateway(deps: GatewayDeps): AnalysisGateway {
                 tokensIn: r.tokensIn,
                 tokensOut: r.tokensOut,
                 cacheReadTokens: r.cacheReadTokens,
+                usageReported: r.usageReported,
                 // The plan is flat-rate: a per-call dollar figure would be invented.
                 costUsd: null,
                 durationMs: r.durationMs,
@@ -242,7 +251,7 @@ export function createAnalysisGateway(deps: GatewayDeps): AnalysisGateway {
     };
   }
 
-  return {
+  const gateway: AnalysisGateway = {
     async complete(prompt, opts) {
       if (opts.tier === 'T3' && localOnly) {
         // Tier-3 always leaves the network. Refused like a missing opt-in, and
@@ -386,6 +395,63 @@ export function createAnalysisGateway(deps: GatewayDeps): AnalysisGateway {
       const host = deps.hosts[0];
       if (!host) return { ok: false };
       return t2.health(host);
+    },
+  };
+  return deps.onCall ? withCallLog(gateway, deps.onCall) : gateway;
+}
+
+/**
+ * W30-12: report every call's step, tokens and duration once it ends. The
+ * record is built from the result (or the failure), never from the prompt, and
+ * the callback can neither delay nor fail the call.
+ */
+function withCallLog(
+  gateway: AnalysisGateway,
+  onCall: NonNullable<GatewayDeps['onCall']>,
+): AnalysisGateway {
+  const emit = (record: ModelCallRecord): void => {
+    try {
+      void Promise.resolve(onCall(record)).catch(() => {
+        /* bookkeeping only: a failed log write must never fail the analysis */
+      });
+    } catch {
+      /* same: a throwing recorder is ignored */
+    }
+  };
+  return {
+    ...gateway,
+    async complete(prompt, opts) {
+      const started = Date.now();
+      const base = {
+        step: modelCallStep(opts.meta),
+        repoId: opts.meta.repoId,
+        role: opts.meta.role ?? roleForDimension(opts.meta.dimension) ?? null,
+      };
+      try {
+        const r = await gateway.complete(prompt, opts);
+        const reported = r.usageReported ?? (r.tokensIn > 0 || r.tokensOut > 0);
+        emit({
+          ...base,
+          providerId: r.route?.providerId ?? null,
+          model: r.model,
+          tokensIn: reported ? r.tokensIn : null,
+          tokensOut: reported ? r.tokensOut : null,
+          durationMs: r.durationMs,
+          ok: true,
+        });
+        return r;
+      } catch (err) {
+        emit({
+          ...base,
+          providerId: null,
+          model: 'unknown',
+          tokensIn: null,
+          tokensOut: null,
+          durationMs: Date.now() - started,
+          ok: false,
+        });
+        throw err;
+      }
     },
   };
 }
