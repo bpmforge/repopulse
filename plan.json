@@ -1054,9 +1054,10 @@
         "The seeded demo pull request still yields 6 of 6 problems, recorded from a real run"
       ],
       "points": 5,
-      "status": "todo",
+      "status": "in_progress",
       "notes": [
-        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only."
+        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only.",
+        "2026-12-01: claimed while W30-08 and W22-10 wait on the Mac run (measurement only)."
       ]
     },
     {
