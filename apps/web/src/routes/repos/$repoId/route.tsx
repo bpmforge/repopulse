@@ -143,7 +143,7 @@ const TAB_CLASS =
   'relative shrink-0 whitespace-nowrap rounded-md px-3 py-2 text-sm text-fg-muted hover:text-fg data-[active=true]:font-medium data-[active=true]:text-fg data-[active=true]:after:absolute data-[active=true]:after:inset-x-3 data-[active=true]:after:-bottom-px data-[active=true]:after:h-0.5 data-[active=true]:after:rounded-full data-[active=true]:after:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent';
 
 const SUBTAB_CLASS =
-  'shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-[13px] text-fg-muted hover:bg-surface-2 hover:text-fg data-[active=true]:bg-surface-2 data-[active=true]:font-medium data-[active=true]:text-fg data-[active=true]:shadow-[inset_0_0_0_1px_var(--color-border)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent';
+  'shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-sm text-fg-muted hover:bg-surface-2 hover:text-fg data-[active=true]:bg-surface-2 data-[active=true]:font-medium data-[active=true]:text-fg data-[active=true]:shadow-[inset_0_0_0_1px_var(--color-border)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent';
 
 /**
  * Read the transport status off the query error the way useApiQuery does,
@@ -212,7 +212,7 @@ function RepoLayout() {
       <div className="relative">
         <nav
           ref={groupStrip}
-          className="flex gap-0.5 overflow-x-auto border-b border-border pb-px"
+          className="flex gap-1 overflow-x-auto border-b border-border pb-0"
           data-testid="repo-tabs"
           aria-label="Repository sections"
         >
@@ -290,7 +290,7 @@ function RepoLayout() {
     const final = unseeable || forbidden;
     const requestId = requestIdOf(error);
     return (
-      <div className="flex flex-col gap-4" data-testid="repo-detail">
+      <div className="flex flex-col gap-6 md:gap-8" data-testid="repo-detail">
         <header className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-semibold tracking-tight" data-testid="repo-name">
             {repoId}
@@ -332,7 +332,7 @@ function RepoLayout() {
           {...(final ? {} : { onRetry: () => void refetch() })}
         />
 
-        <p className="text-sm text-fg-muted">
+        <p className="text-base text-fg-muted">
           <Link
             to="/repos"
             search={preserved as never}
@@ -347,7 +347,7 @@ function RepoLayout() {
   }
 
   return (
-    <div className="flex flex-col gap-4" data-testid="repo-detail">
+    <div className="flex flex-col gap-6 md:gap-8" data-testid="repo-detail">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="text-2xl font-semibold tracking-tight" data-testid="repo-name">
@@ -364,10 +364,10 @@ function RepoLayout() {
           </h1>
           {fresh && (
             // W20-12 (UX_TODO DSH-24/48): sync state and data freshness.
-            <p className="flex flex-wrap items-center gap-3 text-xs text-fg-muted">
+            <p className="flex flex-wrap items-center gap-3 text-sm text-fg-muted">
               {((label) => (
                 <span
-                  className="inline-flex items-center gap-1.5"
+                  className="inline-flex items-center gap-2"
                   data-testid="repo-sync-state"
                   data-sync={fresh.sync}
                 >

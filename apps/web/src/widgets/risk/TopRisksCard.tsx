@@ -35,7 +35,7 @@ export function TopRisksCard({ repoId, repos }: { repoId?: string; repos?: strin
     >
       <ol className="flex flex-col gap-2 text-sm" data-testid="top-risks-list">
         {items.map((item) => (
-          <li key={item.finding_id} className="flex flex-col gap-0.5">
+          <li key={item.finding_id} className="flex flex-col gap-1">
             <div className="flex items-center gap-2">
               <RiskBandChip band={item.risk_band} testId={`risk-band-${item.finding_id}`} />
               {/* W20-12 (UX_TODO DSH-33): open the finding inside its repo. */}
@@ -66,7 +66,7 @@ export function TopRisksCard({ repoId, repos }: { repoId?: string; repos?: strin
       </ol>
 
       {data?.counts && (
-        <p className="mt-2 text-xs text-fg-muted" data-testid="top-risks-counts">
+        <p className="mt-2 text-sm text-fg-muted" data-testid="top-risks-counts">
           {data.counts.open} open findings → {data.counts.act} act, {data.counts.schedule} schedule,{' '}
           {data.counts.track} track
           {/* Unpriced is called out rather than folded into `track`, which

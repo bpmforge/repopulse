@@ -98,14 +98,14 @@ export function WidgetGrid({ widgets, className = '', onRemoveUnknown }: WidgetG
                   {onRemoveUnknown ? (
                     <button
                       type="button"
-                      className="self-start rounded-sm border border-border px-2 py-0.5 text-xs"
+                      className="self-start rounded-sm border border-border text-xs inline-flex items-center justify-center h-8 px-3"
                       data-testid={`remove-unknown-${widget.id}`}
                       onClick={() => onRemoveUnknown(widget.id)}
                     >
                       Remove it from this view
                     </button>
                   ) : (
-                    <p className="text-xs text-fg-faint">The view&rsquo;s owner can remove it.</p>
+                    <p className="text-sm text-fg-faint">The view&rsquo;s owner can remove it.</p>
                   )}
                 </div>
               </WidgetFrame>

@@ -52,7 +52,7 @@ function ScoreCells({ score, testId }: { score: RoleScore | undefined; testId: s
     return (
       <td
         colSpan={2}
-        className="border-l border-border px-3 py-1.5 text-right text-xs text-fg-faint"
+        className="border-l border-border px-3 py-2 text-right text-xs text-fg-faint"
         data-testid={testId}
       >
         not yet run
@@ -66,7 +66,7 @@ function ScoreCells({ score, testId }: { score: RoleScore | undefined; testId: s
       // listed under the row.
       <td
         colSpan={2}
-        className="border-l border-border px-3 py-1.5 text-xs text-warn"
+        className="border-l border-border px-3 py-2 text-xs text-warn"
         data-testid={testId}
       >
         incomplete: {score.errored} of {score.cases} case{score.cases === 1 ? '' : 's'} hit a
@@ -77,12 +77,12 @@ function ScoreCells({ score, testId }: { score: RoleScore | undefined; testId: s
   return (
     <>
       <td
-        className="border-l border-border px-3 py-1.5 text-right text-xs tabular-nums"
+        className="border-l border-border px-3 py-2 text-right text-xs tabular-nums"
         data-testid={`${testId}-p`}
       >
         {pct(score.precision)}
       </td>
-      <td className="py-1.5 pr-3 text-right text-xs tabular-nums" data-testid={`${testId}-r`}>
+      <td className="py-2 pr-3 text-right text-xs tabular-nums" data-testid={`${testId}-r`}>
         {pct(score.recall)}
       </td>
     </>
@@ -108,14 +108,14 @@ export function ModelEval() {
       emptyMessage="No model configured and none measured yet."
     >
       <div className="flex flex-col gap-2" data-testid="model-eval" id="quality-per-model">
-        <p className="text-xs text-fg-muted">
+        <p className="text-sm text-fg-muted">
           How each model did on labelled test cases, per role. <strong>Precision (P)</strong>: of
           what it reported, how much was real. <strong>Recall (R)</strong>: of the planted defects,
           how many it found.
         </p>
         {/* W20-11 (UX_TODO AI-28): the table showed numbers and helped decide
             nothing. A short reading guide, and the way to act on it. */}
-        <p className="text-xs text-fg-muted" data-testid="model-eval-guide">
+        <p className="text-sm text-fg-muted" data-testid="model-eval-guide">
           <strong>Reading it:</strong> each role has only four cases, so one case moves a number by
           25 points or more; read a gap smaller than that as a tie. For Security and Triage, low
           recall matters most (a missed real issue); for the other roles, low precision means noise
@@ -215,7 +215,7 @@ export function ModelEval() {
                 >
                   <th
                     scope="row"
-                    className="py-1.5 pr-6 text-left text-xs font-normal whitespace-nowrap"
+                    className="py-2 pr-6 text-left text-xs font-normal whitespace-nowrap"
                   >
                     {r.label}
                   </th>
@@ -234,7 +234,7 @@ export function ModelEval() {
               >
                 <th
                   scope="row"
-                  className="py-1.5 pr-6 text-left text-xs font-normal whitespace-nowrap"
+                  className="py-2 pr-6 text-left text-xs font-normal whitespace-nowrap"
                 >
                   Triage agreement
                 </th>
@@ -242,7 +242,7 @@ export function ModelEval() {
                   <td
                     key={`${m.model}-${m.provider_name ?? 'x'}`}
                     colSpan={2}
-                    className="border-l border-border px-3 py-1.5 text-right text-xs tabular-nums"
+                    className="border-l border-border px-3 py-2 text-right text-xs tabular-nums"
                     data-testid={`model-eval-${m.model}-triage`}
                   >
                     {m.result?.triage ? (
@@ -287,7 +287,7 @@ export function ModelEval() {
             </div>
           ))}
         {unmeasured.length > 0 ? (
-          <p className="text-xs text-fg-muted" data-testid="model-eval-how-to-measure">
+          <p className="text-sm text-fg-muted" data-testid="model-eval-how-to-measure">
             <strong>Not measured yet:</strong> {unmeasured.join(', ')}. Measuring is not run from
             this screen: from a RepoPulse checkout, run{' '}
             <code className="font-mono break-all">{MEASURE_COMMAND}</code>. Expect about an hour per

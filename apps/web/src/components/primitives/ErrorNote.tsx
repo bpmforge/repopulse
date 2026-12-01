@@ -39,7 +39,7 @@ export function ErrorNote({
   const detail = withDetail ? errorDetailOf(error) : undefined;
 
   return (
-    <p className={`text-xs text-crit ${className}`} data-testid={testId} role="alert">
+    <p className={`text-sm text-crit ${className}`} data-testid={testId} role="alert">
       {message}
       {detail && detail !== message ? (
         <span className="text-fg-muted" data-testid={`${testId}-detail`}>

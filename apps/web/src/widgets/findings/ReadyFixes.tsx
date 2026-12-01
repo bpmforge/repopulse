@@ -35,6 +35,14 @@ export interface ReadyFixesResponse {
   items: ReadyFix[];
 }
 
+/** The ready fixes for the list's repositories; shared with Findings' notice line (W28-04). */
+export function useReadyFixes(repos?: string) {
+  return useApiQuery<ReadyFixesResponse>({
+    endpoint: '/patches/ready',
+    ...(repos ? { query: { repo_id: repos } } : {}),
+  });
+}
+
 export function ReadyFixes({
   repos,
   onOpen,
@@ -43,10 +51,7 @@ export function ReadyFixes({
   repos?: string | undefined;
   onOpen: (findingId: number) => void;
 }) {
-  const { data, error } = useApiQuery<ReadyFixesResponse>({
-    endpoint: '/patches/ready',
-    ...(repos ? { query: { repo_id: repos } } : {}),
-  });
+  const { data, error } = useReadyFixes(repos);
   if (error) return <ErrorNote error={error} testId="ready-fixes-error" />;
   const items = data?.items ?? [];
   if (items.length === 0) return null;
@@ -60,14 +65,14 @@ export function ReadyFixes({
       <h2 id="ready-fixes-heading" className="text-sm font-medium text-fg">
         Fixes ready to apply ({items.length})
       </h2>
-      <p className="mt-1 text-xs text-fg-muted">
+      <p className="mt-1 text-sm text-fg-muted">
         Each fix was applied to the scanned commit and re-scanned: the finding cleared and nothing
         new fired. Open one to copy or download the patch and apply it with your own tools; Repo
         Pulse does not change your repository.
       </p>
       <ul className="mt-2 divide-y divide-border">
         {items.map((f) => (
-          <li key={f.patch_id} className="flex flex-wrap items-center gap-2 py-1.5 text-sm">
+          <li key={f.patch_id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
             <FindingSeverityBadge severity={f.severity} />
             <button
               type="button"

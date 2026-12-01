@@ -18,7 +18,6 @@ import {
   foundByText,
   verifiedByText,
   verifyLabelOf,
-  SEVERITY_LABEL,
   statusLabel,
   tomorrow,
   undoTargetFor,
@@ -32,6 +31,7 @@ import { PlanForRepoLink } from '../plans/PlanForRepoLink.js';
 import { InternalLink } from '../plans/InternalLink.js';
 import { VerifiedFix } from './VerifiedFix.js';
 import { AiSuggestions } from './AiSuggestions.js';
+import { FindingSeverityBadge } from './FindingSeverity.js';
 import { RulePrecisionSummary } from '../trust/RulePrecision.js';
 import { SHADOW_EXPLAINER, ShadowBadge } from './ShadowBadge.js';
 import { DependencyWhy } from './DependencyWhy.js';
@@ -52,13 +52,13 @@ const ACTION_BUTTON =
   'rounded-md border border-border px-2 py-1 text-xs hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent';
 
 /** One card in the finding's card list (W26-02). */
-const CARD = 'panel flex scroll-mt-4 flex-col gap-2 px-4 pt-3.5 pb-4';
-const CARD_TITLE = 'text-[15px] font-semibold text-fg';
+const CARD = 'panel flex scroll-mt-4 flex-col gap-2 px-4 pt-4 pb-4';
+const CARD_TITLE = 'text-base font-semibold text-fg';
 /** Status moves are the card's main act, so they get full-size buttons (W26-02). */
 const STATUS_BUTTON =
-  'min-w-[7.5rem] rounded-md border border-border px-3 py-1.5 text-sm hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent';
+  'min-w-[7.5rem] rounded-md border border-border px-3 py-2 text-sm hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent';
 const STATUS_PRIMARY =
-  'min-w-[7.5rem] rounded-md btn-primary px-3 py-1.5 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent';
+  'min-w-[7.5rem] rounded-md btn-primary px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent';
 
 const FOCUS_RING = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent';
 
@@ -221,7 +221,8 @@ export function FindingDetail({
           {finding.title}
         </h3>
         <div className="flex flex-wrap gap-3 text-xs text-fg-muted">
-          <span>{SEVERITY_LABEL[finding.severity]}</span>
+          {/* W28-05: the coloured badge the list uses, not a grey dot. */}
+          <FindingSeverityBadge severity={finding.severity} />
           <span>confidence {finding.confidence}/5</span>
           <span>{dimensionLabel(finding.dimension)}</span>
           <span>seen {finding.occurrence_count}×</span>
@@ -263,7 +264,7 @@ export function FindingDetail({
             panel is what a shared link opens, with no list around it. */}
         {finding.experimental ? (
           <p
-            className="flex flex-wrap items-center gap-2 rounded-sm border border-dashed border-fg-faint px-3 py-2 text-xs text-fg-muted"
+            className="flex flex-wrap items-center gap-2 rounded-sm border border-dashed border-fg-faint px-3 py-2 text-sm text-fg-muted"
             data-testid="finding-shadow-note"
             role="note"
           >
@@ -281,7 +282,7 @@ export function FindingDetail({
           The issue
         </h3>
         <EvidenceCode finding={finding} />
-        <p className="font-mono text-xs text-fg-faint">
+        <p className="font-mono text-sm text-fg-faint">
           {/* THE LOCATION IS NOW A LINK (W16-41). It was plain text, so on a
                 triage tool whose whole workflow is "look at this one", the step
                 after reading a finding was to go and find the file by hand.
@@ -291,7 +292,7 @@ export function FindingDetail({
               href={finding.forge.url}
               target="_blank"
               rel="noreferrer"
-              className="text-accent underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="text-accent underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent max-sm:inline-flex max-sm:min-h-11 max-sm:items-center"
               data-testid="finding-forge-link"
             >
               {locationOf(finding)}
@@ -305,7 +306,7 @@ export function FindingDetail({
           // scan's commit it opens the default branch, where line 15 may no
           // longer be the line this finding is about — worth one sentence
           // rather than a link that silently means something else.
-          <p className="text-xs text-fg-faint" data-testid="finding-forge-ref-note">
+          <p className="text-sm text-fg-faint" data-testid="finding-forge-ref-note">
             Opens the default branch — this finding records no commit, so the lines may have moved
             since it was raised.
           </p>
@@ -316,7 +317,7 @@ export function FindingDetail({
         <h3 id="finding-todo-h" className={CARD_TITLE}>
           What to do
         </h3>
-        <p className="text-sm" data-testid="finding-recommendation">
+        <p className="text-base" data-testid="finding-recommendation">
           {finding.recommendation}
         </p>
 
@@ -366,11 +367,11 @@ export function FindingDetail({
         {finding.rule_id && <RulePrecisionSummary ruleId={finding.rule_id} />}
       </section>
 
-      <details className="panel px-4 py-3.5" data-testid="finding-history-card">
+      <details className="panel px-4 py-4" data-testid="finding-history-card">
         <summary className={`cursor-pointer ${CARD_TITLE} ${FOCUS_RING}`}>
           History ({(history?.items ?? []).length})
         </summary>
-        <ul className="mt-1 flex flex-col gap-0.5 text-xs" data-testid="finding-history">
+        <ul className="mt-1 flex flex-col gap-1 text-xs" data-testid="finding-history">
           {(history?.items ?? []).map((e, i) => (
             <li key={i}>
               <span className="text-fg-muted">{e.at.slice(0, 10)}</span> {e.from_status ?? 'new'} →{' '}
@@ -411,7 +412,7 @@ export function FindingDetail({
           <h3 id="finding-status-h" className={CARD_TITLE}>
             Status
           </h3>
-          <span className="rounded-sm bg-surface-2 px-2 py-0.5 text-xs font-semibold text-fg">
+          <span className="rounded-sm bg-surface-2 px-2 py-1 text-xs font-semibold text-fg">
             {statusLabel(finding.status)}
           </span>
         </div>
@@ -537,10 +538,10 @@ export function FindingDetail({
         {/* The note is required by the API too — a dismissal with no reason is
             unreviewable six months later, which is exactly when it matters. */}
         {note.trim() === '' && (
-          <p className="text-xs text-fg-faint">A note is required before changing status.</p>
+          <p className="text-sm text-fg-faint">A note is required before changing status.</p>
         )}
         {allowed.some((to) => CLOSING.includes(to)) && (
-          <p className="text-xs text-fg-faint" data-testid="finding-dismiss-rule">
+          <p className="text-sm text-fg-faint" data-testid="finding-dismiss-rule">
             {closingLocked
               ? "Dismiss and Won't fix: admins only for this finding (high or critical, or raised on a pull request that is still open). Ask an admin, or Confirm it."
               : `Dismiss and Won't fix need a note of at least ${DISMISS_NOTE_MIN} characters${
@@ -550,7 +551,7 @@ export function FindingDetail({
         )}
         {/* W20-08 (UX_TODO FND-58): whether waiting for a re-scan will close it. */}
         {(finding.status === 'open' || finding.status === 'confirmed') && (
-          <p className="text-xs text-fg-faint" data-testid="finding-auto-close">
+          <p className="text-sm text-fg-faint" data-testid="finding-auto-close">
             {autoCloseNote(finding)}
           </p>
         )}
@@ -564,7 +565,7 @@ export function FindingDetail({
             it. A link from Chains or Sensitive changes opens this panel with
             no list, and the repository, CVE, KEV, risk and dates were nowhere. */}
         <dl
-          className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs sm:grid-cols-[auto_1fr_auto_1fr]"
+          className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs sm:grid-cols-[auto_1fr_auto_1fr]"
           data-testid="finding-meta"
         >
           <dt className="text-fg-muted">Repository</dt>
@@ -654,14 +655,14 @@ export function FindingDetail({
           invalidate={[...invalidate, [FINDING_BY_ID_ENDPOINT]]}
         />
         {/* W20-21 (UX_TODO FND-47): said, rather than left to be discovered. */}
-        <p className="text-xs text-fg-faint" data-testid="finding-handoff-note">
+        <p className="text-sm text-fg-faint" data-testid="finding-handoff-note">
           Findings have no assignee in RepoPulse. To hand one to a developer, open a ticket in your
           tracker (Copy review summary gives you the text) and link it above.
         </p>
 
         {/* W20-21 / W20-25 (UX_TODO FND-63): what crosses between the two tools. */}
         {finding.found_by?.kind === 'imported' && finding.found_by.source === 'code_scanning' && (
-          <p className="text-xs text-fg-muted" data-testid="finding-code-scanning-note" role="note">
+          <p className="text-sm text-fg-muted" data-testid="finding-code-scanning-note" role="note">
             Imported from GitHub code scanning. An alert dismissed on GitHub is dismissed here, with
             who dismissed it and why in History; one fixed there is resolved here. Triage here is
             not sent back to GitHub.
@@ -780,7 +781,7 @@ function ChangeMessage({
     <p
       ref={ref}
       tabIndex={-1}
-      className={`text-xs ${FOCUS_RING}`}
+      className={`text-sm ${FOCUS_RING}`}
       data-testid="finding-change-status"
       role="status"
     >

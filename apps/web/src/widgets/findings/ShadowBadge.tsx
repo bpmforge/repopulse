@@ -11,7 +11,7 @@ export const SHADOW_EXPLAINER =
 export function ShadowBadge({ className = '' }: { className?: string }): React.JSX.Element {
   return (
     <span
-      className={`inline-flex items-center rounded-sm border border-dashed border-fg-faint px-1.5 py-0.5 text-xs text-fg-muted ${className}`}
+      className={`inline-flex items-center rounded-sm border border-dashed border-fg-faint px-2 py-1 text-xs text-fg-muted ${className}`}
       title={SHADOW_EXPLAINER}
       data-testid="shadow-badge"
     >

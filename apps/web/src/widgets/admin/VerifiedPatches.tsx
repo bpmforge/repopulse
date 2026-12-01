@@ -101,7 +101,7 @@ export function VerifiedPatches() {
     <div className="flex flex-col gap-4" data-testid="verified-patches">
       {unavailable && total > 0 && (
         <p
-          className="rounded-sm border border-warn/40 bg-warn/10 px-3 py-2 text-xs text-fg"
+          className="rounded-sm border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-fg"
           role="status"
           data-testid="patches-unavailable"
         >
@@ -144,7 +144,7 @@ export function VerifiedPatches() {
                 </div>
               ))}
             </dl>
-            <p className="text-xs text-fg-muted">
+            <p className="text-sm text-fg-muted">
               A fix is shown to developers only when re-scanning the patched file cleared the
               finding and raised nothing new. Nothing is ever written to the repository.
             </p>
@@ -212,7 +212,7 @@ export function VerifiedPatches() {
               ) : null}
             </div>
             {items.length === 0 ? (
-              <p className="text-xs text-fg-muted" data-testid="patch-list-empty">
+              <p className="text-sm text-fg-muted" data-testid="patch-list-empty">
                 No attempt matches these filters.
               </p>
             ) : null}
@@ -237,7 +237,7 @@ export function VerifiedPatches() {
                       {p.finding.title ?? `Finding #${p.finding_id}`}
                     </Link>
                   </div>
-                  <p className="text-xs break-words text-fg-muted">
+                  <p className="text-sm break-words text-fg-muted">
                     {p.repo.name ?? 'repository removed'}
                     {p.finding.file ? (
                       <>
@@ -250,7 +250,7 @@ export function VerifiedPatches() {
                     {` · ${p.created_at.slice(0, 10)}`}
                   </p>
                   {p.status !== 'verified' && p.status !== 'pending' && (
-                    <p className="text-xs text-fg" data-testid={`patch-reason-${p.id}`}>
+                    <p className="text-sm text-fg" data-testid={`patch-reason-${p.id}`}>
                       {p.reason ?? p.reason_code ?? 'No reason was recorded.'}
                     </p>
                   )}
@@ -258,7 +258,7 @@ export function VerifiedPatches() {
               ))}
             </ul>
             {total > items.length && !filtered && !data.next_cursor && (
-              <p className="text-xs text-fg-muted">
+              <p className="text-sm text-fg-muted">
                 Showing the {items.length} most recent of {total} attempts.
               </p>
             )}

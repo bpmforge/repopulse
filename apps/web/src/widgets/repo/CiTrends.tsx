@@ -142,7 +142,7 @@ export function CiTrends({ repoId, window }: Props) {
         }
       >
         {/* W20-12 (UX_TODO DSH-29): the columns in plain words. */}
-        <p className="mb-2 text-xs text-fg-muted">
+        <p className="mb-2 text-sm text-fg-muted">
           A workflow is flaky when it failed and then passed on a rerun of the same commit.
           &ldquo;Commits rerun&rdquo; counts commits where it was rerun; &ldquo;Failed then
           passed&rdquo; counts the ones where the rerun changed the result.

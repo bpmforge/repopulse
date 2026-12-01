@@ -14660,6 +14660,164 @@
       "notes": [
         "From about 2026-11-23 the test failed by the calendar alone: it used new Date() against PRs seeded on fixed August and September dates, so the earliest PR fell out of the 90-day window. Done 2026-12-01 with asOf 2026-09-28."
       ]
+    },
+    {
+      "id": "W28-01",
+      "title": "UI rule checker: measure the UI rules on the demo stack (CK-1)",
+      "phase": 28,
+      "module": "web",
+      "stories": [],
+      "write_scope": [
+        "scripts/ui-rules/**",
+        "e2e/**",
+        "package.json",
+        "docs/design/ux-rules/**",
+        "docs/STATUS.md",
+        "plan.json"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "A Playwright script signs in to the demo stack, visits a fixed list of routes at 1440, 768 and 390 wide, and writes a PASS/FAIL table per rule ID: SP-1 (distinct off-scale gaps), TY-1 (distinct font sizes), TY-2/IN-2 (paragraph and input font size), TG-1/GL-10 (tap target size and spacing at 390), RS-1 (horizontal overflow), LW-6 (controls above the first table row), DT-4 (sticky table header)",
+        "A before run is saved in docs/design/ux-rules/checks/ and is the baseline the later W28 tickets must improve on",
+        "Runs with one command (pnpm ui:rules) and never hits a forge or the network"
+      ],
+      "points": 3,
+      "status": "done",
+      "notes": [
+        "2026-11-30 Brad chose 'Merge, tag, start W28' after the UX rules review (docs/design/ux-rules/UX_RULES_REVIEW_2026-11-30.md); rule IDs refer to docs/design/ux-rules/ui-rules-measured.md (attest v3.17.0)",
+        "Done 2026-11-30: scripts/ui-rules/check.mjs (pnpm ui:rules), 13 routes x 1440/768/390, 9 measured rules. Baseline docs/design/ux-rules/checks/before.md: 1 of 9 pass (RS-1). Full run takes about 15 minutes on the cloud box; set UI_RULES_CHROMIUM when the Playwright browser revision differs."
+      ]
+    },
+    {
+      "id": "W28-02",
+      "title": "Spacing scale and button sizes: one 4-px scale, tight/default/section, two button sizes (SP-1..SP-5, GL-5, SP-4)",
+      "phase": 28,
+      "module": "web",
+      "stories": [],
+      "write_scope": [
+        "apps/web/src/styles/theme.css",
+        "apps/web/src/components/**",
+        "apps/web/src/widgets/**",
+        "apps/web/src/routes/**",
+        "apps/web/src/views/**",
+        "docs/STATUS.md",
+        "plan.json",
+        "eslint.config.*",
+        "scripts/ui-rules/**"
+      ],
+      "depends_on": [
+        "W28-01"
+      ],
+      "acceptance": [
+        "No Tailwind spacing step off the 4-px grid (0.5, 1.5, 2.5, 3.5) or arbitrary px spacing in apps/web/src; a lint or check script fails the build if one comes back",
+        "Widget frame, cards and page sections use tight 8 / default 16 / section 32; page title has 8 to its subtitle and 32 to content",
+        "W28-01 checker: SP-1 passes on every checked route; screenshots before/after in both themes"
+      ],
+      "points": 5,
+      "status": "done",
+      "notes": [
+        "2026-11-30 Brad chose 'Merge, tag, start W28' after the UX rules review (docs/design/ux-rules/UX_RULES_REVIEW_2026-11-30.md); rule IDs refer to docs/design/ux-rules/ui-rules-measured.md (attest v3.17.0)",
+        "2026-11-30: the two-button-size criterion moved to W28-03, where button heights change for tap targets anyway. Scale is the 4-px grid (4, 8, 12, 16, 24, 32, 48): 12 stays for dense inner padding; SP-1's video scale drops it, recorded here as the one deviation.",
+        "Done 2026-11-30: 369 off-grid Tailwind steps in 99 files moved onto the 4-px grid (0.5->1, 1.5->2, 2.5->3, 3.5->4, px->0); theme.css and code.css paddings on the grid; scripts/ui-rules/scale-lint.mjs runs in pnpm lint; PageHeader 8 to subtitle and 32 to content; Overview and repository pages stack sections at 24/32; widget header to body 8. Checker: SP-1 PASS (was 7 off-scale values). Screenshots docs/screenshots/w28/w28-02-*."
+      ]
+    },
+    {
+      "id": "W28-03",
+      "title": "Type scale, phone inputs and tap targets (TY-1..TY-4, IN-2, TG-1, GL-10)",
+      "phase": 28,
+      "module": "web",
+      "stories": [],
+      "write_scope": [
+        "apps/web/src/styles/theme.css",
+        "apps/web/src/components/**",
+        "apps/web/src/widgets/**",
+        "apps/web/src/routes/**",
+        "apps/web/src/views/**",
+        "docs/STATUS.md",
+        "plan.json",
+        "apps/web/index.html"
+      ],
+      "depends_on": [
+        "W28-02"
+      ],
+      "acceptance": [
+        "Font sizes come from one 1.25 scale (12, 14, 16, 20, 25, 31) with no 10/11/13/15/28/30 px left; paragraph and help text 16, dense tables may stay 14",
+        "Inputs and selects use 16 px text and at least 40 px height (44 at phone width): no iOS zoom on focus",
+        "Every control outside running text has a 44 px hit area at phone width with 8 px between targets",
+        "Two button sizes (sm, md) from the Button primitive or shared utilities; no ad-hoc button padding left",
+        "W28-01 checker: TY-1, TY-2, IN-2 and TG-1 pass on every checked route"
+      ],
+      "points": 5,
+      "status": "done",
+      "notes": [
+        "2026-11-30 Brad chose 'Merge, tag, start W28' after the UX rules review (docs/design/ux-rules/UX_RULES_REVIEW_2026-11-30.md); rule IDs refer to docs/design/ux-rules/ui-rules-measured.md (attest v3.17.0)",
+        "2026-11-30: two recorded deviations from the measured rules, both in docs/design/ux-rules/ui-rules-measured.md: TY-1 keeps 12/14/16 as three steps (labels, dense tables, body), so only sizes 1 px apart fail; TY-2 explanatory notes under a card or control are 14 px muted text like tables, and nothing long is under 14. Body text and the finding card are 16.",
+        "Done 2026-11-30: six sizes (12, 14, 16, 20, 25, 31) with 21 arbitrary sizes replaced; 289 <p> notes from 12 to 14 and 62 body paragraphs to 16; 132 buttons on two heights (h-8, h-10); phone block in theme.css gives inputs 16 px / 44 px and every control and stand-alone link a 44 px hit area with 8 px between; row checkboxes get a label hit area. Checker learned to skip hidden, covered and behind-modal controls and to list offenders, and takes --widths. ui:rules after-w28-03: TY-1, TY-2, IN-2, TG-1, GL-10, SP-1, RS-1 PASS (7/9). Screenshots docs/screenshots/w28/w28-03-*."
+      ]
+    },
+    {
+      "id": "W28-04",
+      "title": "Findings filter bar: few options up front (LW-6, WG-1)",
+      "phase": 28,
+      "module": "web",
+      "stories": [],
+      "write_scope": [
+        "apps/web/src/styles/theme.css",
+        "apps/web/src/components/**",
+        "apps/web/src/widgets/**",
+        "apps/web/src/routes/**",
+        "apps/web/src/views/**",
+        "docs/STATUS.md",
+        "plan.json"
+      ],
+      "depends_on": [
+        "W28-02"
+      ],
+      "acceptance": [
+        "Findings (all repos and per repo) shows search, Status, Severity and Repository up front and every other filter behind + Filter; every filter stays in the URL so saved views and links keep working",
+        "Header has one primary action (Triage) and a More menu for Sensitive changes, Save as view and Export; Sort lives in the column headers",
+        "Analysis quality, shadow-rule and fixes-ready notices collapse to one quiet line with Show links",
+        "W28-01 checker: LW-6 passes (8 or fewer controls above the first row; first row above the fold at 1440x900); existing Findings e2e and unit tests pass"
+      ],
+      "points": 5,
+      "status": "done",
+      "notes": [
+        "2026-11-30 Brad chose 'Merge, tag, start W28' after the UX rules review (docs/design/ux-rules/UX_RULES_REVIEW_2026-11-30.md); rule IDs refer to docs/design/ux-rules/ui-rules-measured.md (attest v3.17.0)",
+        "Done 2026-12-01: search, Status and Min severity up front; Dimension, Risk, Scanner, Verification, Rule, Rule stage, Min confidence, KEV and attack chain behind + Filter (a new Popover primitive: <details> that closes on outside click and Escape); every filter that is on shows as a removable chip; all filters stay URL parameters. The repository filter is the topbar picker. Header: Triage plus a More menu (Sensitive changes, Save as view, Export inline). Sort select only below md, where the headers are hidden. Analysis quality, shadow note and ready fixes are one line; the fixes list opens on request (also on the repository Findings tab). ui:rules after-w28-04: LW-6 PASS, /findings 7 controls (was 18), first row y 439 (was 612); 8 of 9. e2e findings/security specs open + Filter first; not run in the cloud (Mac gate)."
+      ]
+    },
+    {
+      "id": "W28-05",
+      "title": "Small UI-rule fixes: token warning as content, connected stepper, one backdrop, sticky table header, AI accuracy, phone overflow (LW-2, LW-3, LW-5, DT-4, AI-1, RS-1, WG-9, WG-10)",
+      "phase": 28,
+      "module": "web",
+      "stories": [],
+      "write_scope": [
+        "apps/web/src/styles/theme.css",
+        "apps/web/src/components/**",
+        "apps/web/src/widgets/**",
+        "apps/web/src/routes/**",
+        "apps/web/src/views/**",
+        "docs/STATUS.md",
+        "plan.json",
+        "apps/web/index.html",
+        "apps/api/src/routes/**"
+      ],
+      "depends_on": [
+        "W28-02"
+      ],
+      "acceptance": [
+        "Forge-token expiry and forge-link problems show as the first Next-actions card with a real button plus a dot on Settings; the top strip stays only for demo mode",
+        "Model setup and the setup checklist use a connected stepper or track; all overlays use one backdrop token (about 70%, page still visible)",
+        "The Findings table header stays visible on scroll, and published AI accuracy is shown where AI verdicts appear",
+        "Phone finding detail has no text past the card edge and a coloured severity dot; theme-color meta and touch-action: manipulation are set"
+      ],
+      "points": 5,
+      "status": "done",
+      "notes": [
+        "2026-11-30 Brad chose 'Merge, tag, start W28' after the UX rules review (docs/design/ux-rules/UX_RULES_REVIEW_2026-11-30.md); rule IDs refer to docs/design/ux-rules/ui-rules-measured.md (attest v3.17.0)",
+        "Done 2026-12-01: forge-token expiry and forge-link warnings are cards with a real button leading Next actions (the unlinked state also keeps My Focus's own empty state), plus a dot on Settings in the rail and drawer; the shell keeps only the demo strip. Connected tracks on the models wizard (numbered marks joined by a line), Finish setting up and the Setup checklist (track-v utility). One scrim utility (70% of the page colour, no blur) on all six overlays; the triage queue now sits on a panel over it. table-plain headers are sticky, and from 1280px a table's sideways-scroll box lets go so the header actually sticks (the checker now fails a sticky header caught by such a box). Published accuracy is shown beside AI verdicts, saying it covers deterministic checks only and AI verdicts are not measured yet (release-accuracy.json scope). Coloured severity badge in the finding detail and triage queue; theme-color meta (follows the in-app theme); touch-action: manipulation on controls."
+      ]
     }
   ]
 }

@@ -88,7 +88,7 @@ export function AiGovernanceCard({ window, search }: Props) {
           </div>
 
           {!data.anyComparable && (
-            <p className="text-xs text-fg" data-testid="ai-governance-small-sample" role="note">
+            <p className="text-sm text-fg" data-testid="ai-governance-small-sample" role="note">
               Too small a sample to compare AI-authored and human changes in this window. Try a
               longer window.
             </p>
@@ -149,7 +149,7 @@ export function AiGovernanceCard({ window, search }: Props) {
             </dl>
           </details>
 
-          <p className="text-xs text-fg-muted" data-testid="ai-governance-basis">
+          <p className="text-sm text-fg-muted" data-testid="ai-governance-basis">
             Signals, not grades — aggregated, never per person. From co-author trailers, agent bot
             accounts and agent branch names
             {data.counts.unknownCommits > 0

@@ -107,7 +107,7 @@ export function ViewEditor({ widgets, onChange, repos = [] }: ViewEditorProps) {
       <div className="flex items-center gap-2">
         <button
           type="button"
-          className="panel-inset px-3 py-1.5 text-sm hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          className="panel-inset text-sm hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-10 px-3"
           data-testid="add-widget"
           onClick={() => setPicker((v) => !v)}
           aria-expanded={picker}
@@ -116,7 +116,7 @@ export function ViewEditor({ widgets, onChange, repos = [] }: ViewEditorProps) {
         </button>
         <span className="text-xs text-fg-muted">{widgets.length} widgets</span>
         {removed && (
-          <span className="flex items-center gap-1.5 text-xs text-fg-muted" role="status">
+          <span className="flex items-center gap-2 text-xs text-fg-muted" role="status">
             Removed {getWidget(removed.widget.type)?.title ?? 'a widget'}.
             <button
               type="button"
@@ -143,12 +143,12 @@ export function ViewEditor({ widgets, onChange, repos = [] }: ViewEditorProps) {
                 <h3 className="section-label mb-1">
                   {CATEGORY_LABEL[category]}
                 </h3>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2">
                   {defs.map((def) => (
                     <button
                       key={def.type}
                       type="button"
-                      className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                      className="rounded-md border border-border text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
                       data-testid={`add-widget-${def.type}`}
                       onClick={() => add(def.type)}
                     >
@@ -180,7 +180,7 @@ export function ViewEditor({ widgets, onChange, repos = [] }: ViewEditorProps) {
                 <label className="flex items-center gap-1 text-xs text-fg-muted">
                   Metric
                   <select
-                    className="rounded-sm border border-border bg-surface-2 px-1 py-0.5 text-xs"
+                    className="rounded-sm border border-border bg-surface-2 px-1 py-1 text-xs"
                     data-testid={`metric-${widget.id}`}
                     value={
                       typeof widget.options?.metric_key === 'string'
@@ -199,7 +199,7 @@ export function ViewEditor({ widgets, onChange, repos = [] }: ViewEditorProps) {
                 <label className="flex items-center gap-1 text-xs text-fg-muted">
                   Window
                   <select
-                    className="rounded-sm border border-border bg-surface-2 px-1 py-0.5 text-xs"
+                    className="rounded-sm border border-border bg-surface-2 px-1 py-1 text-xs"
                     data-testid={`window-${widget.id}`}
                     value={typeof widget.options?.window === 'string' ? widget.options.window : ''}
                     onChange={(e) => setOption(widget.id, 'window', e.target.value || undefined)}
@@ -215,7 +215,7 @@ export function ViewEditor({ widgets, onChange, repos = [] }: ViewEditorProps) {
                 <label className="flex items-center gap-1 text-xs text-fg-muted">
                   Repository
                   <select
-                    className="rounded-sm border border-border bg-surface-2 px-1 py-0.5 text-xs"
+                    className="rounded-sm border border-border bg-surface-2 px-1 py-1 text-xs"
                     data-testid={`repo-${widget.id}`}
                     value={
                       typeof widget.options?.repo_id === 'string' ? widget.options.repo_id : ''
@@ -243,7 +243,7 @@ export function ViewEditor({ widgets, onChange, repos = [] }: ViewEditorProps) {
                 max={12}
                 value={widget.layout.x + 1}
                 data-testid={`column-${widget.id}`}
-                className="w-14 rounded-sm border border-border bg-surface-2 px-1 py-0.5 text-right"
+                className="w-14 rounded-sm border border-border bg-surface-2 px-1 py-1 text-right"
                 onChange={(e) =>
                   update(widget.id, {
                     x: Math.min(11, Math.max(0, (Number(e.target.value) || 1) - 1)),
@@ -261,7 +261,7 @@ export function ViewEditor({ widgets, onChange, repos = [] }: ViewEditorProps) {
                 max={12}
                 value={widget.layout.w}
                 data-testid={`width-${widget.id}`}
-                className="w-14 rounded-sm border border-border bg-surface-2 px-1 py-0.5 text-right"
+                className="w-14 rounded-sm border border-border bg-surface-2 px-1 py-1 text-right"
                 onChange={(e) =>
                   update(widget.id, { w: Math.min(12, Math.max(1, Number(e.target.value) || 1)) })
                 }
@@ -275,7 +275,7 @@ export function ViewEditor({ widgets, onChange, repos = [] }: ViewEditorProps) {
                 max={8}
                 value={widget.layout.h}
                 data-testid={`height-${widget.id}`}
-                className="w-14 rounded-sm border border-border bg-surface-2 px-1 py-0.5 text-right"
+                className="w-14 rounded-sm border border-border bg-surface-2 px-1 py-1 text-right"
                 onChange={(e) =>
                   update(widget.id, { h: Math.min(8, Math.max(1, Number(e.target.value) || 1)) })
                 }
@@ -284,7 +284,7 @@ export function ViewEditor({ widgets, onChange, repos = [] }: ViewEditorProps) {
 
             <button
               type="button"
-              className="rounded-sm border border-border px-1.5 py-0.5 text-xs disabled:opacity-50"
+              className="rounded-sm border border-border text-xs disabled:opacity-50 inline-flex items-center justify-center h-8 px-3"
               data-testid={`move-up-${widget.id}`}
               disabled={index === 0}
               onClick={() => move(index, -1)}
@@ -294,7 +294,7 @@ export function ViewEditor({ widgets, onChange, repos = [] }: ViewEditorProps) {
             </button>
             <button
               type="button"
-              className="rounded-sm border border-border px-1.5 py-0.5 text-xs disabled:opacity-50"
+              className="rounded-sm border border-border text-xs disabled:opacity-50 inline-flex items-center justify-center h-8 px-3"
               data-testid={`move-down-${widget.id}`}
               disabled={index === widgets.length - 1}
               onClick={() => move(index, 1)}
@@ -304,7 +304,7 @@ export function ViewEditor({ widgets, onChange, repos = [] }: ViewEditorProps) {
             </button>
             <button
               type="button"
-              className="rounded-sm border border-border px-1.5 py-0.5 text-xs text-crit"
+              className="rounded-sm border border-border text-xs text-crit inline-flex items-center justify-center h-8 px-3"
               data-testid={`remove-${widget.id}`}
               onClick={() => {
                 setRemoved({ widget, index });

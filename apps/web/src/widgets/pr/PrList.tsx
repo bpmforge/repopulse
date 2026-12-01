@@ -118,7 +118,7 @@ export function PrListScreen({
           ))}
         </select>
         {onUnreviewedChange && (
-          <label className="flex items-center gap-1.5 text-xs text-fg-muted">
+          <label className="flex items-center gap-2 text-xs text-fg-muted">
             <input
               type="checkbox"
               checked={unreviewed}

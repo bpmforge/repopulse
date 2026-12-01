@@ -33,7 +33,7 @@ function ViewRow({ view, preserved }: { view: ViewResponse; preserved: Record<st
   const findings = isFindingsView(view.config);
   const repoSet = isRepoSetView(view.config);
   return (
-    <li className="flex flex-wrap items-center gap-2 border-t border-border py-1.5 first:border-t-0">
+    <li className="flex flex-wrap items-center gap-2 border-t border-border py-2 first:border-t-0">
       {repoSet ? (
         <Link
           to="/repos"
@@ -126,7 +126,7 @@ function ViewsIndex() {
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-fg-muted">
+          <p className="text-base text-fg-muted">
             No saved views yet. Start from a template below — you can change everything afterwards.
             On Findings, &ldquo;Save filters as view…&rdquo; keeps a set of filters here too, and
             the Repositories filter at the top can save a repository set.
@@ -152,10 +152,10 @@ function ViewsIndex() {
           {templates.map((template) => (
             <div key={template.id} className="panel p-3">
               <h3 className="text-sm font-medium">{template.name}</h3>
-              <p className="mt-1 text-xs text-fg-muted">{template.description}</p>
+              <p className="mt-1 text-sm text-fg-muted">{template.description}</p>
               {naming?.id === template.id ? (
                 <form
-                  className="mt-2 flex flex-wrap items-center gap-1.5"
+                  className="mt-2 flex flex-wrap items-center gap-2"
                   data-testid={`template-name-form-${template.id}`}
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -178,7 +178,7 @@ function ViewsIndex() {
                     Name
                     <input
                       type="text"
-                      className="rounded-sm border border-border bg-surface-2 px-2 py-0.5 text-xs text-fg"
+                      className="rounded-sm border border-border bg-surface-2 px-2 py-1 text-xs text-fg"
                       data-testid={`template-name-${template.id}`}
                       value={naming.name}
                       maxLength={200}
@@ -188,7 +188,7 @@ function ViewsIndex() {
                   </label>
                   <button
                     type="submit"
-                    className="rounded-md btn-primary px-2 py-0.5 text-xs disabled:opacity-50"
+                    className="rounded-md btn-primary text-xs disabled:opacity-50 inline-flex items-center justify-center h-8 px-3"
                     data-testid={`create-from-template-${template.id}`}
                     disabled={createView.isPending || naming.name.trim().length === 0}
                   >
@@ -196,7 +196,7 @@ function ViewsIndex() {
                   </button>
                   <button
                     type="button"
-                    className="panel-inset px-2 py-0.5 text-xs"
+                    className="panel-inset text-xs inline-flex items-center justify-center h-8 px-3"
                     onClick={() => setNaming(null)}
                   >
                     Cancel
@@ -205,7 +205,7 @@ function ViewsIndex() {
               ) : (
                 <button
                   type="button"
-                  className="mt-2 panel-inset px-2 py-1 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                  className="mt-2 panel-inset text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
                   data-testid={`use-template-${template.id}`}
                   disabled={createView.isPending}
                   onClick={() => {

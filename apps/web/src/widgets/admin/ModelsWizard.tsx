@@ -298,9 +298,12 @@ export function ModelsWizard() {
   return (
     <WidgetFrame title="Set up a model" state="ready">
       <div className="flex flex-col gap-4" data-testid="models-wizard">
+        {/* W28-05 (LW-4, connectedness): numbered marks joined by a line
+            that fills in as steps are done, so the four read as one flow in
+            order rather than four loose labels. */}
         <ol
           aria-label="Setup steps"
-          className="flex flex-wrap gap-x-4 gap-y-1 text-xs"
+          className="flex flex-wrap items-center gap-y-2 text-sm"
           data-testid="wizard-steps"
         >
           {STEPS.map((label, i) => {
@@ -312,7 +315,16 @@ export function ModelsWizard() {
             const canGoBack = done && (createdId === null || i === 2);
             const text = (
               <>
-                {i + 1}. {label}
+                <span
+                  aria-hidden="true"
+                  className={`mr-2 inline-flex size-6 shrink-0 items-center justify-center rounded-full border-2 text-xs ${
+                    done || i === step ? 'border-accent text-accent' : 'border-border text-fg-muted'
+                  }`}
+                >
+                  {i + 1}
+                </span>
+                <span className="sr-only">{i + 1}. </span>
+                {label}
                 {done ? (
                   <>
                     <span aria-hidden="true"> ✓</span>
@@ -325,12 +337,12 @@ export function ModelsWizard() {
               <li
                 key={label}
                 {...(i === step ? { 'aria-current': 'step' as const } : {})}
-                className={i === step ? 'font-semibold text-fg' : 'text-fg-muted'}
+                className={`flex items-center ${i === step ? 'font-semibold text-fg' : 'text-fg-muted'}`}
               >
                 {canGoBack ? (
                   <button
                     type="button"
-                    className="underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                    className="inline-flex items-center underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                     data-testid={`wizard-step-${i}`}
                     onClick={() => setStep(i)}
                   >
@@ -339,6 +351,12 @@ export function ModelsWizard() {
                 ) : (
                   text
                 )}
+                {i < STEPS.length - 1 ? (
+                  <span
+                    aria-hidden="true"
+                    className={`mx-3 h-0.5 w-8 shrink-0 rounded-full ${done ? 'bg-accent' : 'bg-border'}`}
+                  />
+                ) : null}
               </li>
             );
           })}
@@ -388,7 +406,7 @@ export function ModelsWizard() {
             {localOnly && where !== 'local' ? (
               <p
                 role="status"
-                className="rounded-sm border border-warn/40 bg-warn/10 px-2 py-1.5 text-xs text-fg"
+                className="rounded-sm border border-warn/40 bg-warn/10 px-2 py-2 text-sm text-fg"
                 data-testid="wizard-local-only-warning"
               >
                 <strong>Local only is on.</strong>{' '}
@@ -404,7 +422,7 @@ export function ModelsWizard() {
                 type="button"
                 data-testid="wizard-next-0"
                 onClick={() => setStep(1)}
-                className="rounded-sm border border-border bg-accent-strong px-3 py-1.5 text-sm text-accent-fg"
+                className="rounded-sm border border-border bg-accent-strong px-3 py-2 text-sm text-accent-fg"
               >
                 Continue
               </button>
@@ -464,7 +482,7 @@ export function ModelsWizard() {
             {/* Hidden once a test reached the server: "Start the local server" next
                 to "Reached it" contradicted it (2026-10-27 walkthrough). */}
             {where === 'local' && presetNote && !testedOk ? (
-              <p className="text-xs text-fg" data-testid="wizard-preset-note">
+              <p className="text-sm text-fg" data-testid="wizard-preset-note">
                 <strong>Still to do:</strong> {presetNote}
                 {baseUrl.includes(MACHINE_IP)
                   ? ` Replace ${MACHINE_IP} with the address of the machine the model runs on.`
@@ -488,7 +506,7 @@ export function ModelsWizard() {
                           ? 'My Claude Code CLI'
                           : (spec?.label ?? 'Gemini')
                   }
-                  className="rounded-sm border border-border bg-surface-2 px-2 py-1.5 text-sm text-fg"
+                  className="rounded-sm border border-border bg-surface-2 px-2 py-2 text-sm text-fg"
                 />
               </label>
               {where === 'hosted' ? (
@@ -498,7 +516,7 @@ export function ModelsWizard() {
                     data-testid="wizard-kind"
                     value={kind}
                     onChange={(e) => setKind(e.target.value)}
-                    className="rounded-sm border border-border bg-surface-2 px-2 py-1.5 text-sm text-fg"
+                    className="rounded-sm border border-border bg-surface-2 px-2 py-2 text-sm text-fg"
                   >
                     {hostedKinds.map((k) => (
                       <option key={k.kind} value={k.kind}>
@@ -525,7 +543,7 @@ export function ModelsWizard() {
                         ? 'http://192.168.1.60:4000/v1'
                         : 'http://localhost:1234/v1'
                   }
-                  className="rounded-sm border border-border bg-surface-2 px-2 py-1.5 font-mono text-sm text-fg"
+                  className="rounded-sm border border-border bg-surface-2 px-2 py-2 font-mono text-sm text-fg"
                 />
                 {where === 'hosted' ? null : (
                   <span className="text-fg-faint" data-testid="wizard-address-hint">
@@ -548,7 +566,7 @@ export function ModelsWizard() {
                   value={model}
                   onChange={(e) => setModel(e.target.value)}
                   placeholder={isCli ? 'sonnet' : 'exactly as the server names it'}
-                  className="rounded-sm border border-border bg-surface-2 px-2 py-1.5 font-mono text-sm text-fg"
+                  className="rounded-sm border border-border bg-surface-2 px-2 py-2 font-mono text-sm text-fg"
                 />
                 <ModelChoices
                   models={result?.models}
@@ -558,7 +576,7 @@ export function ModelsWizard() {
                 />
               </label>
               {isCli ? (
-                <p className="text-xs text-fg-muted" data-testid="wizard-cli-no-key">
+                <p className="text-sm text-fg-muted" data-testid="wizard-cli-no-key">
                   No key or address to enter: the CLI keeps its own login, and nothing is stored
                   here.
                 </p>
@@ -575,7 +593,7 @@ export function ModelsWizard() {
                     autoComplete="off"
                     value={apiKey}
                     onChange={(e) => setApiKey(e.target.value)}
-                    className="rounded-sm border border-border bg-surface-2 px-2 py-1.5 text-sm text-fg"
+                    className="rounded-sm border border-border bg-surface-2 px-2 py-2 text-sm text-fg"
                   />
                   <span className="text-fg-faint">
                     Encrypted at rest and never shown again.
@@ -608,7 +626,7 @@ export function ModelsWizard() {
                   data-testid="wizard-outside"
                   checked={outside}
                   onChange={(e) => setOutside(e.target.checked)}
-                  className="mt-0.5"
+                  className="mt-1"
                 />
                 <span>
                   {where === 'hosted'
@@ -638,7 +656,7 @@ export function ModelsWizard() {
                     },
                   );
                 }}
-                className="rounded-sm border border-border bg-surface-2 px-3 py-1.5 text-sm text-fg disabled:opacity-50"
+                className="rounded-sm border border-border bg-surface-2 px-3 py-2 text-sm text-fg disabled:opacity-50"
               >
                 {test.isPending ? 'Testing… this can take a minute' : 'Test connection'}
               </button>
@@ -648,7 +666,7 @@ export function ModelsWizard() {
                 aria-describedby={saveBlockers.length > 0 ? 'wizard-save-hint' : undefined}
                 disabled={create.isPending || saveBlockers.length > 0}
                 onClick={() => (testedOk ? save() : setConfirmUntested(true))}
-                className="rounded-sm border border-border bg-accent-strong px-3 py-1.5 text-sm text-accent-fg disabled:opacity-50"
+                className="rounded-sm border border-border bg-accent-strong px-3 py-2 text-sm text-accent-fg disabled:opacity-50"
               >
                 {create.isPending ? 'Saving…' : 'Save and continue'}
               </button>
@@ -659,7 +677,7 @@ export function ModelsWizard() {
             {confirmUntested ? (
               <div
                 role="alert"
-                className="flex flex-col gap-1 rounded-sm border border-warn/40 bg-warn/10 px-2 py-1.5 text-xs"
+                className="flex flex-col gap-1 rounded-sm border border-warn/40 bg-warn/10 px-2 py-2 text-xs"
                 data-testid="wizard-confirm-untested"
               >
                 <p>
@@ -668,13 +686,13 @@ export function ModelsWizard() {
                     ? 'The last test of these settings failed, so every role you give it will fail too until it is fixed.'
                     : 'These settings have not passed Test connection, so nobody knows yet whether this model answers.'}
                 </p>
-                <div className="flex gap-1.5">
+                <div className="flex gap-2">
                   <button
                     type="button"
                     data-testid="wizard-save-anyway"
                     disabled={create.isPending}
                     onClick={save}
-                    className="rounded-md border border-warn px-2 py-1 text-xs hover:bg-warn/10 disabled:opacity-50"
+                    className="rounded-md border border-warn text-xs hover:bg-warn/10 disabled:opacity-50 inline-flex items-center justify-center h-8 px-3"
                   >
                     Save anyway
                   </button>
@@ -695,7 +713,7 @@ export function ModelsWizard() {
             {saveBlockers.length > 0 ? (
               <p
                 id="wizard-save-hint"
-                className="text-xs text-fg-muted"
+                className="text-sm text-fg-muted"
                 data-testid="wizard-save-hint"
               >
                 To save: {saveBlockers.join('; ')}.
@@ -704,7 +722,7 @@ export function ModelsWizard() {
             {testBlocker ? (
               <p
                 id="wizard-test-hint"
-                className="text-xs text-fg-muted"
+                className="text-sm text-fg-muted"
                 data-testid="wizard-test-hint"
               >
                 To test the connection: {testBlocker}.
@@ -713,7 +731,7 @@ export function ModelsWizard() {
 
             <ErrorNote error={create.error} testId="wizard-error" />
             {(create.error as { detail?: string } | null)?.detail ? (
-              <p className="text-xs text-crit" data-testid="wizard-error-detail">
+              <p className="text-sm text-crit" data-testid="wizard-error-detail">
                 {(create.error as { detail?: string }).detail}
               </p>
             ) : null}
@@ -723,7 +741,7 @@ export function ModelsWizard() {
               <div
                 role="status"
                 data-testid="wizard-test-result"
-                className={`rounded-sm border px-2 py-1.5 text-xs ${result.ok ? 'border-ok/40 bg-ok/10' : 'border-crit/40 bg-crit/10'}`}
+                className={`rounded-sm border px-2 py-2 text-xs ${result.ok ? 'border-ok/40 bg-ok/10' : 'border-crit/40 bg-crit/10'}`}
               >
                 {result.ok ? (
                   <>
@@ -786,12 +804,12 @@ export function ModelsWizard() {
             >
               Which kinds of analysis should use {createdName ?? 'it'}?
             </h3>
-            <p className="text-xs text-fg-muted">
+            <p className="text-sm text-fg-muted">
               It becomes the first choice for the roles you tick; anything already set up stays
               behind it as a fallback. Roles you leave unticked are unchanged.
             </p>
             {where !== 'local' ? (
-              <p className="text-xs text-fg" data-testid="wizard-roles-none-ticked">
+              <p className="text-sm text-fg" data-testid="wizard-roles-none-ticked">
                 Nothing is ticked yet: every role you tick sends {WHAT_IS_SENT} to{' '}
                 {where === 'hosted' ? 'this vendor' : 'this gateway'}.{' '}
                 <button
@@ -830,13 +848,13 @@ export function ModelsWizard() {
                 aria-describedby={!routingQuery.data ? 'wizard-assign-hint' : undefined}
                 disabled={saveRouting.isPending || !routingQuery.data}
                 onClick={() => void assignRoles()}
-                className="rounded-sm border border-border bg-accent-strong px-3 py-1.5 text-sm text-accent-fg disabled:opacity-50"
+                className="rounded-sm border border-border bg-accent-strong px-3 py-2 text-sm text-accent-fg disabled:opacity-50"
               >
                 {saveRouting.isPending ? 'Saving…' : 'Save and review'}
               </button>
               {assignError ? (
                 <p
-                  className="w-full text-xs text-crit"
+                  className="w-full text-sm text-crit"
                   role="alert"
                   data-testid="wizard-assign-noid"
                 >
@@ -857,7 +875,7 @@ export function ModelsWizard() {
             {!routingQuery.data ? (
               <p
                 id="wizard-assign-hint"
-                className="text-xs text-fg-muted"
+                className="text-sm text-fg-muted"
                 data-testid="wizard-assign-hint"
               >
                 Save is waiting for your current routing to load; you can skip this step.
@@ -865,7 +883,7 @@ export function ModelsWizard() {
             ) : null}
             <ErrorNote error={saveRouting.error} testId="wizard-routing-error" />
             {(saveRouting.error as { detail?: string } | null)?.detail ? (
-              <p className="text-xs text-crit" data-testid="wizard-routing-detail">
+              <p className="text-sm text-crit" data-testid="wizard-routing-detail">
                 {(saveRouting.error as { detail?: string }).detail}
               </p>
             ) : null}
@@ -883,12 +901,12 @@ export function ModelsWizard() {
               What leaves your network, role by role
             </h3>
             {saved ? (
-              <p role="status" className="text-xs text-fg-muted" data-testid="wizard-saved">
+              <p role="status" className="text-sm text-fg-muted" data-testid="wizard-saved">
                 Saved. Changes apply within about a minute.
               </p>
             ) : null}
             {localOnly ? (
-              <p className="text-xs text-fg-muted">
+              <p className="text-sm text-fg-muted">
                 Local only is on: nothing is sent outside your network.
               </p>
             ) : null}
@@ -929,10 +947,10 @@ export function ModelsWizard() {
                 })}
               </tbody>
             </table>
-            <p className="text-xs text-fg-muted" data-testid="wizard-tier3">
+            <p className="text-sm text-fg-muted" data-testid="wizard-tier3">
               {TIER3_NOTE}
             </p>
-            <p className="text-xs text-fg-muted">
+            <p className="text-sm text-fg-muted">
               How good is each model at each role? See{' '}
               <a href="#quality-per-model" className="underline">
                 quality per model
@@ -988,7 +1006,7 @@ export function ModelsWizard() {
                   setPicked(new Set(ALL_ROLES));
                   void queryClient.invalidateQueries({ queryKey: queryKeyFor(ROUTING) });
                 }}
-                className="rounded-sm border border-border bg-surface-2 px-3 py-1.5 text-sm text-fg"
+                className="rounded-sm border border-border bg-surface-2 px-3 py-2 text-sm text-fg"
               >
                 Set up another
               </button>

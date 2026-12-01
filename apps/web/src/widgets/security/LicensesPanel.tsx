@@ -63,7 +63,7 @@ export function LicensesPanel({ repoId }: { repoId: string }) {
         </ul>
       )}
       <ErrorNote error={policy.error ?? unknown.error} testId="licenses-error" />
-      <p className="text-xs text-fg-muted">
+      <p className="text-sm text-fg-muted">
         What gets flagged is the workspace license policy —{' '}
         <InternalLink
           to="/admin/settings"

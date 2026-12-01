@@ -198,7 +198,7 @@ export function ModelChoices({
       <label className="flex flex-col gap-1">
         The server lists {models.length} model{models.length === 1 ? '' : 's'}; pick one
         <select
-          className="rounded-sm border border-border bg-surface-2 px-2 py-1.5 font-mono text-sm text-fg"
+          className="rounded-sm border border-border bg-surface-2 px-2 py-2 font-mono text-sm text-fg"
           data-testid={`${testId}-select`}
           value={known ? current.trim() : ''}
           onChange={(e) => {
@@ -321,7 +321,7 @@ function TestResultNote({ result, testId }: { result: TestResult; testId: string
   const next = testNextStep(result);
   return (
     <div
-      className={`rounded-sm border px-2 py-1.5 text-xs ${
+      className={`rounded-sm border px-2 py-2 text-xs ${
         result.ok ? 'border-ok/40 bg-ok/10' : 'border-crit/40 bg-crit/10'
       }`}
       data-testid={testId}
@@ -411,7 +411,7 @@ export function ClaudeCliPanel({
     onAcceptedChange(on);
   }, [on, onAcceptedChange]);
 
-  if (info.isLoading || !d) return <p className="text-xs text-fg-muted">Loading…</p>;
+  if (info.isLoading || !d) return <p className="text-sm text-fg-muted">Loading…</p>;
 
   return (
     <section
@@ -440,7 +440,7 @@ export function ClaudeCliPanel({
         <code>FIRST_LOOK_QUICK_REASONING</code> and the other <code>*_REASONING</code> values) do
         not apply to this option: the CLI runs with its own default effort.
       </p>
-      <div className="flex flex-col gap-0.5 text-fg-muted" data-testid="claude-cli-status">
+      <div className="flex flex-col gap-1 text-fg-muted" data-testid="claude-cli-status">
         {/* W20-16 (UX_TODO AI-73): both containers, each named. The worker
             runs every pass; the API container runs this check and Test
             connection, and the overlay now gives it the same CLI volume. */}
@@ -501,7 +501,7 @@ export function ClaudeCliPanel({
           </div>
           {confirmOff ? (
             <div
-              className="flex flex-col gap-1 rounded-sm border border-warn/40 bg-warn/10 px-2 py-1.5"
+              className="flex flex-col gap-1 rounded-sm border border-warn/40 bg-warn/10 px-2 py-2"
               data-testid="claude-cli-revoke-confirm"
             >
               <p>
@@ -510,7 +510,7 @@ export function ClaudeCliPanel({
                   ? 'No routing chain names a CLI connection.'
                   : `Every CLI connection stops serving ${cliRoles.length} role${cliRoles.length === 1 ? '' : 's'}: ${cliRoles.join(', ')}. Each moves to the next connection in its chain, and a role with no other connection refuses and says so.`}
               </p>
-              <div className="flex gap-1.5">
+              <div className="flex gap-2">
                 <button
                   type="button"
                   data-testid="claude-cli-revoke-do"
@@ -556,7 +556,7 @@ export function ClaudeCliPanel({
               data-testid="claude-cli-read"
               checked={read}
               onChange={(e) => setRead(e.target.checked)}
-              className="mt-0.5"
+              className="mt-1"
             />
             <span>
               I have read the statement above and I accept responsibility for using my plan this
@@ -575,7 +575,7 @@ export function ClaudeCliPanel({
                   statement_sha256: d.statement.sha256,
                 })
               }
-              className="rounded-sm border border-border bg-surface-2 px-3 py-1.5 text-sm text-fg disabled:opacity-50"
+              className="rounded-sm border border-border bg-surface-2 px-3 py-2 text-sm text-fg disabled:opacity-50"
             >
               {accept.isPending ? 'Recording…' : 'Accept and turn on'}
             </button>
@@ -649,7 +649,7 @@ export function LlmProviders({ section = 'all' }: { section?: LlmProvidersSectio
   const modelsForm = (
     <WidgetFrame title="Models" state="ready">
       {/* W20-11 (UX_TODO AI-23): this named only OpenAI-compatible servers. */}
-      <p className="text-xs text-fg-muted" data-testid="provider-form-intro">
+      <p className="text-sm text-fg-muted" data-testid="provider-form-intro">
         RepoPulse runs its analysis on a model you provide: a server speaking the OpenAI
         chat-completions API (Ollama, LM Studio, vLLM and llama.cpp locally, or OpenRouter, Groq,
         Together and OpenAI over the network), Google Gemini, Anthropic, Google Vertex AI, AWS
@@ -705,7 +705,7 @@ export function LlmProviders({ section = 'all' }: { section?: LlmProvidersSectio
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Workstation Ollama"
-              className="rounded-sm border border-border bg-surface-2 px-2 py-1.5 text-sm text-fg"
+              className="rounded-sm border border-border bg-surface-2 px-2 py-2 text-sm text-fg"
             />
           </label>
 
@@ -715,7 +715,7 @@ export function LlmProviders({ section = 'all' }: { section?: LlmProvidersSectio
               data-testid="provider-kind"
               value={kind}
               onChange={(e) => setKind(e.target.value)}
-              className="rounded-sm border border-border bg-surface-2 px-2 py-1.5 text-sm text-fg"
+              className="rounded-sm border border-border bg-surface-2 px-2 py-2 text-sm text-fg"
             >
               {kinds.map((k) => (
                 <option key={k.kind} value={k.kind}>
@@ -731,7 +731,7 @@ export function LlmProviders({ section = 'all' }: { section?: LlmProvidersSectio
               Vertex should learn why it is unavailable before filling the form. */}
         {spec && !spec.supported ? (
           <p
-            className="rounded-sm border border-warn/40 bg-warn/10 px-2 py-1.5 text-xs text-fg"
+            className="rounded-sm border border-warn/40 bg-warn/10 px-2 py-2 text-sm text-fg"
             data-testid="provider-unsupported"
           >
             {spec.unsupported_reason}
@@ -746,7 +746,7 @@ export function LlmProviders({ section = 'all' }: { section?: LlmProvidersSectio
               value={baseUrl}
               onChange={(e) => setBaseUrl(e.target.value)}
               placeholder="http://localhost:11434/v1"
-              className="rounded-sm border border-border bg-surface-2 px-2 py-1.5 font-mono text-sm text-fg"
+              className="rounded-sm border border-border bg-surface-2 px-2 py-2 font-mono text-sm text-fg"
             />
             {spec?.examples?.length ? (
               <span className="text-fg-faint">e.g. {spec.examples.join(' · ')}</span>
@@ -765,7 +765,7 @@ export function LlmProviders({ section = 'all' }: { section?: LlmProvidersSectio
               value={model}
               onChange={(e) => setModel(e.target.value)}
               placeholder={isCli ? 'sonnet' : 'qwen3-coder'}
-              className="rounded-sm border border-border bg-surface-2 px-2 py-1.5 font-mono text-sm text-fg"
+              className="rounded-sm border border-border bg-surface-2 px-2 py-2 font-mono text-sm text-fg"
             />
             {/* The failure this prevents: a blank or guessed model is sent as
                   the identifier and the endpoint 400s every call, which reads as
@@ -783,7 +783,7 @@ export function LlmProviders({ section = 'all' }: { section?: LlmProvidersSectio
           </label>
 
           {isCli ? (
-            <p className="text-xs text-fg-muted" data-testid="claude-cli-no-key">
+            <p className="text-sm text-fg-muted" data-testid="claude-cli-no-key">
               No key or address to enter: the CLI keeps its own login, and nothing is stored here.
             </p>
           ) : (
@@ -795,7 +795,7 @@ export function LlmProviders({ section = 'all' }: { section?: LlmProvidersSectio
                 autoComplete="off"
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
-                className="rounded-sm border border-border bg-surface-2 px-2 py-1.5 text-sm text-fg"
+                className="rounded-sm border border-border bg-surface-2 px-2 py-2 text-sm text-fg"
               />
               <span className="text-fg-faint">
                 {kind === 'vertex'
@@ -813,7 +813,7 @@ export function LlmProviders({ section = 'all' }: { section?: LlmProvidersSectio
               data-testid="provider-allow-public"
               checked={allowPublic}
               onChange={(e) => setAllowPublic(e.target.checked)}
-              className="mt-0.5"
+              className="mt-1"
             />
             {/* Deliberately awkward, and deliberately per-provider. Tier 2 sends
                 DIFFS — the most sensitive thing the warehouse holds — so leaving
@@ -830,7 +830,7 @@ export function LlmProviders({ section = 'all' }: { section?: LlmProvidersSectio
             type="submit"
             data-testid="provider-save"
             disabled={create.isPending || spec?.supported === false || (isCli && !cliAccepted)}
-            className="rounded-sm border border-border bg-accent-strong px-3 py-1.5 text-sm text-accent-fg disabled:opacity-50"
+            className="rounded-sm border border-border bg-accent-strong text-sm text-accent-fg disabled:opacity-50 inline-flex items-center justify-center h-10 px-3"
           >
             {create.isPending ? 'Saving…' : 'Add provider'}
           </button>
@@ -842,7 +842,7 @@ export function LlmProviders({ section = 'all' }: { section?: LlmProvidersSectio
               setResult(null);
               test.mutate(body(), { onSuccess: (r) => setResult(r) });
             }}
-            className="rounded-sm border border-border bg-surface-2 px-3 py-1.5 text-sm text-fg disabled:opacity-50"
+            className="rounded-sm border border-border bg-surface-2 px-3 py-2 text-sm text-fg disabled:opacity-50"
           >
             {test.isPending ? 'Testing…' : 'Test connection'}
           </button>
@@ -884,7 +884,7 @@ export function LlmProviders({ section = 'all' }: { section?: LlmProvidersSectio
       {list.data?.env_fallback?.configured ? (
         // W20-21 (UX_TODO AI-78): the .env route said aloud, with how to retire it.
         <p
-          className="rounded-sm border border-warn/40 bg-warn/10 px-3 py-2 text-xs text-fg"
+          className="rounded-sm border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-fg"
           role="note"
           data-testid="llm-env-fallback"
         >
@@ -1107,7 +1107,7 @@ function ProviderTableRow({ p, routedRoles }: { p: ProviderRow; routedRoles: str
 
               {confirm ? (
                 <div
-                  className="flex flex-col gap-1 rounded-sm border border-warn/40 bg-warn/10 px-2 py-1.5 text-xs"
+                  className="flex flex-col gap-1 rounded-sm border border-warn/40 bg-warn/10 px-2 py-2 text-xs"
                   data-testid={`provider-confirm-${p.id}`}
                 >
                   <p>
@@ -1124,7 +1124,7 @@ function ProviderTableRow({ p, routedRoles }: { p: ProviderRow; routedRoles: str
                       ? 'No routing chain names it; roles without a chain stop using it.'
                       : `${confirm === 'remove' ? 'It is removed from' : 'It stops serving'} ${routedRoles.length} role${routedRoles.length === 1 ? '' : 's'}: ${roleList}. Each moves to the next connection in its chain, and a role with no other connection refuses and says so.`}
                   </p>
-                  <div className="flex gap-1.5">
+                  <div className="flex gap-2">
                     <button
                       type="button"
                       data-testid={`provider-confirm-do-${p.id}`}
@@ -1228,12 +1228,12 @@ function ProviderTableRow({ p, routedRoles }: { p: ProviderRow; routedRoles: str
                       </label>
                     )}
                   </div>
-                  <div className="flex gap-1.5">
+                  <div className="flex gap-2">
                     <button
                       type="submit"
                       data-testid={`provider-edit-save-${p.id}`}
                       disabled={patch.isPending}
-                      className="rounded-md border border-border bg-accent-strong px-2 py-1 text-xs text-accent-fg disabled:opacity-50"
+                      className="rounded-md border border-border bg-accent-strong text-xs text-accent-fg disabled:opacity-50 inline-flex items-center justify-center h-8 px-3"
                     >
                       {patch.isPending ? 'Saving…' : 'Save changes'}
                     </button>
@@ -1251,7 +1251,7 @@ function ProviderTableRow({ p, routedRoles }: { p: ProviderRow; routedRoles: str
                   a duplicate name, a model that cannot be resolved. */}
               <ErrorNote error={patch.error} testId={`provider-patch-error-${p.id}`} />
               {(patch.error as { detail?: string } | null)?.detail ? (
-                <p className="text-xs text-crit" data-testid={`provider-patch-detail-${p.id}`}>
+                <p className="text-sm text-crit" data-testid={`provider-patch-detail-${p.id}`}>
                   {(patch.error as { detail?: string }).detail}
                 </p>
               ) : null}

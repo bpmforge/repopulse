@@ -169,8 +169,27 @@ export function navTestId(to: string): string {
 export interface RailProps {
   /** Per-user badge counts keyed by path (e.g. review queue, new findings). */
   badges?: Record<string, number>;
+  /**
+   * W28-05 (LW-3): a warning dot keyed by path, with the reason in words —
+   * for example a forge token about to expire, on Settings. The full message
+   * is a Next-actions card on the Overview; the dot says where to fix it.
+   */
+  dots?: Record<string, string>;
   isAdmin?: boolean;
   search?: Record<string, string>;
+}
+
+/** The warning dot beside a nav item (W28-05). The reason is its accessible name. */
+export function NavDot({ reason, testId }: { reason: string; testId: string }) {
+  return (
+    <span
+      role="img"
+      aria-label={reason}
+      title={reason}
+      className="size-2 shrink-0 rounded-full bg-warn"
+      data-testid={testId}
+    />
+  );
 }
 
 /**
@@ -184,7 +203,7 @@ export interface RailProps {
  */
 const COLLAPSE_BELOW_PX = 768;
 
-export function Rail({ badges = {}, isAdmin = true, search }: RailProps) {
+export function Rail({ badges = {}, dots = {}, isAdmin = true, search }: RailProps) {
   const stored = useUiStore((s) => s.railCollapsed);
   const toggleRail = useUiStore((s) => s.toggleRail);
 
@@ -235,7 +254,7 @@ export function Rail({ badges = {}, isAdmin = true, search }: RailProps) {
           type="button"
           hidden={narrow}
           onClick={toggleRail}
-          className="rounded-md px-1.5 py-1 text-fg-faint hover:bg-surface-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          className="rounded-md text-fg-faint hover:bg-surface-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
           data-testid="rail-collapse"
           aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'}
           aria-expanded={!collapsed}
@@ -246,9 +265,9 @@ export function Rail({ badges = {}, isAdmin = true, search }: RailProps) {
 
       <div className="flex flex-1 flex-col gap-3 overflow-y-auto">
         {groups.map((group) => (
-          <ul key={group.label ?? 'primary'} className="flex flex-col gap-0.5 px-2">
+          <ul key={group.label ?? 'primary'} className="flex flex-col gap-1 px-2">
             {group.label && !collapsed ? (
-              <li className="px-2.5 pt-3 pb-1 text-xs font-medium text-fg-faint" aria-hidden="true">
+              <li className="px-3 pt-3 pb-1 text-xs font-medium text-fg-faint" aria-hidden="true">
                 {group.label}
               </li>
             ) : null}
@@ -265,7 +284,7 @@ export function Rail({ badges = {}, isAdmin = true, search }: RailProps) {
                   <Link
                     to={item.to}
                     search={search}
-                    className={`group relative flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm ${
+                    className={`group relative flex items-center gap-3 rounded-md px-3 py-2 text-sm ${
                       active
                         ? 'bg-surface-2 font-medium text-fg'
                         : 'text-fg-muted hover:bg-surface-2/60 hover:text-fg'
@@ -283,12 +302,15 @@ export function Rail({ badges = {}, isAdmin = true, search }: RailProps) {
                       <RailIcon name={item.icon} />
                     </span>
                     {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
+                    {dots[item.to] ? (
+                      <NavDot reason={dots[item.to]!} testId={`rail-dot-${navTestId(item.to)}`} />
+                    ) : null}
                     {!collapsed &&
                       badge !== undefined &&
                       badge > 0 &&
                       item.to !== '/pull-requests' && (
                         <span
-                          className={`rounded-full px-1.5 py-px text-[11px] font-medium tabular-nums ${
+                          className={`rounded-full px-2 py-0 text-xs font-medium tabular-nums ${
                             item.to === '/admin'
                               ? 'bg-warn/20 text-warn'
                               : 'bg-accent/15 text-accent'
@@ -317,7 +339,7 @@ export function Rail({ badges = {}, isAdmin = true, search }: RailProps) {
                         to="/me"
                         hash="review-queue"
                         search={search}
-                        className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full bg-accent/15 px-1.5 py-px text-[11px] font-medium tabular-nums text-accent hover:bg-accent/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                        className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full bg-accent/15 px-2 py-0 text-xs font-medium tabular-nums text-accent hover:bg-accent/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                         aria-label={`${badge} ${badge === 1 ? 'review' : 'reviews'} waiting on you — open your review queue`}
                         title="Reviews waiting on you — opens your queue on My Focus"
                         data-testid={`rail-badge-${navTestId(item.to)}`}

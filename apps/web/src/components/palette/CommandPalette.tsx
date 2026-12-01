@@ -238,7 +238,7 @@ export function CommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-bg/80 p-4 backdrop-blur"
+      className="scrim fixed inset-0 z-50 flex items-start justify-center p-4"
       data-testid="command-palette"
       role="dialog"
       aria-modal="true"
@@ -300,7 +300,7 @@ export function CommandPalette({
               id={`palette-option-${item.id}`}
               role="option"
               aria-selected={i === cursor}
-              className={`flex cursor-pointer items-center justify-between px-3 py-1.5 text-sm ${
+              className={`flex cursor-pointer items-center justify-between px-3 py-2 text-sm ${
                 i === cursor ? 'bg-accent/20' : ''
               }`}
               data-testid={`palette-item-${item.id}`}

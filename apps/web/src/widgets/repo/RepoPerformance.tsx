@@ -130,7 +130,7 @@ export function RepoPerformance({ repoId, window, search }: Props) {
         </div>
         {isError && (
           <p
-            className="mt-2 text-xs text-fg-muted"
+            className="mt-2 text-sm text-fg-muted"
             role="status"
             data-testid="performance-ci-error"
           >
@@ -159,13 +159,13 @@ export function RepoPerformance({ repoId, window, search }: Props) {
         state={frameState({ isLoading: false, isError: false, isEmpty: false })}
         testId="uncomputed-dora"
       >
-        <p className="mb-2 text-sm text-fg-muted">
+        <p className="mb-2 text-base text-fg-muted">
           These DORA measures need deployment and incident data this version does not ingest. They
           are listed so their absence is not mistaken for a good score.
         </p>
         <ul className="flex flex-wrap gap-2 text-sm">
           {UNCOMPUTED_DORA.map((name) => (
-            <li key={name} className="rounded-full border border-border px-2 py-0.5 text-fg-muted">
+            <li key={name} className="rounded-full border border-border px-2 py-1 text-fg-muted">
               {name}
             </li>
           ))}

@@ -129,7 +129,7 @@ export function Inbox() {
         aria-controls={panelId}
         data-testid="inbox-button"
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs text-fg hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+        className="inline-flex items-center gap-2 rounded-md border border-border px-2 py-1 text-xs text-fg hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
       >
         Inbox
         {unread > 0 ? (
@@ -138,7 +138,7 @@ export function Inbox() {
           // contrasting one in both themes (white on #b61e28, near-black on
           // #ff645a).
           <span
-            className="rounded-full bg-crit px-1.5 text-[11px] font-medium text-surface tabular-nums"
+            className="rounded-full bg-crit px-2 text-xs font-medium text-surface tabular-nums"
             data-testid="inbox-count"
           >
             {unread > 99 ? '99+' : unread}
@@ -165,9 +165,9 @@ export function Inbox() {
             ) : null}
           </div>
           {data === undefined ? (
-            <p className="text-xs text-fg-muted">Loading…</p>
+            <p className="text-sm text-fg-muted">Loading…</p>
           ) : unread === 0 && tokens.length === 0 ? (
-            <p className="text-xs text-fg-muted" data-testid="inbox-empty">
+            <p className="text-sm text-fg-muted" data-testid="inbox-empty">
               Nothing new: no high, critical, known-exploited or secrets findings, no failed scans
               and no AI pass news since you last looked.
             </p>
@@ -182,11 +182,11 @@ export function Inbox() {
                         <Link
                           to={'/admin' as never}
                           onClick={() => setOpen(false)}
-                          className="flex flex-col rounded-sm px-1 py-0.5 hover:bg-surface-2"
+                          className="flex flex-col rounded-sm px-1 py-1 hover:bg-surface-2"
                           data-testid={`inbox-token-${t.connection_id}`}
                         >
                           <span>
-                            <span className="mr-1.5 text-xs font-medium text-warn">Token</span>
+                            <span className="mr-2 text-xs font-medium text-warn">Token</span>
                             {t.provider} connection{t.owner ? ` (${t.owner})` : ''}{' '}
                             {expiryWords(t.expires_at)}
                           </span>
@@ -211,11 +211,11 @@ export function Inbox() {
                           to={'/findings' as never}
                           search={{ finding: f.id } as never}
                           onClick={() => setOpen(false)}
-                          className="flex flex-col rounded-sm px-1 py-0.5 hover:bg-surface-2"
+                          className="flex flex-col rounded-sm px-1 py-1 hover:bg-surface-2"
                           data-testid={`inbox-finding-${f.id}`}
                         >
                           <span>
-                            <span className="mr-1.5 text-xs font-medium text-crit">
+                            <span className="mr-2 text-xs font-medium text-crit">
                               {findingReason(f)}
                             </span>
                             {f.title}
@@ -238,11 +238,11 @@ export function Inbox() {
                           params={{ repoId: String(p.repo_id) } as never}
                           hash="ai-review-pass"
                           onClick={() => setOpen(false)}
-                          className="flex flex-col rounded-sm px-1 py-0.5 hover:bg-surface-2"
+                          className="flex flex-col rounded-sm px-1 py-1 hover:bg-surface-2"
                           data-testid={`inbox-ai-pass-${p.id}`}
                         >
                           <span>
-                            <span className="mr-1.5 text-xs font-medium text-warn">
+                            <span className="mr-2 text-xs font-medium text-warn">
                               {p.status === 'skipped' ? 'Pass skipped' : 'Pass failed'}
                             </span>
                             {p.repo}
@@ -267,11 +267,11 @@ export function Inbox() {
                           params={{ repoId: String(r.repo_id ?? '') } as never}
                           hash="ai-review-pass"
                           onClick={() => setOpen(false)}
-                          className="flex flex-col rounded-sm px-1 py-0.5 hover:bg-surface-2"
+                          className="flex flex-col rounded-sm px-1 py-1 hover:bg-surface-2"
                           data-testid={`inbox-ai-request-${r.id}`}
                         >
                           <span>
-                            <span className="mr-1.5 text-xs font-medium text-accent">Request</span>
+                            <span className="mr-2 text-xs font-medium text-accent">Request</span>
                             {r.by ?? 'A member'} asked for a pass on {r.repo ?? 'a repository'}
                           </span>
                           {r.note || r.paths.length > 0 ? (
@@ -297,11 +297,11 @@ export function Inbox() {
                           to={'/repos/$repoId/security' as never}
                           params={{ repoId: String(r.repo_id) } as never}
                           onClick={() => setOpen(false)}
-                          className="flex flex-col rounded-sm px-1 py-0.5 hover:bg-surface-2"
+                          className="flex flex-col rounded-sm px-1 py-1 hover:bg-surface-2"
                           data-testid={`inbox-scan-${r.id}`}
                         >
                           <span>
-                            <span className="mr-1.5 text-xs font-medium text-warn">
+                            <span className="mr-2 text-xs font-medium text-warn">
                               Scan failed
                             </span>
                             {r.scanner} on {r.repo}

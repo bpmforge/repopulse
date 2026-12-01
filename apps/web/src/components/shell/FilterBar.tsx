@@ -147,7 +147,7 @@ export function FilterBar({
           </label>
           <button
             type="submit"
-            className="h-8 rounded-md btn-primary px-2 text-sm text-fg disabled:opacity-50"
+            className="rounded-md btn-primary text-sm text-fg disabled:opacity-50 inline-flex items-center justify-center h-8 px-3"
             disabled={!rangeValid}
             data-testid="filter-window-apply"
           >
@@ -155,7 +155,7 @@ export function FilterBar({
           </button>
           <button
             type="button"
-            className="h-8 rounded-md border border-border px-2 text-sm text-fg"
+            className="rounded-md border border-border text-sm text-fg inline-flex items-center justify-center h-8 px-3"
             onClick={() => setPicking(false)}
           >
             Cancel
@@ -197,7 +197,7 @@ export function FilterBar({
             : `${String(value.repos).split(',').filter(Boolean).length} repositories`}
           <button
             type="button"
-            className="inline-flex h-8 items-center rounded-md border border-border px-2 text-xs text-fg hover:border-accent"
+            className="inline-flex items-center rounded-md border border-border text-xs text-fg hover:border-accent h-8 px-3"
             data-testid="filter-repos-clear"
             onClick={() => onChange({ repos: null })}
           >

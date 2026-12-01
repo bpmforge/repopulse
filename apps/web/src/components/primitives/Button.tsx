@@ -58,7 +58,7 @@ const VARIANTS: Record<ButtonVariant, string> = {
 const SIZES: Record<ButtonSize, string> = {
   // 44px is the practical minimum touch target; md hits it with the border.
   md: 'h-10 px-3 text-sm',
-  sm: 'h-8 px-2.5 text-xs',
+  sm: 'h-8 px-3 text-xs',
 };
 
 export function Button({
@@ -78,7 +78,7 @@ export function Button({
       disabled={disabled === true || pending}
       aria-busy={pending || undefined}
       className={[
-        'inline-flex items-center justify-center gap-1.5 rounded-md font-medium',
+        'inline-flex items-center justify-center gap-2 rounded-md font-medium',
         // Short, and only on properties that do not move layout. No continuous
         // animation anywhere: prefers-reduced-motion is honoured globally in
         // theme.css, and a pulsing control is a distraction, not a signal.

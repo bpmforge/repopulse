@@ -79,10 +79,10 @@ export function ScheduledPasses({ repoId, isAdmin }: { repoId: string; isAdmin: 
   const [capText, setCapText] = useState<string | null>(null);
   const [capSaved, setCapSaved] = useState(false);
 
-  if (isLoading) return <p className="text-sm text-fg-muted">Loading…</p>;
+  if (isLoading) return <p className="text-base text-fg-muted">Loading…</p>;
   if (isError || !data || !data.egress) {
     return (
-      <p className="text-sm text-fg-muted" data-testid="schedule-unavailable">
+      <p className="text-base text-fg-muted" data-testid="schedule-unavailable">
         Schedule information could not be loaded. That says nothing about whether one is on.
       </p>
     );
@@ -134,7 +134,7 @@ export function ScheduledPasses({ repoId, isAdmin }: { repoId: string; isAdmin: 
       </h3>
       {off ? (
         <p
-          className="rounded-sm border border-warn/40 bg-warn/10 px-3 py-2 text-xs text-fg"
+          className="rounded-sm border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-fg"
           role="status"
           data-testid="schedule-paused"
         >
@@ -144,8 +144,8 @@ export function ScheduledPasses({ repoId, isAdmin }: { repoId: string; isAdmin: 
 
       {on && schedule ? (
         <div className="flex flex-col gap-2" data-testid="schedule-on">
-          <p className="text-sm">
-            <span className="rounded-sm border border-ok/50 bg-ok/10 px-1.5 py-0.5 text-xs">
+          <p className="text-base">
+            <span className="rounded-sm border border-ok/50 bg-ok/10 px-2 py-1 text-xs">
               <span aria-hidden="true">✓ </span>On
             </span>{' '}
             {schedule.frequency === 'daily' ? 'Daily' : 'Weekly'}, reviewing{' '}
@@ -156,19 +156,19 @@ export function ScheduledPasses({ repoId, isAdmin }: { repoId: string; isAdmin: 
             )}
             .
           </p>
-          <p className="text-xs text-fg-muted" data-testid="schedule-window">
+          <p className="text-sm text-fg-muted" data-testid="schedule-window">
             {schedule.window
               ? `Runs only between ${windowLabel(schedule.window)}, ${zone} (the server’s time zone).`
               : `Runs at any time of day. Times are kept in ${zone} (the server’s time zone).`}
           </p>
-          <p className="text-xs text-fg-muted" data-testid="schedule-times">
+          <p className="text-sm text-fg-muted" data-testid="schedule-times">
             Next run {when(schedule.next_run_at)} · last run {when(schedule.last_run_at)} · enabled
             {schedule.enabled_by ? ` by ${schedule.enabled_by}` : ''} on {when(schedule.enabled_at)}
             .
           </p>
           {data.acknowledgement_stale ? (
             <p
-              className="rounded-sm border border-warn/40 bg-warn/10 px-3 py-2 text-xs text-fg"
+              className="rounded-sm border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-fg"
               role="alert"
               data-testid="schedule-stale"
             >
@@ -179,14 +179,14 @@ export function ScheduledPasses({ repoId, isAdmin }: { repoId: string; isAdmin: 
           ) : null}
         </div>
       ) : (
-        <p className="text-sm text-fg-muted" data-testid="schedule-off">
-          <span className="rounded-sm border border-border px-1.5 py-0.5 text-xs">Off</span> No pass
+        <p className="text-base text-fg-muted" data-testid="schedule-off">
+          <span className="rounded-sm border border-border px-2 py-1 text-xs">Off</span> No pass
           runs on a schedule for this repository. Nothing is sent to a model unless someone starts a
           pass.
         </p>
       )}
 
-      <p className="text-xs text-fg-muted" data-testid="schedule-cap">
+      <p className="text-sm text-fg-muted" data-testid="schedule-cap">
         Monthly cap: {monthly.used} of {monthly.cap} model calls used this month (
         {monthly.remaining} left). Scheduled passes stop when it is used up; passes started by hand
         count toward it but are never blocked by it. At most {data.limits.passes_per_day} passes a
@@ -225,7 +225,7 @@ export function ScheduledPasses({ repoId, isAdmin }: { repoId: string; isAdmin: 
         </div>
       ) : null}
       {!isAdmin ? (
-        <p className="text-xs text-fg-faint">An admin sets up and changes schedules.</p>
+        <p className="text-sm text-fg-faint">An admin sets up and changes schedules.</p>
       ) : null}
 
       {showForm ? (
@@ -390,7 +390,7 @@ export function ScheduledPasses({ repoId, isAdmin }: { repoId: string; isAdmin: 
               </span>
             </label>
           ) : (
-            <p className="text-xs text-fg-faint">
+            <p className="text-sm text-fg-faint">
               One open, non-draft pull request per run, oldest first, only if it changed since the
               last run; if more are waiting it looks again within the hour. A pull request is
               reviewed again only when its head changes, or when its review failed (tried up to{' '}
@@ -423,7 +423,7 @@ export function ScheduledPasses({ repoId, isAdmin }: { repoId: string; isAdmin: 
                 ))}
               </ul>
             ) : null}
-            <p className="mt-2 text-xs text-fg-muted">
+            <p className="mt-2 text-sm text-fg-muted">
               Sent: {egress.sends}. Every request is recorded in the egress audit.
               {egress.local_only
                 ? ' Local-only is on: a schedule will not run through a link that leaves your network.'
@@ -468,7 +468,7 @@ export function ScheduledPasses({ repoId, isAdmin }: { repoId: string; isAdmin: 
           {enableBlockers.length > 0 ? (
             <p
               id="schedule-enable-hint"
-              className="text-xs text-fg-muted"
+              className="text-sm text-fg-muted"
               data-testid="schedule-enable-hint"
             >
               To enable: {enableBlockers.join('; ')}.
@@ -532,7 +532,7 @@ export function ScheduledPasses({ repoId, isAdmin }: { repoId: string; isAdmin: 
       <div>
         <h4 className="section-label">Last scheduled runs</h4>
         {data.runs.length === 0 ? (
-          <p className="mt-1 text-xs text-fg-muted" data-testid="schedule-runs-empty">
+          <p className="mt-1 text-sm text-fg-muted" data-testid="schedule-runs-empty">
             None yet.{' '}
             {on
               ? 'The first run happens at the next-run time above.'

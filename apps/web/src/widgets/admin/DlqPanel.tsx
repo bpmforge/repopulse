@@ -63,7 +63,7 @@ function DiscardButton({ row, onToast }: { row: DlqRow; onToast: (t: Toast[]) =>
     return (
       <button
         type="button"
-        className="rounded-md border border-border px-2 py-1 text-xs hover:border-crit focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+        className="rounded-md border border-border text-xs hover:border-crit focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
         data-testid={`dlq-discard-${row.id}`}
         onClick={() => setOpen(true)}
       >
@@ -87,11 +87,11 @@ function DiscardButton({ row, onToast }: { row: DlqRow; onToast: (t: Toast[]) =>
         onChange={(e) => setReason(e.target.value)}
         data-testid={`dlq-discard-reason-${row.id}`}
       />
-      <div className="flex gap-1.5">
+      <div className="flex gap-2">
         <button
           type="button"
           disabled={reason.trim() === '' || discard.isPending}
-          className="rounded-md border border-crit px-2 py-1 text-xs text-crit hover:bg-crit/10 disabled:opacity-50"
+          className="rounded-md border border-crit text-xs text-crit hover:bg-crit/10 disabled:opacity-50 inline-flex items-center justify-center h-8 px-3"
           data-testid={`dlq-discard-do-${row.id}`}
           onClick={() =>
             discard.mutate(
@@ -114,7 +114,7 @@ function DiscardButton({ row, onToast }: { row: DlqRow; onToast: (t: Toast[]) =>
         </button>
         <button
           type="button"
-          className="rounded-md border border-border px-2 py-1 text-xs"
+          className="rounded-md border border-border text-xs inline-flex items-center justify-center h-8 px-3"
           onClick={() => setOpen(false)}
         >
           Cancel
@@ -136,7 +136,7 @@ function ReplayButton({ row, onToast }: { row: DlqRow; onToast: (t: Toast[]) => 
   // wondering whether the first click did anything.
   const replayedAt = row.replayed_at;
   return (
-    <div className="flex flex-col items-start gap-0.5">
+    <div className="flex flex-col items-start gap-1">
       {replayedAt ? (
         <span className="text-xs text-fg-muted" data-testid={`dlq-replayed-${row.id}`}>
           Replayed {new Date(replayedAt).toLocaleString()}
@@ -144,7 +144,7 @@ function ReplayButton({ row, onToast }: { row: DlqRow; onToast: (t: Toast[]) => 
       ) : null}
       <button
         type="button"
-        className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+        className="rounded-md border border-border text-xs hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
         data-testid={`dlq-replay-${row.id}`}
         disabled={replay.isPending}
         onClick={() =>
@@ -201,7 +201,7 @@ export function DlqPanel() {
       id: 'action',
       header: 'Actions',
       cell: (row) => (
-        <div className="flex flex-wrap items-start gap-1.5">
+        <div className="flex flex-wrap items-start gap-2">
           {/* A job for a removed repository cannot succeed; offer only Discard. */}
           {!row.target?.repo_removed && <ReplayButton row={row} onToast={pushToasts} />}
           <DiscardButton row={row} onToast={pushToasts} />

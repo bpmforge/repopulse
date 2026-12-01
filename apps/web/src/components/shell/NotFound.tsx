@@ -27,7 +27,7 @@ export function NotFound() {
         <a
           href="/"
           data-testid="not-found-home"
-          className="inline-block rounded-sm border border-border bg-accent-strong px-3 py-1.5 text-sm text-accent-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          className="inline-block rounded-sm border border-border bg-accent-strong px-3 py-2 text-sm text-accent-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
         >
           Go to Overview
         </a>

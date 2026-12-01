@@ -3,6 +3,22 @@ import { WidgetFrame, frameState } from '../../components/index.js';
 import { useApiQuery } from '../../api/useApiQuery.js';
 import type { TopActionItem, TopActionsCoverage, TopActionsResponse } from './contracts.js';
 import { reposParam, withRepos } from '../scopeRepos.js';
+import { ForgeTokenBanner } from '../admin/ForgeTokenExpiry.js';
+import { ForgeLinkBanner } from '../auth/ForgeLinkBanner.js';
+
+/**
+ * W28-05 (LW-3, banner blindness): account problems lead Next actions, as
+ * cards with a button, instead of strips above every page. Each renders
+ * nothing when there is nothing to say.
+ */
+function AccountAlerts({ className = '' }: { className?: string }) {
+  return (
+    <div className={`flex flex-col gap-2 empty:hidden ${className}`} data-testid="account-alerts">
+      <ForgeTokenBanner />
+      <ForgeLinkBanner />
+    </div>
+  );
+}
 
 // Next actions (W17-17) — the card that made the Org Overview about doing
 // something rather than about reading headings.
@@ -79,11 +95,11 @@ export function noticeTarget(n: { kind?: string; repo_id: number }): {
  */
 function ActionRow({ action, search }: { action: TopActionItem; search: Record<string, string> }) {
   const className =
-    'panel-inset panel-link flex flex-col gap-0.5 px-3 py-2.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent';
+    'panel-inset panel-link flex flex-col gap-1 px-3 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent';
   const body = (
     <>
       <span className="flex items-center gap-2">
-        <span className="rounded-sm border border-border px-1.5 py-0.5 text-xs text-fg-muted">
+        <span className="rounded-sm border border-border px-2 py-1 text-xs text-fg-muted">
           {KIND_LABEL[action.kind]}
         </span>
         <span className="truncate text-sm font-medium text-fg">{action.title}</span>
@@ -204,7 +220,7 @@ function CoverageNote({ coverage }: { coverage: TopActionsCoverage }) {
         </ul>
       )}
       {coverage.unsupported.length > 0 && (
-        <p className="text-xs" data-testid="top-actions-unsupported">
+        <p className="text-sm" data-testid="top-actions-unsupported">
           Not available in this release: {coverage.unsupported.join(', ')}.
         </p>
       )}
@@ -242,12 +258,18 @@ export function TopActionsCard({ search }: Props) {
       emptyMessage={
         coverage?.summary ?? 'No actions right now, and no coverage state to explain it.'
       }
-      {...(coverage ? { emptyAction: <CoverageNote coverage={coverage} /> } : {})}
+      emptyAction={
+        <div className="flex flex-col gap-3">
+          <AccountAlerts />
+          {coverage ? <CoverageNote coverage={coverage} /> : null}
+        </div>
+      }
       testId="top-actions-card"
       className="panel-hero"
     >
       {/* Three across from md: the rows are one line of title plus one of
           context, and stacked they pushed everything else below the fold. */}
+      <AccountAlerts className="mb-3" />
       <ul className="grid grid-cols-1 gap-2 md:grid-cols-3" data-testid="top-actions">
         {actions.map((action) => (
           <ActionRow key={action.id} action={action} search={search} />

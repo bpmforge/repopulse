@@ -270,7 +270,7 @@ function AutoAddToggle({ row, onToast }: { row: Row; onToast: (t: Toast[]) => vo
           ? 'New repositories on this connection are tracked by the nightly sync. Click to stop.'
           : 'Track repositories created on the forge later, at the nightly sync.'
       }
-      className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+      className="rounded-md border border-border text-xs hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
       data-testid={`connection-auto-add-${row.id}`}
       onClick={() =>
         toggle.mutate(
@@ -338,7 +338,7 @@ function ScheduledSyncToggle({ row, onToast }: { row: Row; onToast: (t: Toast[])
           ? 'No webhooks: changes arrive with the nightly sync. Click to register webhooks again.'
           : 'For an install the forge cannot reach: remove this connection’s webhooks and rely on the nightly sync.'
       }
-      className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+      className="rounded-md border border-border text-xs hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
       data-testid={`connection-scheduled-${row.id}`}
       onClick={() =>
         toggle.mutate(
@@ -492,18 +492,18 @@ function ConnectionActions({
           className="panel px-2 py-1 text-sm"
           data-testid={`connection-rekey-input-${row.id}`}
         />
-        <div className="flex gap-1.5">
+        <div className="flex gap-2">
           <button
             type="submit"
             disabled={rekey.isPending || token.trim() === ''}
-            className="rounded-md border border-accent px-2 py-1 text-xs hover:bg-accent/10 disabled:opacity-50"
+            className="rounded-md border border-accent text-xs hover:bg-accent/10 disabled:opacity-50 inline-flex items-center justify-center h-8 px-3"
             data-testid={`connection-rekey-do-${row.id}`}
           >
             {rekey.isPending ? 'Checking…' : 'Replace token'}
           </button>
           <button
             type="button"
-            className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent"
+            className="rounded-md border border-border text-xs hover:border-accent inline-flex items-center justify-center h-8 px-3"
             onClick={() => {
               setToken('');
               setMode('idle');
@@ -521,16 +521,16 @@ function ConnectionActions({
     return (
       <div className="flex flex-col gap-1" data-testid={`connection-remove-confirm-${row.id}`}>
         <p
-          className="max-w-md text-xs text-fg-muted"
+          className="max-w-md text-sm text-fg-muted"
           data-testid={`connection-remove-consequence-${row.id}`}
         >
           Remove this {row.provider} connection? {removeConsequence(row.repo_count)}
         </p>
-        <div className="flex gap-1.5">
+        <div className="flex gap-2">
           <button
             type="button"
             disabled={remove.isPending}
-            className="rounded-md border border-crit px-2 py-1 text-xs text-crit hover:bg-crit/10"
+            className="rounded-md border border-crit text-xs text-crit hover:bg-crit/10 inline-flex items-center justify-center h-8 px-3"
             data-testid={`connection-remove-do-${row.id}`}
             onClick={() =>
               remove.mutate(undefined, {
@@ -553,7 +553,7 @@ function ConnectionActions({
           </button>
           <button
             type="button"
-            className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent"
+            className="rounded-md border border-border text-xs hover:border-accent inline-flex items-center justify-center h-8 px-3"
             onClick={() => setMode('idle')}
           >
             Cancel
@@ -564,14 +564,14 @@ function ConnectionActions({
   }
 
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div className="flex flex-wrap gap-2">
       {/* INS-75: the picker lists the forge's repositories live, so it opens
           on request rather than on every visit to Settings. */}
       {row.status !== 'removed' && (
         <button
           type="button"
           aria-expanded={pickerOpen}
-          className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          className="rounded-md border border-border text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
           data-testid={`connection-pick-${row.id}`}
           onClick={onTogglePicker}
         >
@@ -580,7 +580,7 @@ function ConnectionActions({
       )}
       <button
         type="button"
-        className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent"
+        className="rounded-md border border-border text-xs hover:border-accent inline-flex items-center justify-center h-8 px-3"
         data-testid={`connection-rekey-${row.id}`}
         onClick={() => setMode('rekey')}
       >
@@ -591,7 +591,7 @@ function ConnectionActions({
           type="button"
           disabled={rehook.isPending}
           title="After changing this install's address (PUBLIC_BASE_URL): point every tracked repository's webhook at the current address. See RUNBOOK → Change the install's address."
-          className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent disabled:opacity-50"
+          className="rounded-md border border-border text-xs hover:border-accent disabled:opacity-50 inline-flex items-center justify-center h-8 px-3"
           data-testid={`connection-rehook-${row.id}`}
           onClick={reRegister}
         >
@@ -601,7 +601,7 @@ function ConnectionActions({
       {row.status !== 'removed' && (
         <button
           type="button"
-          className="rounded-md border border-border px-2 py-1 text-xs hover:border-crit"
+          className="rounded-md border border-border text-xs hover:border-crit inline-flex items-center justify-center h-8 px-3"
           data-testid={`connection-remove-${row.id}`}
           onClick={() => setMode('remove')}
         >
@@ -834,12 +834,12 @@ export function Connections() {
                 : `Gitea access token (${SCOPES.gitea})`}
           </label>
           {OPTIONAL_SCOPES[provider] ? (
-            <p className="text-xs text-fg-faint" data-testid="connection-optional-scopes">
+            <p className="text-sm text-fg-faint" data-testid="connection-optional-scopes">
               {OPTIONAL_SCOPES[provider]}
             </p>
           ) : null}
           {provider === 'github' ? (
-            <p className="text-xs text-fg-faint" data-testid="connection-fine-grained">
+            <p className="text-sm text-fg-faint" data-testid="connection-fine-grained">
               {GITHUB_FINE_GRAINED}
             </p>
           ) : null}
@@ -868,7 +868,7 @@ export function Connections() {
           <label className="flex items-start gap-2 text-xs text-fg-muted">
             <input
               type="checkbox"
-              className="mt-0.5"
+              className="mt-1"
               checked={scheduledOnly}
               onChange={(e) => setScheduledOnly(e.target.checked)}
               data-testid="connection-scheduled-only"
@@ -883,7 +883,7 @@ export function Connections() {
             <button
               type="submit"
               disabled={create.isPending || credential.trim() === ''}
-              className="btn-primary rounded-md px-3 py-1.5 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="btn-primary rounded-md text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-10 px-3"
               data-testid="connection-submit"
             >
               {create.isPending ? 'Connecting…' : 'Connect'}

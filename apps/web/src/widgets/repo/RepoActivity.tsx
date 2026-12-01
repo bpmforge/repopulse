@@ -201,7 +201,7 @@ export function RepoActivity(props: Props) {
         <CiNow {...props} />
         <HotFiles {...props} />
       </div>
-      <p className="text-sm text-fg-muted">
+      <p className="text-base text-fg-muted">
         How these pull requests moved from open to merged is on{' '}
         <SeeAll
           to="/repos/$repoId/pr-flow"

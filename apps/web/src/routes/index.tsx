@@ -73,7 +73,7 @@ function OrgOverviewRoute() {
   // The page's h1 lives here, not in OrgOverview, so the widget stays
   // embeddable (W18-28: the landing screen had no heading at all).
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6 md:gap-8">
       <PageHeader
         title="Overview"
         description="Delivery, code health and risk across every tracked repository."

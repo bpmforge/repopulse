@@ -315,7 +315,7 @@ function CodeHealthTab() {
                   data-testid={`ch-scanner-${scanner.key}`}
                   data-state={scanner.state}
                 >
-                  <th scope="row" className="py-1.5 text-left font-normal">
+                  <th scope="row" className="py-2 text-left font-normal">
                     {CH_SCANNER_NAME[scanner.key] ?? scanner.key}
                     {scanner.tool_versions && (
                       <span className="ml-2 text-xs text-fg-muted">
@@ -325,7 +325,7 @@ function CodeHealthTab() {
                       </span>
                     )}
                   </th>
-                  <td className="py-1.5">
+                  <td className="py-2">
                     {/* The security tab's labels, so the two screens cannot
                         describe the same scan_run row in different words. */}
                     <span data-testid={`ch-scanner-state-${scanner.key}`}>
@@ -342,7 +342,7 @@ function CodeHealthTab() {
                       <ScannerErrorDetail scannerKey={scanner.key} error={scanner.error} />
                     )}
                   </td>
-                  <td className="py-1.5">
+                  <td className="py-2">
                     {scanner.last_run_at
                       ? lastRunText(
                           new Date(scanner.last_run_at).toLocaleDateString(),
@@ -350,7 +350,7 @@ function CodeHealthTab() {
                         )
                       : 'never'}
                   </td>
-                  <td className="py-1.5 text-right tabular-nums">
+                  <td className="py-2 text-right tabular-nums">
                     {/* A dash unless the run produced a count: null from the
                         API, and any state where the number would be a claim
                         about a scan that is not finished or measured nothing. */}
@@ -369,7 +369,7 @@ function CodeHealthTab() {
         <WidgetFrame title="Most complex functions" state={state} {...retry} testId="ch-complexity">
           {data &&
             (data.worst_complexity.length === 0 ? (
-              <p className="text-sm text-fg-muted" data-testid="ch-complexity-empty">
+              <p className="text-base text-fg-muted" data-testid="ch-complexity-empty">
                 {complexityEmptyCopy(data.scanners.find((s) => s.key === 'code_health_tools'))}
               </p>
             ) : (
@@ -444,7 +444,7 @@ function RuleList({
     <section data-testid={testId}>
       <h3 className="section-label">{title}</h3>
       {rules.length === 0 ? (
-        <p className="text-sm text-fg-muted">{emptyMessage}</p>
+        <p className="text-base text-fg-muted">{emptyMessage}</p>
       ) : (
         <ul className="flex flex-col">
           {rules.map((rule) => (

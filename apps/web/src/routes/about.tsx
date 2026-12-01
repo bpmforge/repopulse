@@ -86,7 +86,7 @@ export function AboutPage({ accuracy }: { accuracy: ReleaseAccuracy }) {
         {/* A source build reports the package version; an install reports its
             image tag, which may be written with a leading "v". */}
         {installed !== undefined && installed.replace(/^v/, '') !== accuracy.release && (
-          <p className="mt-2 text-xs text-fg-muted" data-testid="about-version-note">
+          <p className="mt-2 text-sm text-fg-muted" data-testid="about-version-note">
             The installed version is named by the install&rsquo;s image tag; the numbers below were
             published with the code of release {accuracy.release} that this page ships in.
           </p>
@@ -104,7 +104,7 @@ export function AboutPage({ accuracy }: { accuracy: ReleaseAccuracy }) {
             with {accuracy.measured.engine} (tool adapters: {accuracy.measured.adapters}).{' '}
             {accuracy.scope}
           </p>
-          <p className="text-xs text-fg-muted">
+          <p className="text-sm text-fg-muted">
             <strong>Precision</strong> is the share of findings that were real (TP ÷ (TP + FP)).{' '}
             <strong>Recall</strong> is the share of real defects found (TP ÷ (TP + FN)). Low rows
             stay in the table: leaving them out would turn a measurement into marketing.
@@ -178,16 +178,16 @@ export function AboutPage({ accuracy }: { accuracy: ReleaseAccuracy }) {
             </table>
           </div>
           {accuracy.notShown.map((n) => (
-            <p key={n.id} className="text-xs text-fg-muted">
+            <p key={n.id} className="text-sm text-fg-muted">
               Not listed: <code className="font-mono">{n.id}</code>. {n.reason}
             </p>
           ))}
-          <p className="text-xs text-fg-muted" data-testid="about-previous">
+          <p className="text-sm text-fg-muted" data-testid="about-previous">
             {accuracy.previous
               ? `Previous release (${accuracy.previous.release}) measured ${accuracy.previous.measured.date}.`
               : 'This is the first release with published numbers, so there is no earlier release to compare with.'}
           </p>
-          <p className="text-xs text-fg-muted">
+          <p className="text-sm text-fg-muted">
             How the numbers were produced, what they do not cover, and the per-weakness tables are
             in <code className="font-mono">{accuracy.method}</code> in the RepoPulse source.
           </p>

@@ -65,14 +65,14 @@ function DrafterNote({ drafter }: { drafter: Drafter | undefined }) {
   if (!drafter) return null;
   if (drafter.destinations.length === 0) {
     return (
-      <p className="text-xs text-fg-muted" data-testid="verified-fix-drafter">
+      <p className="text-sm text-fg-muted" data-testid="verified-fix-drafter">
         No model is set up to draft fixes, so a request will fail and say so. An admin adds one in
         Settings → Models.
       </p>
     );
   }
   return (
-    <p className="text-xs text-fg" data-testid="verified-fix-drafter">
+    <p className="text-sm text-fg" data-testid="verified-fix-drafter">
       Drafted by{' '}
       {drafter.destinations.map((d, i) => (
         <span key={`${d.provider_name}-${i}`}>
@@ -96,7 +96,7 @@ function DrafterNote({ drafter }: { drafter: Drafter | undefined }) {
 }
 
 /** The card every state of this section sits in (W26-02). */
-const CARD = 'panel flex scroll-mt-4 flex-col gap-2 px-4 pt-3.5 pb-4';
+const CARD = 'panel flex scroll-mt-4 flex-col gap-2 px-4 pt-4 pb-4';
 
 /** Where a reader's diff view choice is kept (W26-02). */
 export const DIFF_VIEW_KEY = 'repopulse.diffView';
@@ -159,12 +159,12 @@ export function VerifiedFix({ findingId }: { findingId: number }) {
 
   // W26-02: its own card in the finding's card list, titled for what a reader
   // wants from it (the change to make), whatever state the draft is in.
-  const heading = <h3 className="text-[15px] font-semibold text-fg">Suggested change</h3>;
+  const heading = <h3 className="text-base font-semibold text-fg">Suggested change</h3>;
   // W20-18 (UX_TODO AI-77; decision 2026-10-20: off means off). With AI off a
   // person cannot ask for a draft either; said here, and no button is offered.
   const off = pausedLine(data?.ai_paused, 'no fix can be drafted');
   const pausedNote = off ? (
-    <p className="text-xs text-fg-muted" data-testid="verified-fix-paused">
+    <p className="text-sm text-fg-muted" data-testid="verified-fix-paused">
       {off}
     </p>
   ) : null;
@@ -177,7 +177,7 @@ export function VerifiedFix({ findingId }: { findingId: number }) {
     return data.reason ? (
       <section id="finding-verified-fix" className={CARD} data-testid="verified-fix-ineligible">
         {heading}
-        <p className="text-xs text-fg-faint">No verified fix for this finding: {data.reason}</p>
+        <p className="text-sm text-fg-faint">No verified fix for this finding: {data.reason}</p>
       </section>
     ) : null;
   }
@@ -187,14 +187,14 @@ export function VerifiedFix({ findingId }: { findingId: number }) {
     return (
       <section id="finding-verified-fix" className={CARD} data-testid="verified-fix-rejected">
         {heading}
-        <p className="text-xs text-fg-muted">
+        <p className="text-sm text-fg-muted">
           A drafted fix did not pass the re-scan: applied to commit{' '}
           <span className="font-mono">{patch.commit_sha.slice(0, 7)}</span>, it did not clear this
           finding or it raised a new one. It is not shown, because Repo Pulse does not stand behind
           it. You can ask the model again.
         </p>
         {patch.reason ? (
-          <p className="text-xs text-fg-faint" data-testid="verified-fix-admin-reason">
+          <p className="text-sm text-fg-faint" data-testid="verified-fix-admin-reason">
             Admin only: {patch.reason}
           </p>
         ) : null}
@@ -253,14 +253,14 @@ export function VerifiedFix({ findingId }: { findingId: number }) {
             <div className="flex flex-wrap items-center gap-2">
               {heading}
               <span
-                className="inline-flex items-center gap-1 rounded-sm bg-ok/15 px-1.5 py-0.5 text-xs font-medium text-ok"
+                className="inline-flex items-center gap-1 rounded-sm bg-ok/15 px-2 py-1 text-xs font-medium text-ok"
                 data-testid="verified-fix-badge"
               >
                 <span aria-hidden="true">✓</span>
                 <span>Verified fix</span>
               </span>
             </div>
-            <p className="text-xs text-fg-muted" data-testid="verified-fix-note">
+            <p className="text-sm text-fg-muted" data-testid="verified-fix-note">
               Re-scanned: this patch was applied to commit{' '}
               <span className="font-mono">{patch.commit_sha.slice(0, 7)}</span>
               {ruleSets.length > 0 ? ` and the ${ruleSets.join(', ')} were run again` : ''}. The
@@ -293,7 +293,7 @@ export function VerifiedFix({ findingId }: { findingId: number }) {
         </div>
         {/* W20-11 (UX_TODO AI-45): "verified" proves the rules stop firing on
             this file, nothing more; said next to the diff, where it is read. */}
-        <p className="text-xs text-fg" data-testid="verified-fix-limits">
+        <p className="text-sm text-fg" data-testid="verified-fix-limits">
           <strong>Not tested:</strong> the code was not built and no tests were run, so this change
           may alter behaviour. Run your tests before merging it.
         </p>
@@ -306,7 +306,7 @@ export function VerifiedFix({ findingId }: { findingId: number }) {
           storageKey={DIFF_VIEW_KEY}
           copyButton={false}
         />
-        <p className="text-xs text-fg-muted" data-testid="verified-fix-apply">
+        <p className="text-sm text-fg-muted" data-testid="verified-fix-apply">
           {patch.model_id ? <>Drafted by {patch.model_id}. </> : null}
           Apply it from the repository root with{' '}
           <code className="font-mono">
@@ -328,11 +328,11 @@ export function VerifiedFix({ findingId }: { findingId: number }) {
     return (
       <section id="finding-verified-fix" className={CARD} data-testid="verified-fix-pending">
         {heading}
-        <p className="text-xs text-fg-muted" role="status">
+        <p className="text-sm text-fg-muted" role="status">
           Drafting a fix and re-scanning the file… This can take a minute.
         </p>
         {waited >= STALLED_AFTER_MIN ? (
-          <p className="text-xs text-fg" role="alert" data-testid="verified-fix-stalled">
+          <p className="text-sm text-fg" role="alert" data-testid="verified-fix-stalled">
             It has waited {waited} minutes and no worker has picked it up. Ask an admin to check
             that the worker is running.
           </p>
@@ -348,7 +348,7 @@ export function VerifiedFix({ findingId }: { findingId: number }) {
     <section id="finding-verified-fix" className={CARD} data-testid="verified-fix-request">
       {heading}
       {patch?.status === 'failed' ? (
-        <p className="text-xs text-fg-muted" data-testid="verified-fix-failed">
+        <p className="text-sm text-fg-muted" data-testid="verified-fix-failed">
           The last attempt could not be made
           {failedWords ? `: ${failedWords}` : patch.reason ? ` (${patch.reason})` : '.'}
           {patch.reason && failedWords ? (
@@ -357,7 +357,7 @@ export function VerifiedFix({ findingId }: { findingId: number }) {
           {noModel || off ? '' : ' You can try again.'}
         </p>
       ) : (
-        <p className="text-xs text-fg-muted">
+        <p className="text-sm text-fg-muted">
           Your configured model drafts a patch; Repo Pulse applies it to the scanned commit and
           re-runs the rules. You see it only if this finding clears and nothing new appears. Nothing
           is written to your repository.

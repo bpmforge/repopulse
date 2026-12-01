@@ -9,7 +9,7 @@
   "type": "module",
   "packageManager": "pnpm@9.15.9",
   "scripts": {
-    "lint": "eslint .",
+    "lint": "eslint . && node scripts/ui-rules/scale-lint.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json && pnpm -r --if-present run typecheck",
     "test": "node scripts/check-live-infra.mjs && vitest run",
     "test:watch": "vitest",
@@ -20,6 +20,7 @@
     "seed": "tsx packages/shared/src/testing/seed/run.ts",
     "e2e": "playwright test",
     "e2e:demo": "playwright test -c playwright.demo.config.ts",
+    "ui:rules": "node scripts/ui-rules/check.mjs",
     "dev": "node scripts/dev.mjs",
     "bootstrap": "node scripts/setup.mjs",
     "check:bundle": "pnpm --filter @repopulse/web build && node scripts/check-bundle-size.mjs",

@@ -17,12 +17,12 @@ export function DependencyWhy({ finding }: { finding: Finding }) {
     <div data-testid="dependency-why">
       <h3 className="section-label">Why this applies</h3>
       {finding.rationale && (
-        <p className="mt-1 text-sm" data-testid="finding-rationale">
+        <p className="mt-1 text-base" data-testid="finding-rationale">
           {finding.rationale}
         </p>
       )}
       {dep && (
-        <dl className="mt-1 grid grid-cols-[max-content_1fr] gap-x-3 gap-y-0.5 text-xs">
+        <dl className="mt-1 grid grid-cols-[max-content_1fr] gap-x-3 gap-y-1 text-xs">
           {tier && (
             <>
               <dt className="text-fg-muted">Reachability</dt>

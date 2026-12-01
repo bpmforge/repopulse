@@ -84,13 +84,13 @@ export function AiAuthorshipPatternsPanel({
             });
           }}
         >
-          <p className="text-xs text-fg-muted">
+          <p className="text-sm text-fg-muted">
             What marks a change as AI-authored in the AI-authored vs human comparison. The
             comparison is aggregate only and never names a person.
             {isDefaulted && (
               <>
                 {' '}
-                <span className="rounded-sm bg-surface-2 px-1.5 py-0.5 text-[11px] text-fg-muted">
+                <span className="rounded-sm bg-surface-2 px-2 py-1 text-xs text-fg-muted">
                   default
                 </span>
               </>
@@ -120,14 +120,14 @@ export function AiAuthorshipPatternsPanel({
             <button
               type="submit"
               disabled={saving}
-              className="panel-inset px-3 py-1.5 text-sm hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="panel-inset text-sm hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-10 px-3"
               data-testid="save-ai-patterns"
             >
               Save patterns
             </button>
             <button
               type="button"
-              className="px-3 py-1.5 text-sm text-fg-muted hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="text-sm text-fg-muted hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-10 px-3"
               data-testid="restore-ai-patterns"
               onClick={() =>
                 setText({
@@ -140,7 +140,7 @@ export function AiAuthorshipPatternsPanel({
               Restore defaults
             </button>
           </div>
-          <p className="text-xs text-fg-muted">
+          <p className="text-sm text-fg-muted">
             Applies the next time the comparison is read — reports and the overview tile classify on
             read, so history is re-classified too.
           </p>

@@ -52,7 +52,7 @@ export function TrendChart({
     >
       {/* W20-12 (UX_TODO DSH-75): what a point IS. The series now spans the
           selected window, and each point is that night's rolling value. */}
-      <p className="mb-1 text-xs text-fg-faint" data-testid={`trend-caption-${metric.key}`}>
+      <p className="mb-1 text-sm text-fg-faint" data-testid={`trend-caption-${metric.key}`}>
         Rolling {window} value, computed nightly — last {window}.
       </p>
       <Chart

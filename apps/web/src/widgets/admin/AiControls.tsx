@@ -92,7 +92,7 @@ export function AiControls() {
         <div className="flex flex-col gap-2" data-testid="ai-switch">
           {paused ? (
             <p
-              className="rounded-sm border border-warn/40 bg-warn/10 px-3 py-2 text-xs text-fg"
+              className="rounded-sm border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-fg"
               role="status"
               data-testid="ai-switch-off"
             >
@@ -102,7 +102,7 @@ export function AiControls() {
               any model.
             </p>
           ) : (
-            <p className="text-xs text-fg-muted" data-testid="ai-switch-on">
+            <p className="text-sm text-fg-muted" data-testid="ai-switch-on">
               AI is on. Passes, schedules, second opinions and verified-fix drafts run within the
               limits on each screen.
             </p>
@@ -121,7 +121,7 @@ export function AiControls() {
             </div>
           ) : confirmPause ? (
             <div
-              className="flex flex-col gap-1 rounded-sm border border-warn/40 bg-warn/10 px-2 py-1.5 text-xs"
+              className="flex flex-col gap-1 rounded-sm border border-warn/40 bg-warn/10 px-2 py-2 text-xs"
               data-testid="ai-switch-confirm"
             >
               <p>
@@ -130,10 +130,10 @@ export function AiControls() {
                 Work already queued is not sent. Schedules keep their settings and resume when AI is
                 switched back on. Rule-based scanning is not affected.
               </p>
-              <div className="flex gap-1.5">
+              <div className="flex gap-2">
                 <button
                   type="button"
-                  className="rounded-md border border-warn px-2 py-1 text-xs hover:bg-warn/10 disabled:opacity-50"
+                  className="rounded-md border border-warn text-xs hover:bg-warn/10 disabled:opacity-50 inline-flex items-center justify-center h-8 px-3"
                   data-testid="ai-switch-confirm-do"
                   disabled={pause.isPending}
                   onClick={() =>
@@ -165,7 +165,7 @@ export function AiControls() {
         <div className="flex flex-col gap-2" data-testid="ai-schedules">
           <h4 className="section-label">Scheduled AI passes</h4>
           {data && (data.schedules ?? []).length === 0 ? (
-            <p className="text-xs text-fg-muted" data-testid="ai-schedules-empty">
+            <p className="text-sm text-fg-muted" data-testid="ai-schedules-empty">
               No repository has a schedule. Nothing is sent to a model on a timer.
             </p>
           ) : (
@@ -246,7 +246,7 @@ export function AiControls() {
           {enabled.length > 0 ? (
             confirmAll ? (
               <div
-                className="flex flex-wrap items-center gap-1.5 text-xs"
+                className="flex flex-wrap items-center gap-2 text-xs"
                 data-testid="ai-schedules-confirm"
               >
                 <span>
@@ -255,7 +255,7 @@ export function AiControls() {
                 </span>
                 <button
                   type="button"
-                  className="rounded-md border border-warn px-2 py-1 text-xs hover:bg-warn/10 disabled:opacity-50"
+                  className="rounded-md border border-warn text-xs hover:bg-warn/10 disabled:opacity-50 inline-flex items-center justify-center h-8 px-3"
                   data-testid="ai-schedules-disable-all-do"
                   disabled={disableAll.isPending}
                   onClick={() => disableAll.mutate({}, { onSuccess: () => setConfirmAll(false) })}
@@ -281,7 +281,7 @@ export function AiControls() {
           ) : null}
           <ErrorNote error={disableAll.error} testId="ai-schedules-error" />
           {zone ? (
-            <p className="text-xs text-fg-faint">
+            <p className="text-sm text-fg-faint">
               Run windows and run times follow the server&rsquo;s time zone, {zone}; next-run times
               above are shown in your browser&rsquo;s.
             </p>
