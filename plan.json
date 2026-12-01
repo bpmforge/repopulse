@@ -14936,6 +14936,813 @@
         "2026-12-01 Brad said 'go' on the combined site and app UI-rules review (/mnt/project-files/repopulse/site-ux/UX_REVIEW_SITE_AND_APP_2026-12-01.md); rule IDs refer to docs/design/ux-rules/ui-rules-measured.md",
         "Done 2026-12-01: Run scans now sits above the Coverage table; while no scanner has run, rows drop their own Run it now, and Last run shows a dash instead of repeating never. Top actions names unsupported checks in words (test coverage). Status glyph for not-yet states is ○ instead of a stray ·. Card titles are h2 (inner h4s now h3). Three long help lines capped at 70ch. TY-4 (font weights) left as is: 500 is used in 99 places and the change is taste, not function."
       ]
+    },
+    {
+      "id": "W30-01",
+      "title": "Read-only MCP server: findings, verified patch, repo rules and risk context",
+      "phase": 30,
+      "module": "api",
+      "stories": [],
+      "write_scope": [
+        "apps/api/src/routes/mcp",
+        "apps/api/src/plugins",
+        "docs/CI_INTEGRATION.md",
+        "docs/API_DESIGN.md",
+        "plan.json"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "An MCP endpoint served by the API answers four tools: findings (by file, pull request or commit), verified_patch (by finding), repo_rules and risk_context (by file)",
+        "It authenticates with a read-only token from Settings, is workspace-filtered on every query, and reads only our database",
+        "The MCP protocol version and SDK are verified against current documentation and recorded in docs/TECH_STACK.md",
+        "Nothing in this ticket writes to a customer repository, posts a comment or sets a status (D9a)",
+        "A documented setup for one coding agent is run end to end against the demo stack"
+      ],
+      "points": 8,
+      "status": "todo",
+      "notes": [
+        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only.",
+        "Sits next to N-7 (no IDE plugin). It is a pull API like repopulse check, not an editor client. Confirm with Brad before starting.",
+        "Confirmed by Brad 2026-12-01 (\"do all recommended\"): the MCP server goes ahead as a pull API."
+      ]
+    },
+    {
+      "id": "W30-02",
+      "title": "MCP check_diff: run the fast rules over a submitted change before it is committed",
+      "phase": 30,
+      "module": "security",
+      "stories": [],
+      "write_scope": [
+        "apps/api/src/routes/mcp",
+        "packages/security/src/scanners/pr",
+        "packages/security/src/sandbox",
+        "plan.json"
+      ],
+      "depends_on": [
+        "W30-01"
+      ],
+      "acceptance": [
+        "check_diff takes a unified diff for a tracked repository and returns the findings the change would add, with evidence",
+        "Only mechanical rules run; no model call is made",
+        "The submitted code is held for the length of the check and then deleted, as a scan batch is",
+        "Median answer time on the demo repository is measured and recorded"
+      ],
+      "points": 8,
+      "status": "todo",
+      "notes": [
+        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only."
+      ]
+    },
+    {
+      "id": "W30-03",
+      "title": "MCP verify_fix: prove a patch an agent wrote by rescanning it",
+      "phase": 30,
+      "module": "security",
+      "stories": [],
+      "write_scope": [
+        "apps/api/src/routes/mcp",
+        "packages/security/src/patches",
+        "plan.json"
+      ],
+      "depends_on": [
+        "W30-01"
+      ],
+      "acceptance": [
+        "verify_fix takes a finding id and a patch and answers proven, not proven or new findings introduced, using the same rescan the verified-fix path uses",
+        "A proven patch is recorded against the finding as submitted from outside, never as drafted by Repo Pulse",
+        "Nothing is applied to any repository (D9a)"
+      ],
+      "points": 5,
+      "status": "todo",
+      "notes": [
+        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only."
+      ]
+    },
+    {
+      "id": "W30-04",
+      "title": "MCP package_check: is this package real, safe and current",
+      "phase": 30,
+      "module": "security",
+      "stories": [],
+      "write_scope": [
+        "apps/api/src/routes/mcp",
+        "packages/security/src/scanners/slopsquat",
+        "packages/security/src/scanners/dependency",
+        "plan.json"
+      ],
+      "depends_on": [
+        "W30-01"
+      ],
+      "acceptance": [
+        "package_check takes an ecosystem, name and version and reports unknown or look-alike name, known malicious, and known vulnerabilities with KEV and EPSS",
+        "It answers from the synced scan database with no network call at request time",
+        "An ecosystem the scanner cannot read answers unsupported, never clean"
+      ],
+      "points": 5,
+      "status": "todo",
+      "notes": [
+        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only."
+      ]
+    },
+    {
+      "id": "W30-05",
+      "title": "AI inventory per repository: models, SDKs, MCP servers, agent skill files and prompts",
+      "phase": 30,
+      "module": "security",
+      "stories": [],
+      "write_scope": [
+        "packages/security/src/scanners/ai-inventory",
+        "packages/shared/src/db",
+        "apps/api/src/routes/security",
+        "apps/web/src/widgets/repo",
+        "plan.json"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "A mechanical scanner over the snapshot lists model SDKs and versions, model names in code and config, MCP server configs, agent skill and rule files, and prompt files",
+        "The repository Security tab shows the inventory as a register, with the file and line for each entry",
+        "The inventory is included in the SBOM export",
+        "A repository with none of these reads as none found, and an unsupported language reads as not checked"
+      ],
+      "points": 8,
+      "status": "todo",
+      "notes": [
+        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only."
+      ]
+    },
+    {
+      "id": "W30-06",
+      "title": "Model cost rules in shadow: wasted model calls in the customer's code",
+      "phase": 30,
+      "module": "security",
+      "stories": [],
+      "write_scope": [
+        "packages/security/rulepacks/code-health",
+        "packages/security/src/scanners/code-health",
+        "packages/security/fixtures/benchmark",
+        "plan.json"
+      ],
+      "depends_on": [
+        "W30-05"
+      ],
+      "acceptance": [
+        "Rules for JS/TS and Python flag a model call inside a loop, a large fixed prompt rebuilt on every call, no reuse of an identical request, and a top-tier model used for a yes or no answer",
+        "They enter as shadow rules and follow the normal promotion rule",
+        "Each rule has labelled true and near-miss cases in the benchmark corpus, and its precision is reported",
+        "Run on Repo Pulse's own code, the result is recorded in the ticket notes"
+      ],
+      "points": 8,
+      "status": "todo",
+      "notes": [
+        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only."
+      ]
+    },
+    {
+      "id": "W30-07",
+      "title": "Rule pack in shadow for AI applications and agent config files",
+      "phase": 30,
+      "module": "security",
+      "stories": [],
+      "write_scope": [
+        "packages/security/rulepacks/semgrep",
+        "packages/security/fixtures/benchmark",
+        "docs/design/SECURITY_SUITE.md",
+        "plan.json"
+      ],
+      "depends_on": [
+        "W30-05"
+      ],
+      "acceptance": [
+        "Deterministic rules cover untrusted text reaching a prompt, model output reaching a shell, query or file path, unrestricted tool use, and suspicious instructions in agent skill and MCP config files",
+        "Every rule's licence and source is in the ledger, and the pack enters in shadow",
+        "Labelled cases are added to the benchmark and precision and recall are reported"
+      ],
+      "points": 8,
+      "status": "todo",
+      "notes": [
+        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only."
+      ]
+    },
+    {
+      "id": "W30-08",
+      "title": "Judge batch size follows the model's window",
+      "phase": 30,
+      "module": "api",
+      "stories": [],
+      "write_scope": [
+        "apps/api/src/workers/ai-judge.ts",
+        "packages/security/src/triage",
+        "docs/CONFIG.md",
+        "plan.json"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "The number of same-rule hits per judge call is derived from the routed model's prompt window, with AI_JUDGE_BATCH_SIZE still able to cap it",
+        "A local model keeps today's default of 4",
+        "On a hosted model a repository with 100 open hits is judged in at most 15 calls, shown by a test with a fixture gateway",
+        "Verdict agreement between batch 4 and the larger batch is measured on the demo repository and recorded"
+      ],
+      "points": 5,
+      "status": "todo",
+      "notes": [
+        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only."
+      ]
+    },
+    {
+      "id": "W30-09",
+      "title": "Judge remembers verdicts by content",
+      "phase": 30,
+      "module": "api",
+      "stories": [],
+      "write_scope": [
+        "apps/api/src/workers/ai-judge.ts",
+        "packages/security/src/triage",
+        "packages/shared/src/db",
+        "plan.json"
+      ],
+      "depends_on": [
+        "W30-08"
+      ],
+      "acceptance": [
+        "A judge verdict is also stored against the rule id and the normalised code it judged",
+        "A new hit with the same rule and code takes the stored verdict without a model call and is labelled as reused, with a link to the original",
+        "Memory is workspace-scoped and is dropped when the rule or the checklist version changes",
+        "A rescan of an unchanged repository makes no judge calls"
+      ],
+      "points": 8,
+      "status": "todo",
+      "notes": [
+        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only."
+      ]
+    },
+    {
+      "id": "W30-10",
+      "title": "One model call reviews a small pull request",
+      "phase": 30,
+      "module": "analysis",
+      "stories": [],
+      "write_scope": [
+        "packages/analysis/src/specialists",
+        "apps/api/src/workers/ai-pass-processor.ts",
+        "plan.json"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "A pull request or incremental review under a set size uses the combined prompt in one call instead of one call per area",
+        "Above that size the per-area path is unchanged",
+        "The seeded demo pull request still yields 6 of 6 problems, recorded from a real run"
+      ],
+      "points": 5,
+      "status": "todo",
+      "notes": [
+        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only."
+      ]
+    },
+    {
+      "id": "W30-11",
+      "title": "Merge duplicate AI findings before the second model checks them",
+      "phase": 30,
+      "module": "analysis",
+      "stories": [],
+      "write_scope": [
+        "packages/analysis/src/passes",
+        "apps/api/src/workers/second-model.ts",
+        "packages/insights/src/findings",
+        "plan.json"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "AI findings on the same file with overlapping lines and the same category are merged into one before verification",
+        "The merged finding keeps every evidence quote",
+        "On the seeded demo pull request the number of verify calls and of shown findings is recorded before and after"
+      ],
+      "points": 5,
+      "status": "todo",
+      "notes": [
+        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only."
+      ]
+    },
+    {
+      "id": "W30-12",
+      "title": "Tokens and calls by step in Settings",
+      "phase": 30,
+      "module": "api",
+      "stories": [],
+      "write_scope": [
+        "apps/api/src/routes/models",
+        "packages/shared/src/db",
+        "apps/web/src/widgets/admin",
+        "plan.json"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "Every model call records its step (first look, judge, CVE check, slop judgement, fix, verify, pull request review) with tokens in, tokens out and duration",
+        "Settings, Models shows calls and tokens per step for a chosen window",
+        "A step whose provider reports no usage shows not reported, never zero"
+      ],
+      "points": 5,
+      "status": "todo",
+      "notes": [
+        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only."
+      ]
+    },
+    {
+      "id": "W30-13",
+      "title": "Split plan.json into open and archived tickets, and give STATUS.md a short current-state block",
+      "phase": 30,
+      "module": "infra",
+      "stories": [],
+      "write_scope": [
+        "plan.json",
+        "plan.archive.json",
+        "scripts/validate-plan.mjs",
+        "docs/STATUS.md",
+        "MASTER_PROMPT.md",
+        "CLAUDE.md",
+        "plan.json"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "Done tickets move to plan.archive.json; plan.json holds only todo, in_progress and blocked tickets",
+        "The validator reads both files and every existing check still holds",
+        "docs/STATUS.md opens with a current-state block of at most 40 lines",
+        "MASTER_PROMPT.md and CLAUDE.md point a new session at the short files"
+      ],
+      "points": 3,
+      "status": "todo",
+      "notes": [
+        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only."
+      ]
+    },
+    {
+      "id": "W30-14",
+      "title": "One shared rule for non-production paths, and no empty catch without a reason",
+      "phase": 30,
+      "module": "security",
+      "stories": [],
+      "write_scope": [
+        "packages/security/src/scanners",
+        "packages/shared/src",
+        "apps/api/src/workers/code-kind.ts",
+        "apps",
+        "packages",
+        "plan.json"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "Every scanner takes its test, fixture, generated and vendored path rule from one shared definition; no scanner keeps its own copy",
+        "Scan results on the benchmark corpus are unchanged, or each difference is listed and explained",
+        "Each of the 14 empty catch blocks in non-test code either handles the error or carries a reason comment"
+      ],
+      "points": 5,
+      "status": "todo",
+      "notes": [
+        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only."
+      ]
+    },
+    {
+      "id": "W30-15",
+      "title": "Split the five most complex functions",
+      "phase": 30,
+      "module": "web",
+      "stories": [],
+      "write_scope": [
+        "apps/web/src/routes/findings",
+        "packages/security/src/scanners/anti-slop",
+        "apps/api/src/workers/ai-pass-processor.ts",
+        "apps/api/src/workers/ai-judge.ts",
+        "plan.json"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "FindingsExplorer, testIntegrity, runAntiSlopScan, the AI pass process function and runJudge are each split so that no resulting function is over complexity 30 or 150 lines",
+        "Behaviour is unchanged: existing tests pass without edits to their expectations",
+        "One pull request per function"
+      ],
+      "points": 8,
+      "status": "todo",
+      "notes": [
+        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only."
+      ]
+    },
+    {
+      "id": "W30-16",
+      "title": "Home screen opens on decisions: Decide, Fix first, Coverage",
+      "phase": 30,
+      "module": "web",
+      "stories": [],
+      "write_scope": [
+        "apps/web/src/routes/index.tsx",
+        "apps/web/src/widgets",
+        "apps/api/src/routes/org",
+        "plan.json"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "Overview leads with three blocks: items waiting on a person, the top five risks with a mark where a verified fix is ready, and what ran and what did not",
+        "KPIs with no data collapse into one line instead of a row of empty tiles",
+        "The open-findings count on Overview and the Findings badge show the same number or each carries a label that explains the difference",
+        "pnpm ui:rules still passes"
+      ],
+      "points": 8,
+      "status": "todo",
+      "notes": [
+        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only."
+      ]
+    },
+    {
+      "id": "W30-17",
+      "title": "Repository review: one report that joins security, performance, health, slop and model cost",
+      "phase": 30,
+      "module": "reports",
+      "stories": [],
+      "write_scope": [
+        "packages/reports/src",
+        "apps/api/src/routes/reports",
+        "apps/web/src/routes/reports",
+        "plan.json"
+      ],
+      "depends_on": [
+        "W30-06"
+      ],
+      "acceptance": [
+        "A report for one repository gives a short answer, the top items per area, and an ordered plan, built from stored findings and registers",
+        "Every statement in it links to the finding or measure behind it",
+        "It carries no grade (N-9)"
+      ],
+      "points": 8,
+      "status": "todo",
+      "notes": [
+        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only."
+      ]
+    },
+    {
+      "id": "W30-18",
+      "title": "Exposure tag per repository feeds the risk score",
+      "phase": 30,
+      "module": "insights",
+      "stories": [],
+      "write_scope": [
+        "packages/insights/src",
+        "packages/shared/src/db",
+        "apps/api/src/routes/repos",
+        "apps/web/src/widgets/repo",
+        "docs/design/RISK_MODEL.md",
+        "plan.json"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "A repository can be marked internet-facing, internal or not deployed, by a person or through the API",
+        "The tag enters the exposure factor of effective risk, with the catalogue version raised and the change documented",
+        "An untagged repository scores exactly as it does today"
+      ],
+      "points": 5,
+      "status": "todo",
+      "notes": [
+        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only."
+      ]
+    },
+    {
+      "id": "W30-19",
+      "title": "Report pack maps findings to OWASP Top 10, ASVS and PCI DSS",
+      "phase": 30,
+      "module": "reports",
+      "stories": [],
+      "write_scope": [
+        "packages/reports/src",
+        "packages/security/src/catalogue.ts",
+        "docs/design/REPORTS.md",
+        "plan.json"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "Findings that carry a CWE are mapped to OWASP Top 10, ASVS and PCI DSS requirements from a versioned, sourced table",
+        "The PDF pack has a section per framework listing open and fixed findings by requirement",
+        "A requirement no scanner covers reads as not assessed, never as passed"
+      ],
+      "points": 8,
+      "status": "todo",
+      "notes": [
+        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only."
+      ]
+    },
+    {
+      "id": "W30-20",
+      "title": "Scan Repo Pulse with Repo Pulse at each release and publish the result",
+      "phase": 30,
+      "module": "infra",
+      "stories": [],
+      "write_scope": [
+        "docs/RELEASE.md",
+        "docs/release-notes",
+        "scripts",
+        "plan.json"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "The release procedure includes a scan of the release commit by the release build",
+        "Open findings by area and the accuracy figures are published with the release notes",
+        "Any finding of high risk is fixed or explained before the tag"
+      ],
+      "points": 3,
+      "status": "todo",
+      "notes": [
+        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only."
+      ]
+    },
+    {
+      "id": "W30-21",
+      "title": "Judge skips rules with a proven record",
+      "phase": 30,
+      "module": "api",
+      "stories": [],
+      "write_scope": [
+        "apps/api/src/workers/ai-judge.ts",
+        "packages/security/src/rules",
+        "apps/web/src/widgets/findings",
+        "docs/CONFIG.md",
+        "plan.json"
+      ],
+      "depends_on": [
+        "W30-09"
+      ],
+      "acceptance": [
+        "A rule with at least 50 judge verdicts of which at least 95% were real is not sent to the judge; both thresholds are settings",
+        "Its hits show 'not AI reviewed: this rule is right N% of the time' with the count behind the figure",
+        "A sample of the rule's new hits is still judged, and the rule returns to full judging when its measured rate falls below the threshold",
+        "Nothing is suppressed or closed by this path (tested)"
+      ],
+      "points": 5,
+      "status": "todo",
+      "notes": [
+        "Filed 2026-12-01 from the product review Part 3 and Brad's decisions that day (\"do all recommended\", then \"yes\" to the judge skip). Not started; tickets only."
+      ]
+    },
+    {
+      "id": "W30-22",
+      "title": "A patch that leaves the file unparseable is refused",
+      "phase": 30,
+      "module": "security",
+      "stories": [],
+      "write_scope": [
+        "packages/security/src/patches",
+        "plan.json"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "A test first shows what happens today when a patch breaks the file's syntax and the rule engine skips it; the result is recorded in the ticket notes",
+        "The verify step checks that the patched file parses for every language a runner covers and refuses the patch with a plain reason when it does not",
+        "A language with no parser available reads as parse not checked on the patch record"
+      ],
+      "points": 3,
+      "status": "todo",
+      "notes": [
+        "Filed 2026-12-01 from the product review Part 3 and Brad's decisions that day (\"do all recommended\", then \"yes\" to the judge skip). Not started; tickets only."
+      ]
+    },
+    {
+      "id": "W30-23",
+      "title": "Name the level of proof on every fix",
+      "phase": 30,
+      "module": "web",
+      "stories": [],
+      "write_scope": [
+        "packages/security/src/patches",
+        "packages/shared/src/db",
+        "apps/api/src/routes/patches",
+        "apps/web/src/widgets/findings",
+        "docs/tour/fixes.md",
+        "plan.json"
+      ],
+      "depends_on": [
+        "W30-22"
+      ],
+      "acceptance": [
+        "A fix carries one of three levels: rule no longer matches, second check agrees, test passes in your CI",
+        "The finding page, the fixes list, the CI output and the report pack show the level in words, never the single word verified",
+        "Existing verified patches are shown at the first level"
+      ],
+      "points": 5,
+      "status": "todo",
+      "notes": [
+        "Filed 2026-12-01 from the product review Part 3 and Brad's decisions that day (\"do all recommended\", then \"yes\" to the judge skip). Not started; tickets only."
+      ]
+    },
+    {
+      "id": "W30-24",
+      "title": "Second independent check on a patched file",
+      "phase": 30,
+      "module": "security",
+      "stories": [],
+      "write_scope": [
+        "packages/security/src/patches",
+        "apps/api/src/workers/ai-fix.ts",
+        "apps/api/src/workers/second-model.ts",
+        "plan.json"
+      ],
+      "depends_on": [
+        "W30-23"
+      ],
+      "acceptance": [
+        "After the rescan passes, any other rule that covers the same weakness class is run on the patched file",
+        "The second model, never the one that drafted the patch, is asked whether the weakness is still present in another form, with evidence required for a yes",
+        "A yes holds the fix at the first proof level and shows the reason; it never deletes the patch",
+        "Agreement and disagreement counts are recorded per model"
+      ],
+      "points": 8,
+      "status": "todo",
+      "notes": [
+        "Filed 2026-12-01 from the product review Part 3 and Brad's decisions that day (\"do all recommended\", then \"yes\" to the judge skip). Not started; tickets only."
+      ]
+    },
+    {
+      "id": "W30-25",
+      "title": "A test ships with the patch, and the customer's run of it reports back",
+      "phase": 30,
+      "module": "security",
+      "stories": [],
+      "write_scope": [
+        "packages/security/src/patches",
+        "apps/api/src/routes/patches",
+        "apps/api/src/routes/mcp",
+        "docs/CI_INTEGRATION.md",
+        "plan.json"
+      ],
+      "depends_on": [
+        "W30-23",
+        "W30-03"
+      ],
+      "acceptance": [
+        "For languages with a supported test layout, the fix includes a small test meant to fail before the patch and pass after",
+        "Repo Pulse does not run it (N-2); repopulse check and the MCP verify_fix tool accept the before and after results from the customer's own run",
+        "A reported pass raises the fix to the top proof level, recorded with who reported it and for which commit",
+        "Nothing is written to a repository (D9a)"
+      ],
+      "points": 8,
+      "status": "todo",
+      "notes": [
+        "Filed 2026-12-01 from the product review Part 3 and Brad's decisions that day (\"do all recommended\", then \"yes\" to the judge skip). Not started; tickets only."
+      ]
+    },
+    {
+      "id": "W30-26",
+      "title": "Measure the fixer on known vulnerable and fixed pairs",
+      "phase": 30,
+      "module": "security",
+      "stories": [],
+      "write_scope": [
+        "packages/security/fixtures/benchmark",
+        "packages/security/src/benchmark",
+        "docs/BENCHMARKS.md",
+        "plan.json"
+      ],
+      "depends_on": [
+        "W30-23"
+      ],
+      "acceptance": [
+        "A pinned corpus of public vulnerable and fixed pairs, with licences and commit ids, is added to the benchmark",
+        "For each pair the fixer drafts a patch for the vulnerable side; the share that reach each proof level is reported per language and per model",
+        "The figures are published with each release"
+      ],
+      "points": 8,
+      "status": "todo",
+      "notes": [
+        "Filed 2026-12-01 from the product review Part 3 and Brad's decisions that day (\"do all recommended\", then \"yes\" to the judge skip). Not started; tickets only."
+      ]
+    },
+    {
+      "id": "W30-27",
+      "title": "Rule Lab: scan a pinned set of public repositories on our own install",
+      "phase": 30,
+      "module": "infra",
+      "stories": [],
+      "write_scope": [
+        "tools/rule-lab",
+        "docs/design/RULE_LAB.md",
+        "docs/STATUS.md",
+        "plan.json"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "A runner scans a pinned list of public repositories through the product's own tarball path on a bpmforge install; no customer data is involved and nothing is cloned (C1)",
+        "The list records each repository's licence and commit; results are stored per rule and per repository",
+        "Forge calls go through the budgeted client and stay inside its rate budget",
+        "docs/design/RULE_LAB.md states the loop: find, draft, test on pairs, measure wide, publish"
+      ],
+      "points": 8,
+      "status": "todo",
+      "notes": [
+        "Filed 2026-12-01 from the product review Part 3 and Brad's decisions that day (\"do all recommended\", then \"yes\" to the judge skip). Not started; tickets only."
+      ]
+    },
+    {
+      "id": "W30-28",
+      "title": "Rule Lab: draft rules from public CVE fix commits",
+      "phase": 30,
+      "module": "security",
+      "stories": [],
+      "write_scope": [
+        "tools/rule-lab",
+        "packages/security/src/rules",
+        "packages/security/rulepacks",
+        "plan.json"
+      ],
+      "depends_on": [
+        "W30-27"
+      ],
+      "acceptance": [
+        "Advisories that link to a fix commit are turned into before and after pairs",
+        "A drafted rule is kept only if it fires on the before side and is silent on the after side, and it enters as a shadow candidate with its source advisory recorded",
+        "No path promotes a rule or changes an existing one (tested)",
+        "The first batch reports pairs tried, rules kept and rules thrown out"
+      ],
+      "points": 8,
+      "status": "todo",
+      "notes": [
+        "Filed 2026-12-01 from the product review Part 3 and Brad's decisions that day (\"do all recommended\", then \"yes\" to the judge skip). Not started; tickets only."
+      ]
+    },
+    {
+      "id": "W30-29",
+      "title": "Rule Lab: measure each shadow rule wide and publish its precision with the rulepack",
+      "phase": 30,
+      "module": "security",
+      "stories": [],
+      "write_scope": [
+        "tools/rule-lab",
+        "packages/security/src/rules/lifecycle.ts",
+        "packages/security/rulepacks",
+        "docs/BENCHMARKS.md",
+        "plan.json"
+      ],
+      "depends_on": [
+        "W30-27",
+        "W30-08"
+      ],
+      "acceptance": [
+        "Every shadow rule's hits across the Lab's repositories are judged and its precision recorded with the hit count",
+        "Each rulepack release lists every rule with its measured precision",
+        "A Lab result sets a rule's starting state on install only; the install's own promotion rule (20 findings, 30 days, under 20% false) can still demote it (Brad, 2026-12-01)",
+        "The judge calls and tokens the measurement used are reported"
+      ],
+      "points": 8,
+      "status": "todo",
+      "notes": [
+        "Filed 2026-12-01 from the product review Part 3 and Brad's decisions that day (\"do all recommended\", then \"yes\" to the judge skip). Not started; tickets only."
+      ]
+    },
+    {
+      "id": "W30-30",
+      "title": "Disclosure policy for weaknesses the Rule Lab finds in public projects",
+      "phase": 30,
+      "module": "infra",
+      "stories": [],
+      "write_scope": [
+        "docs/DISCLOSURE.md",
+        "SECURITY.md",
+        "tools/rule-lab",
+        "plan.json"
+      ],
+      "depends_on": [
+        "W30-27"
+      ],
+      "acceptance": [
+        "docs/DISCLOSURE.md says a real weakness found in someone else's project is reported privately to its maintainers and is never published by us before they act",
+        "Lab output that names a weakness in a third-party project is kept out of the repository, the rulepack and release notes; only rule-level counts are published",
+        "Reported items are tracked in a private list with date and status"
+      ],
+      "points": 2,
+      "status": "todo",
+      "notes": [
+        "Filed 2026-12-01 from the product review Part 3 and Brad's decisions that day (\"do all recommended\", then \"yes\" to the judge skip). Not started; tickets only."
+      ]
+    },
+    {
+      "id": "W30-31",
+      "title": "repopulse fix apply: the customer's own hands apply a proven patch",
+      "phase": 30,
+      "module": "api",
+      "stories": [],
+      "write_scope": [
+        "tools/repopulse-cli",
+        "apps/api/src/routes/patches",
+        "docs/CI_INTEGRATION.md",
+        "plan.json"
+      ],
+      "depends_on": [
+        "W30-23"
+      ],
+      "acceptance": [
+        "repopulse fix apply <finding> fetches the proven patch with a read-only token and applies it to the checkout it is run in; it refuses when the file has changed since the scanned commit",
+        "It prints the proof level and the diff before applying, and never commits, pushes or opens a pull request itself",
+        "The Repo Pulse server still holds no write scope and makes no forge write (D9a); the existing no-forge-write test covers the new route",
+        "docs/CI_INTEGRATION.md shows a developer flow and a CI flow in which the customer's own token opens the pull request"
+      ],
+      "points": 5,
+      "status": "todo",
+      "notes": [
+        "Filed 2026-12-01 on Brad's \"do what you recommend\". Fix pull requests from Repo Pulse stay out (D9a); this closes the convenience gap with the customer's own credentials. Not started."
+      ]
     }
   ]
 }
