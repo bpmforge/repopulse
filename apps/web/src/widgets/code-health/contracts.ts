@@ -48,7 +48,7 @@ export interface OrgCodeHealth {
 }
 
 export const CH_SCANNER_STATE_LABEL: Record<ChScannerState, string> = {
-  never_run: '· has never run',
+  never_run: '○ has never run',
   ok: '✓ ran clean',
   error: '✕ last run failed',
   partial: '! last run was cut short — findings are incomplete',

@@ -141,3 +141,13 @@ describe('what the score leaves out, and closing (W20-12)', () => {
     expect(screen.queryByTestId('health-why-popover')).toBeNull();
   });
 });
+
+// W29-01 (HI-5, LX-4): the badge sits next to the security score in the repo
+// header, so a bare "71" needs a visible name.
+describe('health label', () => {
+  it('names the badge on screen', () => {
+    render(<HealthWhy health={{ score: 71, letter: 'C', basis: 'Tier-1 only', breakdown: [] }} />);
+    expect(screen.getByTestId('health-label')).toHaveTextContent('Health');
+    expect(screen.getByTestId('health-badge')).toHaveTextContent('71');
+  });
+});

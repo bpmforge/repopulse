@@ -14818,6 +14818,124 @@
         "2026-11-30 Brad chose 'Merge, tag, start W28' after the UX rules review (docs/design/ux-rules/UX_RULES_REVIEW_2026-11-30.md); rule IDs refer to docs/design/ux-rules/ui-rules-measured.md (attest v3.17.0)",
         "Done 2026-12-01: forge-token expiry and forge-link warnings are cards with a real button leading Next actions (the unlinked state also keeps My Focus's own empty state), plus a dot on Settings in the rail and drawer; the shell keeps only the demo strip. Connected tracks on the models wizard (numbered marks joined by a line), Finish setting up and the Setup checklist (track-v utility). One scrim utility (70% of the page colour, no blur) on all six overlays; the triage queue now sits on a panel over it. table-plain headers are sticky, and from 1280px a table's sideways-scroll box lets go so the header actually sticks (the checker now fails a sticky header caught by such a box). Published accuracy is shown beside AI verdicts, saying it covers deterministic checks only and AI verdicts are not measured yet (release-accuracy.json scope). Coloured severity badge in the finding detail and triage queue; theme-color meta (follows the in-app theme); touch-action: manipulation on controls."
       ]
+    },
+    {
+      "id": "W29-01",
+      "title": "Label the health score and lead each KPI row with one metric (HI-5, LX-4, HI-2)",
+      "phase": 29,
+      "module": "web",
+      "stories": [],
+      "write_scope": [
+        "apps/web/src/components/**",
+        "apps/web/src/widgets/**",
+        "apps/web/src/routes/**",
+        "apps/web/src/views/**",
+        "apps/web/src/styles/theme.css",
+        "docs/STATUS.md",
+        "plan.json"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "The repo header shows a visible 'Health' label beside the health badge, so the badge is not a bare number next to the security score",
+        "Pulse Current values, the Security summary and Overview Delivery KPIs each show one lead metric large and the rest smaller and unboxed",
+        "pnpm ui:rules still 9/9 PASS"
+      ],
+      "points": 3,
+      "status": "done",
+      "notes": [
+        "2026-12-01 Brad said 'go' on the combined site and app UI-rules review (/mnt/project-files/repopulse/site-ux/UX_REVIEW_SITE_AND_APP_2026-12-01.md); rule IDs refer to docs/design/ux-rules/ui-rules-measured.md",
+        "Done 2026-12-01: visible \"Health\" label beside the health badge in the repo header; KpiTile gets a lead prop (lead keeps the inset panel and text-3xl, others text-xl without a box); KpiRow (Pulse Current values, Overview Delivery KPIs) and the Security summary lead with their first metric across two columns."
+      ]
+    },
+    {
+      "id": "W29-02",
+      "title": "One filled primary button per view and buttons named for what they do (HI-1, WG-6)",
+      "phase": 29,
+      "module": "web",
+      "stories": [],
+      "write_scope": [
+        "apps/web/src/components/**",
+        "apps/web/src/widgets/**",
+        "apps/web/src/routes/**",
+        "apps/web/src/views/**",
+        "apps/web/src/styles/theme.css",
+        "docs/STATUS.md",
+        "plan.json"
+      ],
+      "depends_on": [
+        "W29-01"
+      ],
+      "acceptance": [
+        "Reports, Settings > Models and the finding detail each have exactly one filled primary button; the other action is secondary",
+        "The models wizard's generic 'Continue' names the step it runs",
+        "pnpm ui:rules still 9/9 PASS"
+      ],
+      "points": 2,
+      "status": "done",
+      "notes": [
+        "2026-12-01 Brad said 'go' on the combined site and app UI-rules review (/mnt/project-files/repopulse/site-ux/UX_REVIEW_SITE_AND_APP_2026-12-01.md); rule IDs refer to docs/design/ux-rules/ui-rules-measured.md",
+        "Done 2026-12-01: Reports keeps Generate filled and Schedule becomes bordered; Settings > Models keeps the wizard button filled and Save routing becomes bordered; on Findings, Triage this page steps back to bordered while a finding is open (its Confirm is the filled one). The wizard's first button reads \"Next: connect and test\" (was \"Continue\")."
+      ]
+    },
+    {
+      "id": "W29-03",
+      "title": "Phone finding detail as an opaque sheet with a real back button; repo tabs peek (LW-2, LX-3, LW-1)",
+      "phase": 29,
+      "module": "web",
+      "stories": [],
+      "write_scope": [
+        "apps/web/src/components/**",
+        "apps/web/src/widgets/**",
+        "apps/web/src/routes/**",
+        "apps/web/src/views/**",
+        "apps/web/src/styles/theme.css",
+        "docs/STATUS.md",
+        "plan.json"
+      ],
+      "depends_on": [
+        "W29-02"
+      ],
+      "acceptance": [
+        "Under 640 px the full-screen finding detail is opaque (no page text between its cards) and starts with a 44 px '← Findings' back button",
+        "Under 640 px the repo tab row shows at least 48 px of the next tab when it scrolls",
+        "pnpm ui:rules still 9/9 PASS"
+      ],
+      "points": 2,
+      "status": "done",
+      "notes": [
+        "2026-12-01 Brad said 'go' on the combined site and app UI-rules review (/mnt/project-files/repopulse/site-ux/UX_REVIEW_SITE_AND_APP_2026-12-01.md); rule IDs refer to docs/design/ux-rules/ui-rules-measured.md",
+        "Done 2026-12-01: on Findings and a repo's Findings tab the full-screen detail is now an opaque bg-bg sheet (was the 70% scrim) and opens with a 44 px bordered \"← Findings\" back button at the top left. Under 640 px the repo tabs wrap onto two rows instead of scrolling, so no tab is hidden behind a fade."
+      ]
+    },
+    {
+      "id": "W29-04",
+      "title": "Security coverage without 19 repeated actions; copy and heading nits (LW-6, LX-4, GL-7, WG-11, TY-4, GL-8)",
+      "phase": 29,
+      "module": "web",
+      "stories": [],
+      "write_scope": [
+        "apps/web/src/components/**",
+        "apps/web/src/widgets/**",
+        "apps/web/src/routes/**",
+        "apps/web/src/views/**",
+        "apps/web/src/styles/theme.css",
+        "docs/STATUS.md",
+        "plan.json"
+      ],
+      "depends_on": [
+        "W29-03"
+      ],
+      "acceptance": [
+        "When no scanner has run, the Coverage table offers one 'Run all' action above it and rows don't repeat 'never' in two columns",
+        "No raw keys in UI copy (test_coverage), no stray leading '·' on status text, card titles are h2 under the page h1, help text capped at about 70ch",
+        "pnpm ui:rules still 9/9 PASS"
+      ],
+      "points": 3,
+      "status": "done",
+      "notes": [
+        "2026-12-01 Brad said 'go' on the combined site and app UI-rules review (/mnt/project-files/repopulse/site-ux/UX_REVIEW_SITE_AND_APP_2026-12-01.md); rule IDs refer to docs/design/ux-rules/ui-rules-measured.md",
+        "Done 2026-12-01: Run scans now sits above the Coverage table; while no scanner has run, rows drop their own Run it now, and Last run shows a dash instead of repeating never. Top actions names unsupported checks in words (test coverage). Status glyph for not-yet states is ○ instead of a stray ·. Card titles are h2 (inner h4s now h3). Three long help lines capped at 70ch. TY-4 (font weights) left as is: 500 is used in 99 places and the change is taste, not function."
+      ]
     }
   ]
 }

@@ -161,12 +161,12 @@ export function CoverageMap({ repoId }: { repoId: string | number }) {
                 {SCANNER_GAP_ORDER.filter((reason) => items.some((s) => s.reason === reason)).map(
                   (reason) => (
                     <div key={reason} data-testid={`coverage-scanners-${reason}`}>
-                      <h4 className="font-medium">
+                      <h3 className="font-medium">
                         {SCANNER_GAP_LABEL[reason]}{' '}
                         <span className="font-normal text-fg-muted">
                           ({items.filter((s) => s.reason === reason).length})
                         </span>
-                      </h4>
+                      </h3>
                       <ul className="mt-1 flex flex-col gap-1">
                         {items
                           .filter((s) => s.reason === reason)

@@ -403,7 +403,7 @@ describe('Scope column (W23-01, W23-03, W23-08)', () => {
       />,
     );
     expect(screen.getByRole('columnheader', { name: 'Scope' })).toBeInTheDocument();
-    expect(screen.getByTestId('scanner-last-run-semgrep').textContent).toBe('never');
+    expect(screen.getByTestId('scanner-last-run-semgrep').textContent).toBe('—');
     expect(screen.queryByTestId('scanner-scope-semgrep')).toBeNull();
   });
 
@@ -505,5 +505,33 @@ describe('Full rescan from the table (W23-08)', () => {
     await userEvent.click(screen.getByLabelText('Full rescan of Semgrep'));
     await userEvent.click(screen.getByRole('button', { name: 'Re-run: Semgrep' }));
     await vi.waitFor(() => expect(bodyOf()).toEqual({ scanner_key: 'semgrep', force: true }));
+  });
+});
+
+describe('one run action when nothing has run (W29-04, LW-6)', () => {
+  const renderManaged = (scanners: ScannerStatus[]) =>
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <ScannerStatusList scanners={scanners} manage={{ repoId: '42', invalidate: [] }} />
+      </QueryClientProvider>,
+    );
+  const unrun = (key: string) =>
+    scanner({
+      key,
+      display_name: key,
+      state: 'never_run',
+      last_run_at: null,
+      last_run_status: null,
+    });
+
+  it('drops the per-row "Run it now" when no scanner has ever run', () => {
+    renderManaged([unrun('semgrep'), unrun('gitleaks')]);
+    expect(screen.queryByRole('button', { name: /Run it now/ })).toBeNull();
+    expect(screen.getByTestId('scanner-last-run-semgrep').textContent).toBe('—');
+  });
+
+  it('keeps it once another scanner has run, since then it is the odd one out', () => {
+    renderManaged([unrun('semgrep'), scanner({ key: 'secrets' })]);
+    expect(screen.getByRole('button', { name: /Run it now: semgrep/ })).toBeInTheDocument();
   });
 });

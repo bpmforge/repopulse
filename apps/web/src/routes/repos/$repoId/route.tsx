@@ -212,7 +212,10 @@ function RepoLayout() {
       <div className="relative">
         <nav
           ref={groupStrip}
-          className="flex gap-1 overflow-x-auto border-b border-border pb-0"
+          // W29-03 (LW-1): on a phone the six sections wrap onto two rows
+          // instead of scrolling; the cut-off tab peeked only 8 to 20 px, too
+          // little to say there was more.
+          className="flex gap-1 overflow-x-auto border-b border-border pb-0 max-sm:flex-wrap max-sm:overflow-x-visible"
           data-testid="repo-tabs"
           aria-label="Repository sections"
         >
@@ -237,10 +240,6 @@ function RepoLayout() {
             );
           })}
         </nav>
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-bg to-transparent sm:hidden"
-        />
       </div>
       {current.group.tabs.length > 1 && (
         <nav

@@ -404,7 +404,7 @@ export function ScheduledPasses({ repoId, isAdmin }: { repoId: string; isAdmin: 
             data-testid="schedule-egress"
             data-leaves={egress.leaves_network ? 'true' : 'false'}
           >
-            <h4 className="section-label">Where source would be sent</h4>
+            <h3 className="section-label">Where source would be sent</h3>
             <p className="mt-1" data-testid="schedule-egress-sentence">
               {egress.sentence}
             </p>
@@ -530,7 +530,7 @@ export function ScheduledPasses({ repoId, isAdmin }: { repoId: string; isAdmin: 
       ) : null}
 
       <div>
-        <h4 className="section-label">Last scheduled runs</h4>
+        <h3 className="section-label">Last scheduled runs</h3>
         {data.runs.length === 0 ? (
           <p className="mt-1 text-sm text-fg-muted" data-testid="schedule-runs-empty">
             None yet.{' '}

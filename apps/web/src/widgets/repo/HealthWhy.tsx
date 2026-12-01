@@ -163,6 +163,11 @@ export function HealthWhy({ health, repoId, search }: Props) {
 
   return (
     <div className="relative flex items-center gap-2" data-testid="health-why" ref={rootRef}>
+      {/* W29-01 (HI-5, LX-4): the badge sits beside the security score, so it
+          needs a visible name; the badge's own aria-label already says it. */}
+      <span className="text-sm text-fg-muted" aria-hidden="true" data-testid="health-label">
+        Health
+      </span>
       <HealthBadge score={health.score} />
       <button
         type="button"

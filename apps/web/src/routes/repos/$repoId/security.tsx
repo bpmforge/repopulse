@@ -105,17 +105,10 @@ function SecurityTab() {
         testId="security-coverage"
         id="security-coverage"
       >
-        {/* W20-08 (UX_TODO FND-07): admins switch scanners on and off here. */}
-        {data && (
-          <ScannerStatusList
-            scanners={data.scanners}
-            manage={isAdmin ? { repoId, invalidate: [queryKeyFor(descriptor)] } : null}
-          />
-        )}
-        {data?.tooling && <ScanToolingNote tooling={data.tooling} />}
         {/* W16-10 (F15). This table said "never run" for every scanner and
-            offered no way to change that. */}
-        <div className="mt-3">
+            offered no way to change that. W29-04 (LW-6): above the table, as
+            the one run-everything action; rows no longer repeat it. */}
+        <div className="mb-3">
           <RunScanButton
             repoId={repoId}
             invalidate={[queryKeyFor(descriptor)]}
@@ -126,6 +119,14 @@ function SecurityTab() {
             {...(me?.role ? { canRun: isAdmin } : {})}
           />
         </div>
+        {/* W20-08 (UX_TODO FND-07): admins switch scanners on and off here. */}
+        {data && (
+          <ScannerStatusList
+            scanners={data.scanners}
+            manage={isAdmin ? { repoId, invalidate: [queryKeyFor(descriptor)] } : null}
+          />
+        )}
+        {data?.tooling && <ScanToolingNote tooling={data.tooling} />}
       </WidgetFrame>
 
       {/* W20-13 (UX_TODO FND-32): the findings themselves sit right under
@@ -213,7 +214,7 @@ function SecurityTab() {
       {/* W24-04 (UX review: the AI panel was buried here, under the scanner
           table and the open findings). It has its own tab now; one line says
           where it went, for people who learned to look here. */}
-      <p className="text-sm text-fg-muted" data-testid="security-ai-pass-moved">
+      <p className="max-w-[70ch] text-sm text-fg-muted" data-testid="security-ai-pass-moved">
         The AI review pass (start a pass, its history and its schedule) is on the{' '}
         <Link
           to="/repos/$repoId/ai-review"
@@ -525,19 +526,26 @@ function SecuritySummary({ data }: { data: RepoSecurity }) {
     },
   ];
   return (
+    // W29-01 (HI-2): open security findings lead (two columns, large number);
+    // the other four are secondary links without a box.
     <ul
-      className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
+      className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
       data-testid="security-summary"
     >
-      {stats.map((s) => (
-        <li key={s.key} className="min-w-0">
+      {stats.map((s, i) => (
+        <li key={s.key} className={`min-w-0 ${i === 0 ? 'col-span-2' : ''}`}>
           <a
             href={s.href}
-            className="panel flex h-full flex-col gap-1 px-4 py-3 hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className={`flex h-full flex-col gap-1 px-4 py-3 hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${i === 0 ? 'panel' : 'rounded-md border border-transparent'}`}
             data-testid={`security-summary-${s.key}`}
+            data-lead={i === 0 ? 'true' : 'false'}
           >
             <span className="text-xs text-fg-muted">{s.label}</span>
-            <span className="text-xl font-semibold tabular-nums text-fg">{s.value}</span>
+            <span
+              className={`${i === 0 ? 'text-3xl' : 'text-xl'} font-semibold tabular-nums text-fg`}
+            >
+              {s.value}
+            </span>
             {s.sub && <span className="text-xs text-fg-muted">{s.sub}</span>}
           </a>
         </li>

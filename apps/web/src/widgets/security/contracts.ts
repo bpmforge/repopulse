@@ -381,7 +381,7 @@ export function dependencyEmptyCopy(scanner: ScannerStatus | undefined): string 
 
 export const SCANNER_STATE_LABEL: Record<ScannerState, string> = {
   not_enabled: '○ not enabled — nothing has looked',
-  never_run: '· enabled, has never run',
+  never_run: '○ enabled, has never run',
   ok: '✓ ran clean',
   // A scan in flight has no result, and "ran clean" about one that has not
   // finished is a claim with nothing behind it. A checklist takes minutes.

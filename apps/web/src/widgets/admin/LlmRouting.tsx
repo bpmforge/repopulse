@@ -642,7 +642,9 @@ export function LlmRouting() {
               setSavedKey(null);
               save.mutate(body(), { onSuccess: () => setSavedKey(sent) });
             }}
-            className="rounded-sm border border-border bg-accent-strong px-3 py-2 text-sm text-accent-fg disabled:opacity-50"
+            // W29-02 (HI-1): the models wizard above owns the page's one filled
+            // button; saving routing is a bordered secondary action.
+            className="rounded-sm border border-border px-3 py-2 text-sm text-fg hover:border-accent disabled:opacity-50"
           >
             {save.isPending ? 'Saving…' : 'Save routing'}
           </button>

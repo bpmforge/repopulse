@@ -43,7 +43,9 @@ export const SCANNER_COST: Record<string, string> = {
 };
 
 function when(iso: string | null): string {
-  if (!iso) return 'never';
+  // W29-04 (LX-4): a dash, not "never". The State column already says the
+  // scanner has never run; saying it twice per row was 19 repeated words.
+  if (!iso) return '—';
   const date = new Date(iso);
   return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 }
@@ -189,6 +191,9 @@ export function ScannerStatusList({ scanners, manage = null }: Props) {
   const problems = scanners.filter((s) => (STATE_ORDER[s.state] ?? 9) <= 3).length;
   const idle = scanners.filter((s) => s.state === 'nothing_scanned').length;
   const idleText = idle > 0 ? ` ${idle} had nothing to scan this time.` : '';
+  // W29-04 (LW-6): when nothing has run yet, the one "Run scans now" above the
+  // table is the action. A "Run it now" on every row repeated it 19 times.
+  const noneRan = scanners.every((s) => s.last_run_at == null);
   return (
     // W21-01: at phone width the six columns ran 103px past the page; the
     // table scrolls inside its own region instead.
@@ -295,7 +300,8 @@ export function ScannerStatusList({ scanners, manage = null }: Props) {
                 {manage &&
                   scanner.registered &&
                   scanner.enabled &&
-                  RERUN_STATES.includes(scanner.state) && (
+                  RERUN_STATES.includes(scanner.state) &&
+                  !(noneRan && scanner.state === 'never_run') && (
                     <RerunScanner scanner={scanner} manage={manage} />
                   )}
               </td>

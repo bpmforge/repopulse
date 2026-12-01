@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { WidgetFrame, frameState } from '../../components/index.js';
 import { useApiQuery } from '../../api/useApiQuery.js';
 import type { TopActionItem, TopActionsCoverage, TopActionsResponse } from './contracts.js';
+import { DIMENSION_LABEL } from '../findings/contracts.js';
 import { reposParam, withRepos } from '../scopeRepos.js';
 import { ForgeTokenBanner } from '../admin/ForgeTokenExpiry.js';
 import { ForgeLinkBanner } from '../auth/ForgeLinkBanner.js';
@@ -221,7 +222,11 @@ function CoverageNote({ coverage }: { coverage: TopActionsCoverage }) {
       )}
       {coverage.unsupported.length > 0 && (
         <p className="text-sm" data-testid="top-actions-unsupported">
-          Not available in this release: {coverage.unsupported.join(', ')}.
+          Not available in this release:{' '}
+          {coverage.unsupported
+            .map((k) => (DIMENSION_LABEL[k] ?? k.replace(/_/g, ' ')).toLowerCase())
+            .join(', ')}
+          .
         </p>
       )}
     </div>

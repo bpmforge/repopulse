@@ -49,3 +49,20 @@ describe('KpiTile delta caption', () => {
     expect(caption.textContent?.trim()).not.toBe('—');
   });
 });
+
+// W29-01 (HI-2): a row leads with one metric; the rest are secondary.
+describe('KpiTile lead', () => {
+  it('keeps the box and the large number only on the lead tile', () => {
+    const { rerender } = render(<KpiTile label="Review coverage" value="100" unit="%" />);
+    const lead = screen.getByTestId('kpi-tile');
+    expect(lead).toHaveAttribute('data-lead', 'true');
+    expect(lead.className).toMatch(/panel-inset/);
+    expect(screen.getByText('100').className).toMatch(/text-3xl/);
+
+    rerender(<KpiTile label="CI pass rate" value="80" unit="%" lead={false} />);
+    const secondary = screen.getByTestId('kpi-tile');
+    expect(secondary).toHaveAttribute('data-lead', 'false');
+    expect(secondary.className).not.toMatch(/panel-inset/);
+    expect(screen.getByText('80').className).toMatch(/text-xl/);
+  });
+});

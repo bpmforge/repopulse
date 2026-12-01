@@ -163,7 +163,7 @@ export function AiControls() {
         </div>
 
         <div className="flex flex-col gap-2" data-testid="ai-schedules">
-          <h4 className="section-label">Scheduled AI passes</h4>
+          <h3 className="section-label">Scheduled AI passes</h3>
           {data && (data.schedules ?? []).length === 0 ? (
             <p className="text-sm text-fg-muted" data-testid="ai-schedules-empty">
               No repository has a schedule. Nothing is sent to a model on a timer.
