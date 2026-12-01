@@ -103,8 +103,10 @@ export function KpiRow({ window, repos, title = 'Delivery KPIs' }: Props) {
       // JSON catalog endpoint.
       definitionHref={docsUrl('/docs/design/METRICS.md')}
     >
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5" data-testid="kpi-row">
-        {KPI_TILES.map((tile) => {
+      {/* W29-01 (HI-2): the first tile leads (two columns, large); the other
+          four are secondary. */}
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-6" data-testid="kpi-row">
+        {KPI_TILES.map((tile, i) => {
           const row = byKey.get(tile.key);
           const value = formatKpi(row?.value ?? null, tile.unit);
           const delta = deltaOf(row?.delta ?? null, row?.previous ?? null, tile.unit);
@@ -113,6 +115,8 @@ export function KpiRow({ window, repos, title = 'Delivery KPIs' }: Props) {
           return (
             <KpiTile
               key={tile.key}
+              lead={i === 0}
+              className={i === 0 ? 'col-span-2' : ''}
               label={tile.label}
               value={value}
               {...(tile.unit ? { unit: tile.unit } : {})}

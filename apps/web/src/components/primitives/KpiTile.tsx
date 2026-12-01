@@ -29,6 +29,13 @@ export interface KpiTileProps {
   caption?: ReactNode;
   /** Optional inline sparkline / definition link slot. */
   aside?: ReactNode;
+  /**
+   * W29-01 (HI-2): a KPI row has one lead metric. The lead keeps the inset
+   * panel and the large number; the others are secondary: smaller number, no
+   * box, so the row reads lead-first instead of as N identical cards.
+   * Defaults to true so a tile used on its own keeps today's look.
+   */
+  lead?: boolean;
   className?: string;
 }
 
@@ -56,10 +63,15 @@ export function KpiTile({
   polarity = 'up-good',
   aside,
   caption,
+  lead = true,
   className = '',
 }: KpiTileProps) {
   return (
-    <div className={`panel-inset flex flex-col gap-2 p-4 ${className}`} data-testid="kpi-tile">
+    <div
+      className={`flex flex-col gap-2 ${lead ? 'panel-inset p-4' : 'px-4 py-4'} ${className}`}
+      data-testid="kpi-tile"
+      data-lead={lead ? 'true' : 'false'}
+    >
       {/* UI-19 (UI review 2026-11-06): the label owns its own line. With the
           sparkline beside it, "Review coverage" wrapped to two lines in a
           190px tile and the chart touched the tile's top edge. The sparkline
@@ -69,7 +81,9 @@ export function KpiTile({
       </span>
       <div className="flex items-end justify-between gap-2">
         <div className="flex min-w-0 items-baseline gap-2">
-          <span className="text-3xl font-semibold leading-none tracking-[-0.02em] tabular-nums text-fg">
+          <span
+            className={`${lead ? 'text-3xl' : 'text-xl'} font-semibold leading-none tracking-[-0.02em] tabular-nums text-fg`}
+          >
             {value ?? '—'}
           </span>
           {unit && value !== null && <span className="text-sm text-fg-muted">{unit}</span>}

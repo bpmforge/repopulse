@@ -14697,9 +14697,10 @@
         "pnpm ui:rules still 9/9 PASS"
       ],
       "points": 3,
-      "status": "in_progress",
+      "status": "done",
       "notes": [
-        "2026-12-01 Brad said 'go' on the combined site and app UI-rules review (/mnt/project-files/repopulse/site-ux/UX_REVIEW_SITE_AND_APP_2026-12-01.md); rule IDs refer to docs/design/ux-rules/ui-rules-measured.md"
+        "2026-12-01 Brad said 'go' on the combined site and app UI-rules review (/mnt/project-files/repopulse/site-ux/UX_REVIEW_SITE_AND_APP_2026-12-01.md); rule IDs refer to docs/design/ux-rules/ui-rules-measured.md",
+        "Done 2026-12-01: visible \"Health\" label beside the health badge in the repo header; KpiTile gets a lead prop (lead keeps the inset panel and text-3xl, others text-xl without a box); KpiRow (Pulse Current values, Overview Delivery KPIs) and the Security summary lead with their first metric across two columns."
       ]
     },
     {
@@ -14726,7 +14727,7 @@
         "pnpm ui:rules still 9/9 PASS"
       ],
       "points": 2,
-      "status": "todo",
+      "status": "in_progress",
       "notes": [
         "2026-12-01 Brad said 'go' on the combined site and app UI-rules review (/mnt/project-files/repopulse/site-ux/UX_REVIEW_SITE_AND_APP_2026-12-01.md); rule IDs refer to docs/design/ux-rules/ui-rules-measured.md"
       ]
