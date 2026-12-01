@@ -14757,9 +14757,10 @@
         "pnpm ui:rules still 9/9 PASS"
       ],
       "points": 2,
-      "status": "in_progress",
+      "status": "done",
       "notes": [
-        "2026-12-01 Brad said 'go' on the combined site and app UI-rules review (/mnt/project-files/repopulse/site-ux/UX_REVIEW_SITE_AND_APP_2026-12-01.md); rule IDs refer to docs/design/ux-rules/ui-rules-measured.md"
+        "2026-12-01 Brad said 'go' on the combined site and app UI-rules review (/mnt/project-files/repopulse/site-ux/UX_REVIEW_SITE_AND_APP_2026-12-01.md); rule IDs refer to docs/design/ux-rules/ui-rules-measured.md",
+        "Done 2026-12-01: on Findings and a repo's Findings tab the full-screen detail is now an opaque bg-bg sheet (was the 70% scrim) and opens with a 44 px bordered \"← Findings\" back button at the top left. Under 640 px the repo tabs wrap onto two rows instead of scrolling, so no tab is hidden behind a fade."
       ]
     },
     {
@@ -14786,7 +14787,7 @@
         "pnpm ui:rules still 9/9 PASS"
       ],
       "points": 3,
-      "status": "todo",
+      "status": "in_progress",
       "notes": [
         "2026-12-01 Brad said 'go' on the combined site and app UI-rules review (/mnt/project-files/repopulse/site-ux/UX_REVIEW_SITE_AND_APP_2026-12-01.md); rule IDs refer to docs/design/ux-rules/ui-rules-measured.md"
       ]
