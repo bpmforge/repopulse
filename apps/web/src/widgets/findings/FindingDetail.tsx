@@ -18,7 +18,6 @@ import {
   foundByText,
   verifiedByText,
   verifyLabelOf,
-  SEVERITY_LABEL,
   statusLabel,
   tomorrow,
   undoTargetFor,
@@ -32,6 +31,7 @@ import { PlanForRepoLink } from '../plans/PlanForRepoLink.js';
 import { InternalLink } from '../plans/InternalLink.js';
 import { VerifiedFix } from './VerifiedFix.js';
 import { AiSuggestions } from './AiSuggestions.js';
+import { FindingSeverityBadge } from './FindingSeverity.js';
 import { RulePrecisionSummary } from '../trust/RulePrecision.js';
 import { SHADOW_EXPLAINER, ShadowBadge } from './ShadowBadge.js';
 import { DependencyWhy } from './DependencyWhy.js';
@@ -221,7 +221,8 @@ export function FindingDetail({
           {finding.title}
         </h3>
         <div className="flex flex-wrap gap-3 text-xs text-fg-muted">
-          <span>{SEVERITY_LABEL[finding.severity]}</span>
+          {/* W28-05: the coloured badge the list uses, not a grey dot. */}
+          <FindingSeverityBadge severity={finding.severity} />
           <span>confidence {finding.confidence}/5</span>
           <span>{dimensionLabel(finding.dimension)}</span>
           <span>seen {finding.occurrence_count}×</span>

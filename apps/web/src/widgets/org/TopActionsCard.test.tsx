@@ -11,6 +11,13 @@ import type { TopActionItem, TopActionsResponse } from './contracts.js';
 const useApiQuery = vi.hoisted(() => vi.fn());
 vi.mock('../../api/useApiQuery.js', () => ({ useApiQuery }));
 
+// W28-05: account problems lead the card. The identity link is its own query.
+const identity = vi.hoisted(() => ({ state: 'linked' as string }));
+vi.mock('../auth/contracts.js', () => ({
+  useIdentityLink: () => ({ link: { state: identity.state, identity_id: null } }),
+  useAuthProviders: () => ({ providers: { github: false } }),
+}));
+
 // A Link that SYNTHESIZES an href from `to` + `search`, rather than the inert
 // `href="#test"` stub the hotspot spec uses. The whole point of the deep-link
 // assertion is that the URL the card builds equals the one the server sent, and
@@ -362,5 +369,18 @@ describe('coverage notices (W20-20, UX_TODO DSH-91)', () => {
     expect(line.getAttribute('href')).toBe('/admin/models');
     expect(screen.queryByTestId('top-actions-notice-4-ai_review')).toBeNull();
     expect(screen.getByTestId('top-actions-notice-3-dependency_cves')).toBeInTheDocument();
+  });
+});
+
+describe('W28-05: account problems are the first Next action (LW-3)', () => {
+  it('puts an unlinked forge identity first, as a card, and nothing when linked', () => {
+    identity.state = 'unlinked';
+    const { unmount } = renderWith({ data: response({}) });
+    const alerts = screen.getByTestId('account-alerts');
+    expect(alerts).toContainElement(screen.getByTestId('forge-link-banner'));
+    unmount();
+    identity.state = 'linked';
+    renderWith({ data: response({}) });
+    expect(screen.queryByTestId('forge-link-banner')).toBeNull();
   });
 });

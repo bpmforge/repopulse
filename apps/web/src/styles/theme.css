@@ -269,6 +269,13 @@
   }
   & thead th {
     white-space: nowrap;
+    /* W28-05 (DT-4): the header stays in view on a long table. It sticks to
+       the page's scroller, so a table inside its own overflow box needs that
+       box to let go (see Findings). */
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--color-surface);
   }
 }
 
@@ -321,6 +328,79 @@ html,
 body,
 #root {
   height: 100%;
+}
+
+/* W28-05 (DT-4): a table's sideways-scroll box also catches its sticky
+   header, so the header scrolled away with the rows. From 1280px the tables
+   fit, so the box lets go and the header sticks to the page; narrower, the
+   table keeps scrolling sideways instead. RS-1 in pnpm ui:rules checks that
+   nothing spills past the page. */
+@media (width >= 80rem) {
+  .overflow-x-auto:has(> table.table-plain) {
+    overflow: visible;
+  }
+}
+
+/* W28-05 (LW-4, connectedness): a vertical track joining the steps of a
+   flow. Each <li> carries its marker as the first child with .track-mark; a
+   line runs from it down to the next step. */
+@utility track-v {
+  & > li {
+    position: relative;
+    padding-left: 2rem;
+  }
+  & > li:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    left: 11px;
+    top: 24px;
+    /* to the next mark, across the list's 1rem gap (use gap-4 with it) */
+    bottom: -1rem;
+    width: 2px;
+    background: var(--color-border);
+  }
+  & > li[data-done='true']:not(:last-child)::before {
+    background: var(--color-accent);
+  }
+  & .track-mark {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: flex;
+    width: 24px;
+    height: 24px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    border: 2px solid var(--color-border);
+    background: var(--color-surface);
+    font-size: 12px;
+    line-height: 1;
+  }
+  & > li[data-done='true'] .track-mark {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+  }
+}
+
+/* W28-05 (LW-5, figure-ground): ONE backdrop for every overlay. 70% of the
+   page colour: what is behind stays visible and recedes, so the dialog reads as
+   on top of the page rather than replacing it. Before this there were four
+   (none, 60% black, 80% + blur, 95%). */
+@utility scrim {
+  background-color: color-mix(in srgb, var(--color-bg) 70%, transparent);
+}
+
+/* W28-05 (WG-10): no double-tap-to-zoom delay on controls. */
+a,
+button,
+input,
+select,
+textarea,
+summary,
+label,
+[role='button'] {
+  touch-action: manipulation;
 }
 
 body {

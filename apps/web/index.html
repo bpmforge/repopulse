@@ -3,6 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- W28-05 (WG-9): the browser chrome matches the page (--color-bg); the
+         app updates it when someone picks a theme in the app. -->
+    <meta name="theme-color" content="#0a0d14" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)" />
     <!-- W17-13. SVG only: every browser this product supports takes one, it
          scales to any tab density, and it is 400 bytes. -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />

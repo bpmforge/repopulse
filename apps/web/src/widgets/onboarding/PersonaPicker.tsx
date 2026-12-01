@@ -124,7 +124,7 @@ export function PersonaPicker() {
       role="dialog"
       aria-modal="true"
       aria-labelledby="persona-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-bg/80 p-4"
+      className="scrim fixed inset-0 z-50 flex items-center justify-center p-4"
       data-testid="persona-picker"
       onKeyDown={onKeyDown}
     >

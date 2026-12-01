@@ -11,7 +11,7 @@ import { connectionLabel } from './Connections.js';
 // admins see this banner on every screen and a notice in their inbox. Members
 // get neither: the API lists expiring tokens to admins only.
 
-/** The shell-wide warning for admins. Renders nothing for members or when no token is due. */
+/** The warning for admins (W28-05: a Next-actions card). Renders nothing for members or when no token is due. */
 export function ForgeTokenBanner() {
   const { data } = useInbox();
   const due = data?.expiring_tokens ?? [];
@@ -19,13 +19,16 @@ export function ForgeTokenBanner() {
   const first = due[0]!;
   const expired = Date.parse(first.expires_at) <= Date.now();
   return (
+    // W28-05 (LW-3, banner blindness): a card with a real button, first in
+    // Next actions on the Overview, plus a dot on Settings and the inbox item,
+    // instead of a strip above every page.
     <div
       role="status"
-      className="flex items-start gap-2 border-b border-warn/40 bg-warn/10 px-4 py-2 text-xs text-fg"
+      className="flex flex-wrap items-center gap-3 rounded-md border border-warn/60 bg-warn/10 px-4 py-3 text-sm text-fg"
       data-testid="forge-token-banner"
     >
-      <span aria-hidden="true">●</span>
-      <span>
+      <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-warn" />
+      <span className="min-w-0 flex-1 basis-64">
         <strong>
           {due.length === 1
             ? `The ${connectionLabel(first.provider, first.base_url)} token${first.owner ? ` (${first.owner})` : ''} ${expiryWords(first.expires_at)}.`
@@ -34,16 +37,15 @@ export function ForgeTokenBanner() {
         {expired || due.length > 1
           ? 'Syncing stops when a token expires. '
           : 'Syncing stops when it expires. '}
-        Create a new token on the forge and use Replace token in{' '}
-        <Link
-          to={'/admin' as never}
-          className="underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-          data-testid="forge-token-banner-link"
-        >
-          Settings → Connections
-        </Link>
-        .
+        Create a new token on the forge, then replace it in Settings → Connections.
       </span>
+      <Link
+        to={'/admin' as never}
+        className="inline-flex h-8 shrink-0 items-center rounded-md border border-border bg-surface px-3 text-sm hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+        data-testid="forge-token-banner-link"
+      >
+        Replace token
+      </Link>
     </div>
   );
 }

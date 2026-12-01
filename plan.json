@@ -14669,9 +14669,10 @@
         "Phone finding detail has no text past the card edge and a coloured severity dot; theme-color meta and touch-action: manipulation are set"
       ],
       "points": 5,
-      "status": "todo",
+      "status": "done",
       "notes": [
-        "2026-11-30 Brad chose 'Merge, tag, start W28' after the UX rules review (docs/design/ux-rules/UX_RULES_REVIEW_2026-11-30.md); rule IDs refer to docs/design/ux-rules/ui-rules-measured.md (attest v3.17.0)"
+        "2026-11-30 Brad chose 'Merge, tag, start W28' after the UX rules review (docs/design/ux-rules/UX_RULES_REVIEW_2026-11-30.md); rule IDs refer to docs/design/ux-rules/ui-rules-measured.md (attest v3.17.0)",
+        "Done 2026-12-01: forge-token expiry and forge-link warnings are cards with a real button leading Next actions (the unlinked state also keeps My Focus's own empty state), plus a dot on Settings in the rail and drawer; the shell keeps only the demo strip. Connected tracks on the models wizard (numbered marks joined by a line), Finish setting up and the Setup checklist (track-v utility). One scrim utility (70% of the page colour, no blur) on all six overlays; the triage queue now sits on a panel over it. table-plain headers are sticky, and from 1280px a table's sideways-scroll box lets go so the header actually sticks (the checker now fails a sticky header caught by such a box). Published accuracy is shown beside AI verdicts, saying it covers deterministic checks only and AI verdicts are not measured yet (release-accuracy.json scope). Coloured severity badge in the finding detail and triage queue; theme-color meta (follows the in-app theme); touch-action: manipulation on controls."
       ]
     }
   ]

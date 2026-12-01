@@ -238,7 +238,7 @@ export function CommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-bg/80 p-4 backdrop-blur"
+      className="scrim fixed inset-0 z-50 flex items-start justify-center p-4"
       data-testid="command-palette"
       role="dialog"
       aria-modal="true"

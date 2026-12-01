@@ -376,7 +376,7 @@ function RepoFindings() {
           return overlay ? (
             <div
               ref={detailRef}
-              className="fixed inset-0 z-40 overflow-auto bg-bg/95 p-4 backdrop-blur"
+              className="scrim fixed inset-0 z-40 overflow-auto p-4"
               role="dialog"
               aria-modal="true"
               aria-label={openFinding.title}

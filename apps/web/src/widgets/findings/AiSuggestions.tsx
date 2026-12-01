@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { AiAccuracyNote } from './AiAccuracyNote.js';
 import { Link } from '@tanstack/react-router';
 import { ErrorNote } from '../../components/index.js';
 import { useApiMutation, useApiQuery, queryKeyFor } from '../../api/useApiQuery.js';
@@ -175,9 +176,7 @@ function Suggestion({
 
       {s.citations.length > 0 ? (
         <div data-testid="ai-citations">
-          <h4 className="section-label">
-            Cited lines (our copy of the file)
-          </h4>
+          <h4 className="section-label">Cited lines (our copy of the file)</h4>
           <ul className="mt-1 flex flex-col gap-1">
             {s.citations.map((c, i) => (
               <li key={i}>
@@ -473,6 +472,9 @@ export function AiSuggestions({
   return (
     <div data-testid="ai-section">
       <h3 className="section-label">AI review</h3>
+      <p className="mt-1">
+        <AiAccuracyNote />
+      </p>
       {raisedBy ? (
         <p className="mt-1 text-sm text-fg-muted" data-testid="ai-raised-by">
           This finding was raised by an AI specialist ({specialistLabel(raisedBy.specialist)}),{' '}

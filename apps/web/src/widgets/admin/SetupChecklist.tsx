@@ -130,11 +130,18 @@ export function SetupChecklist({ linkActions = true }: { linkActions?: boolean }
         emptyMessage="No setup checks could be run."
         testId="setup-checklist"
       >
-        <ul className="flex flex-col gap-3 text-sm">
+        {/* W28-05 (LW-4): the checks on one connected track, done ones joined in accent. */}
+        <ul className="track-v flex flex-col gap-4 text-sm">
           {checks.map((check) => (
-            <li key={check.id} className="flex flex-col gap-1" data-testid={`setup-${check.id}`}>
-              <div className="flex items-center gap-2">
+            <li
+              key={check.id}
+              className="flex flex-col gap-1"
+              data-testid={`setup-${check.id}`}
+              data-done={check.status === 'ok' ? 'true' : undefined}
+            >
+              <div className="flex min-h-6 items-center gap-2">
                 <span
+                  className={`track-mark ${check.status === 'missing' ? 'border-warn text-warn' : check.status === 'unknown' ? 'text-fg-muted' : ''}`}
                   aria-label={
                     check.status === 'ok'
                       ? 'done'
