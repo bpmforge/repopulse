@@ -280,7 +280,10 @@ services:
       SNAPSHOT_ROOT: /var/tmp/repopulse-scan
       # The scratch volume BY NAME, so the runner can ask the daemon where it
       # is mounted and bind one snap-* directory out of it, ro and noexec.
-      SCAN_SCRATCH_VOLUME: repopulse-scan-scratch
+      # Named per install (REPOPULSE_PROJECT, exported by up.sh), so two
+      # installs on one host neither share scratch nor sweep each other's scans.
+      SCAN_SCRATCH_VOLUME: ${REPOPULSE_PROJECT:-repopulse}-scan-scratch
+      SCAN_CONTAINER_LABEL: repopulse.scan=${REPOPULSE_PROJECT:-repopulse}
       SCAN_RULES_DIR: /var/lib/repopulse/scan-rules
       # The same directory as the DAEMON sees it, for the rulepack and
       # vulnerability-database binds into scan containers.
@@ -325,13 +328,13 @@ volumes:
   redisdata:
   # Generated reports (W20-02): written by the worker, read by the api.
   reportdata:
-  # RAM, not disk: a tmpfs volume (W17-27). Fixed `name`s, because the runner
-  # addresses the scratch volume by name and a compose project prefix would
-  # make that name depend on how the stack was started. mode=1777 so the
+  # RAM, not disk: a tmpfs volume (W17-27). An explicit `name`, because the
+  # runner addresses the scratch volume by name; it carries REPOPULSE_PROJECT
+  # (W27-40) so a second install on the host gets its own. mode=1777 so the
   # worker's unprivileged user can create snapshot dirs in it; noexec because
   # a repository is full of executable files someone else wrote.
   scan-scratch:
-    name: repopulse-scan-scratch
+    name: ${REPOPULSE_PROJECT:-repopulse}-scan-scratch
     driver: local
     driver_opts:
       type: tmpfs

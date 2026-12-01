@@ -109,9 +109,18 @@ export function runnerConfigFromEnv(env: NodeJS.ProcessEnv = process.env): Runne
     );
   }
 
+  // One label per install (compose sets repopulse.scan=<project>), so the
+  // boot sweep of one install cannot remove another install's running scans
+  // on the same daemon. Unset keeps the old shared label.
+  const label = env.SCAN_CONTAINER_LABEL?.trim();
+  if (label !== undefined && label !== '' && !/^[A-Za-z0-9._-]+=[A-Za-z0-9._-]+$/.test(label)) {
+    throw new Error(`scan-runner: SCAN_CONTAINER_LABEL must be key=value, got "${label}"`);
+  }
+
   return {
     runtime,
     runtimeBinary,
+    ...(label !== undefined && label !== '' ? { label } : {}),
     ...(containerSocket !== undefined ? { containerSocket } : {}),
     image: env.SCAN_IMAGE ?? 'localhost/repopulse/scan:dev',
     snapshotRoot,

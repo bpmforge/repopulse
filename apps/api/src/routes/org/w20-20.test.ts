@@ -303,7 +303,10 @@ describeIfDb('/org/summary for a custom date range (W20-20, DSH-56)', () => {
   });
 
   it('the demo’s computed snapshots agree with a range over the same days (W21-01)', async () => {
-    const asOf = new Date();
+    // A fixed day, not today: the seeded PRs have fixed dates (25 Aug to
+    // 20 Sep), so a moving "now" pushed the earliest out of the 90-day window
+    // from 23 Nov 2026 on and the test failed by the calendar alone.
+    const asOf = new Date('2026-09-28T12:00:00Z');
     await computeDemoSnapshots(db, workspaceId, [repoId], asOf);
     const live = await computeRangeHeadline(db, {
       workspaceId,

@@ -68,12 +68,16 @@ env_value() { # $1 name -> shell value, else the .env line, else empty
 
 # One compose project per install, overridable so a test can bring up a stack
 # that cannot collide with — or tear down — the operator's own.
-: "${REPOPULSE_PROJECT:=repopulse}"
-
 if [ ! -f .env ]; then
   die "deploy/.env is missing. Copy .env.example and fill it in:
     cp deploy/.env.example deploy/.env"
 fi
+# The shell wins, then deploy/.env (W27-41: a second install that set it only
+# in .env used to start as the first install's project), then the default.
+# Exported so compose names the scan scratch volume and label after it.
+REPOPULSE_PROJECT="$(env_value REPOPULSE_PROJECT)"
+: "${REPOPULSE_PROJECT:=repopulse}"
+export REPOPULSE_PROJECT
 
 # ------------------------------------------------- overlays (W20-16, AI-74) ---
 # Extra compose files that must be part of EVERY start, read the way compose

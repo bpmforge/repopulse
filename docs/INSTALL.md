@@ -943,8 +943,8 @@ In order, it:
 2. offers a final `deploy/backup.sh`. Keep `TOKEN_ENC_KEY` with it, or it can
    never be restored;
 3. runs `down -v`, which deletes `repopulse_pgdata`, `repopulse_redisdata` and
-   `repopulse_reportdata`, and removes the fixed-name `repopulse-scan-scratch`
-   volume and the Claude CLI volume, if you added one;
+   `repopulse_reportdata`, and removes the `<project>-scan-scratch` volume
+   (`repopulse-scan-scratch` for the default project) and the Claude CLI volume, if you added one;
 4. deletes `SCAN_RULES_DIR` and `EXTRA_CA_DIR` (it asks for each);
 5. prints what only you can do: delete the nightly `backup.sh` and
    `scan-db-sync.sh` cron lines, revoke the forge tokens (or uninstall the

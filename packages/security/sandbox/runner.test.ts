@@ -93,6 +93,17 @@ describe('runner configuration', () => {
     expect(runtimeGlobalArgs(local)).toEqual([]);
     expect(local.scratch).toEqual({ mode: 'bind', hostDir: '/tmp/scratch' });
   });
+
+  it('labels scans per install, so one install never sweeps another (W27-39)', () => {
+    expect(runnerConfigFromEnv({ SCAN_SCRATCH_VOLUME: 'v' }).label).toBeUndefined();
+    expect(
+      runnerConfigFromEnv({ SCAN_SCRATCH_VOLUME: 'v', SCAN_CONTAINER_LABEL: 'repopulse.scan=rp2' })
+        .label,
+    ).toBe('repopulse.scan=rp2');
+    expect(() =>
+      runnerConfigFromEnv({ SCAN_SCRATCH_VOLUME: 'v', SCAN_CONTAINER_LABEL: 'no-equals' }),
+    ).toThrow(/key=value/);
+  });
 });
 
 describe('what the runner refuses', () => {

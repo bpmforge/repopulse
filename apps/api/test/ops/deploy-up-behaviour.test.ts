@@ -474,6 +474,16 @@ exit 1
     expect(dir).toContain(' ');
   });
 
+  it('takes the project name from deploy/.env when the shell does not set it (W27-41)', async () => {
+    stubRuntime('podman', { services: allHealthy });
+    const { code, out } = await runUp(
+      {},
+      { envFile: 'SCAN_RUNNER_TOKEN=t\nREPOPULSE_PROJECT=rp-from-env\n' },
+    );
+    expect(code).toBe(0);
+    expect(out).toContain('compose project: rp-from-env');
+  });
+
   // W20-07 (UX_TODO INS-74): a first SSO sign-in is never made admin, so SSO
   // with no ADMIN_EMAIL is an install nobody can administer.
   it('warns when single sign-on is configured but ADMIN_EMAIL is empty', async () => {

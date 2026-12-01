@@ -1,5 +1,10 @@
 # RepoPulse — Status ledger
 
+> **Current state (2026-12-01).** v0.3.0 is published (2026-11-19). Open work: W22 (close the
+> loop), W25 and W27 todo tickets in `plan.json`; nothing is claimed in progress. Accuracy:
+> rules P 77.9% / R 60.0% (docs/BENCHMARKS.md); AI-layer review numbers exist for Haiku only,
+> no local-model numbers for 0.3.0. The ledger below is chronological, newest at the bottom.
+
 - 2026-07-07 — project created; founding brief locked (D1–D7, C1–C3).
 - 2026-07-07 — design package complete (SRS, ARCHITECTURE, design/*, UX_SPEC, ROADMAP, TESTING, DEPLOYMENT).
 - 2026-07-14 — full design review (docs/work/DESIGN_REVIEW.md): pre-flight fix pack applied.
@@ -4521,3 +4526,14 @@ on the Mac:**
   tests that need a container runtime, one dev-database isolation test). Not tagged. Still to
   do on the release commit, on a Mac: `scripts/ci-local.sh`, `pnpm e2e`, benchmark, both
   bundles, clean install; then the tag on Brad's "publish". Gitea `origin` is behind GitHub.
+- 2026-11-19 — **v0.3.0 published** on Brad's "publish": tag on ff8fd6d, GitHub release with
+  both bundles, Gitea synced, product site shows 0.3.0. Tour text and six retaken screens
+  followed in #246 and #247.
+- 2026-12-01 — Health check after 0.3.0 (report in the project files,
+  HEALTH_CHECK_2026-11-30.md) and its cleanup. W27-43: the date-range demo snapshot test had
+  failed since about 23 Nov by the calendar alone (new Date() against fixed Aug/Sep seed data);
+  it now uses a fixed day. W27-39/40/41: two installs on one host no longer interfere (scan
+  label and scratch volume per project; deploy scripts read REPOPULSE_PROJECT from .env).
+  W27-42 (todo): an undecryptable forge credential leaves its connection active and silent.
+  The 9 tickets marked in progress with nobody on them (W21-20, W22-01/02/03/06/07/09/13/14)
+  are back to todo, with their landed slices kept in the notes.

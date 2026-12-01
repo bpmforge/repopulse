@@ -27,7 +27,9 @@ RUNTIME="${RUNTIME:-podman}"
 DEPLOY_DIR="$(dirname "$0")"
 COMPOSE_FILE="${COMPOSE_FILE:-$DEPLOY_DIR/compose.yaml}"
 ENV_FILE="${ENV_FILE:-$DEPLOY_DIR/.env}"
-PROJECT="${REPOPULSE_PROJECT:-${PROJECT:-repopulse}}"
+# Shell first, then the REPOPULSE_PROJECT line in .env, then the default (W27-41).
+PROJECT="${REPOPULSE_PROJECT:-${PROJECT:-$( [ -f "$ENV_FILE" ] && sed -n 's/^REPOPULSE_PROJECT=//p' "$ENV_FILE" | tail -n1 || true )}}"
+PROJECT="${PROJECT:-repopulse}"
 ASSUME_YES=0
 KEEP_WEBHOOKS=0
 while :; do
@@ -92,7 +94,7 @@ confirm "3. Stop the stack and DELETE its volumes (database, Redis, reports, sca
 }
 compose down -v
 # Fixed-name volumes outlive `down -v` when another compose file declared them.
-"$RUNTIME" volume rm -f repopulse-scan-scratch >/dev/null 2>&1 || true
+"$RUNTIME" volume rm -f "${PROJECT}-scan-scratch" >/dev/null 2>&1 || true
 "$RUNTIME" volume rm -f "${PROJECT}_claude-cli" >/dev/null 2>&1 || true
 echo
 
