@@ -380,7 +380,8 @@ describe('the triage label (FND-10)', () => {
     await user.click(screen.getByTestId('triage-next'));
     await user.click(screen.getByTestId('triage-next-page'));
     await waitFor(() =>
-      expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('finding 3'),
+      // W29-04: card titles are h2 too now, so name the triage heading.
+      expect(screen.getByRole('heading', { level: 2, name: /finding 3/ })).toBeInTheDocument(),
     );
     expect(screen.getByTestId('triage-position')).toHaveTextContent('1 of 1');
   });

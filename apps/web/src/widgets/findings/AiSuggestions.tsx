@@ -176,7 +176,7 @@ function Suggestion({
 
       {s.citations.length > 0 ? (
         <div data-testid="ai-citations">
-          <h4 className="section-label">Cited lines (our copy of the file)</h4>
+          <h3 className="section-label">Cited lines (our copy of the file)</h3>
           <ul className="mt-1 flex flex-col gap-1">
             {s.citations.map((c, i) => (
               <li key={i}>

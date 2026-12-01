@@ -961,7 +961,7 @@ export function ModelsWizard() {
             {/* W20-11 (UX_TODO AI-68): the wizard ended without saying how AI
                 review then actually runs on a repository. */}
             <div className="text-xs" data-testid="wizard-what-next">
-              <h4 className="font-semibold">What next</h4>
+              <h3 className="font-semibold">What next</h3>
               <ul className="mt-1 ml-4 list-disc text-fg-muted">
                 <li>
                   Run a first AI review: open a repository from{' '}

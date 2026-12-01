@@ -105,17 +105,10 @@ function SecurityTab() {
         testId="security-coverage"
         id="security-coverage"
       >
-        {/* W20-08 (UX_TODO FND-07): admins switch scanners on and off here. */}
-        {data && (
-          <ScannerStatusList
-            scanners={data.scanners}
-            manage={isAdmin ? { repoId, invalidate: [queryKeyFor(descriptor)] } : null}
-          />
-        )}
-        {data?.tooling && <ScanToolingNote tooling={data.tooling} />}
         {/* W16-10 (F15). This table said "never run" for every scanner and
-            offered no way to change that. */}
-        <div className="mt-3">
+            offered no way to change that. W29-04 (LW-6): above the table, as
+            the one run-everything action; rows no longer repeat it. */}
+        <div className="mb-3">
           <RunScanButton
             repoId={repoId}
             invalidate={[queryKeyFor(descriptor)]}
@@ -126,6 +119,14 @@ function SecurityTab() {
             {...(me?.role ? { canRun: isAdmin } : {})}
           />
         </div>
+        {/* W20-08 (UX_TODO FND-07): admins switch scanners on and off here. */}
+        {data && (
+          <ScannerStatusList
+            scanners={data.scanners}
+            manage={isAdmin ? { repoId, invalidate: [queryKeyFor(descriptor)] } : null}
+          />
+        )}
+        {data?.tooling && <ScanToolingNote tooling={data.tooling} />}
       </WidgetFrame>
 
       {/* W20-13 (UX_TODO FND-32): the findings themselves sit right under
@@ -213,7 +214,7 @@ function SecurityTab() {
       {/* W24-04 (UX review: the AI panel was buried here, under the scanner
           table and the open findings). It has its own tab now; one line says
           where it went, for people who learned to look here. */}
-      <p className="text-sm text-fg-muted" data-testid="security-ai-pass-moved">
+      <p className="max-w-[70ch] text-sm text-fg-muted" data-testid="security-ai-pass-moved">
         The AI review pass (start a pass, its history and its schedule) is on the{' '}
         <Link
           to="/repos/$repoId/ai-review"

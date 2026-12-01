@@ -14787,9 +14787,10 @@
         "pnpm ui:rules still 9/9 PASS"
       ],
       "points": 3,
-      "status": "in_progress",
+      "status": "done",
       "notes": [
-        "2026-12-01 Brad said 'go' on the combined site and app UI-rules review (/mnt/project-files/repopulse/site-ux/UX_REVIEW_SITE_AND_APP_2026-12-01.md); rule IDs refer to docs/design/ux-rules/ui-rules-measured.md"
+        "2026-12-01 Brad said 'go' on the combined site and app UI-rules review (/mnt/project-files/repopulse/site-ux/UX_REVIEW_SITE_AND_APP_2026-12-01.md); rule IDs refer to docs/design/ux-rules/ui-rules-measured.md",
+        "Done 2026-12-01: Run scans now sits above the Coverage table; while no scanner has run, rows drop their own Run it now, and Last run shows a dash instead of repeating never. Top actions names unsupported checks in words (test coverage). Status glyph for not-yet states is ○ instead of a stray ·. Card titles are h2 (inner h4s now h3). Three long help lines capped at 70ch. TY-4 (font weights) left as is: 500 is used in 99 places and the change is taste, not function."
       ]
     }
   ]

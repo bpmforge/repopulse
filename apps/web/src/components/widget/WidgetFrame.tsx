@@ -90,7 +90,7 @@ export function WidgetFrame({
     >
       <header className="flex items-center justify-between gap-2 px-4 pt-4">
         <div className="flex items-center gap-2">
-          <h3 className="text-base font-semibold text-fg">{title}</h3>
+          <h2 className="text-base font-semibold text-fg">{title}</h2>
           {/* W20-17 (UX_TODO ADM-31): an outside docs page opens in a new tab
               rather than replacing the app; the glyph gets a real target and
               a focus ring; "definition" was wrong for INSTALL.md links. */}

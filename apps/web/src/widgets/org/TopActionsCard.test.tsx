@@ -275,13 +275,16 @@ describe('next actions card', () => {
           repos_never_measured: 2,
           repos_stale: 0,
           notices: [],
-          unsupported: ['sbom'],
+          unsupported: ['sbom', 'test_coverage'],
           summary: 'No actions right now. 1 of 3 repositories have been measured.',
         },
       }),
     });
     expect(screen.getByText(/1 of 3 repositories/)).toBeInTheDocument();
     expect(screen.getByTestId('top-actions-unsupported')).toHaveTextContent('sbom');
+    // W29-04 (GL-7): words, not the raw key.
+    expect(screen.getByTestId('top-actions-unsupported')).toHaveTextContent('test coverage.');
+    expect(screen.getByTestId('top-actions-unsupported')).not.toHaveTextContent('test_coverage');
     first.unmount();
 
     renderWith({
