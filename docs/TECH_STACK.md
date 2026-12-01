@@ -337,3 +337,11 @@ Left open, each needs a decision rather than a patch bump:
   undefined in the error envelope (one line).
 - Overrides: `@typescript-eslint/typescript-estree>minimatch` ^11.0.1 (lint-time only) and
   `@bpmforge/lodestone>glob` ^14.0.2 (code map file walk; glob 14 supports Node 18, 20, >=22).
+
+## 2026-12-01 advisory refresh (W30 batch 1 Mac gate)
+
+osv-scanner in `ci-local` flagged two new upstream advisories in the lockfile; both fixed by
+transitive overrides, no direct range changed:
+
+- `cross-spawn@7` ^7.1.0 (GHSA-ghv9-86vm-4v8m, Critical 9.2; resolved 7.0.6 → 7.1.2).
+- `ws@8` ^8.23.0 (GHSA-37g9-w4hg-h9qr, High 7.5; resolved 8.21.1 → 8.23.1).

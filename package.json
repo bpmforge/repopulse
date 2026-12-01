@@ -57,7 +57,9 @@
       "@tanstack/router-generator>zod": "^4.6.7",
       "@tanstack/router-plugin>zod": "^4.6.7",
       "@typescript-eslint/typescript-estree>minimatch": "^11.0.1",
-      "@bpmforge/lodestone>glob": "^14.0.2"
+      "@bpmforge/lodestone>glob": "^14.0.2",
+      "cross-spawn@7": "^7.1.0",
+      "ws@8": "^8.23.0"
     },
     "onlyBuiltDependencies": []
   }
