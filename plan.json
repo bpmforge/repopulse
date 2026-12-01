@@ -999,9 +999,10 @@
         "Verdict agreement between batch 4 and the larger batch is measured on the demo repository and recorded"
       ],
       "points": 5,
-      "status": "todo",
+      "status": "in_progress",
       "notes": [
-        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only."
+        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only.",
+        "2026-12-01: claimed. Batch from the routed window on hosted models; local keeps 4."
       ]
     },
     {
