@@ -1,6 +1,9 @@
 # RepoPulse — project rules (read first, every session)
 
 Entry point for coding agents: `MASTER_PROMPT.md` → `plan.json` → `PLAYBOOK.md`.
+Read short files first: `plan.json` is open tickets only (done ones are in
+`plan.archive.json`), and `docs/STATUS.md` opens with a current-state block;
+skip the archive and the ledger unless a ticket's history matters.
 
 ## Laws
 
@@ -44,7 +47,7 @@ Entry point for coding agents: `MASTER_PROMPT.md` → `plan.json` → `PLAYBOOK.
 - Requirements: `docs/SRS.md` · stories `docs/USER_STORIES.md`
 - Tests & gates: `docs/TESTING.md` · roadmap/exit criteria `docs/ROADMAP.md`
 - Research (verified 2026-07-07, with URLs): `docs/research/`
-- Progress ledger: `docs/STATUS.md`
+- Progress: `docs/STATUS.md` (current-state block at the top, ledger below)
 
 ## Build
 

@@ -1,9 +1,30 @@
 # RepoPulse — Status ledger
 
-> **Current state (2026-12-01).** v0.3.0 is published (2026-11-19). Open work: W22 (close the
-> loop), W25 and W27 todo tickets in `plan.json`; nothing is claimed in progress. Accuracy:
-> rules P 77.9% / R 60.0% (docs/BENCHMARKS.md); AI-layer review numbers exist for Haiku only,
-> no local-model numbers for 0.3.0. The ledger below is chronological, newest at the bottom.
+## Current state (read this, not the ledger)
+
+Updated 2026-12-01. Keep this block under 40 lines; replace it, do not append to it.
+
+- **Release:** v0.3.0 published 2026-11-19 (tag ff8fd6d). Nothing tagged since.
+- **Accuracy:** rules P 77.9% / R 60.0% (docs/BENCHMARKS.md). AI-layer numbers: Haiku only,
+  no local-model numbers (Brad dropped local evals 2026-12-01; cloud models are measured).
+- **Board:** `plan.json` holds open tickets only; done tickets are in `plan.archive.json`
+  (W30-13). `node scripts/validate-plan.mjs` prints the claimable set.
+- **Wave in flight:** W30, the agent-written-code wave (docs: PRODUCT_REVIEW_2026-12-01 and
+  CODE_REVIEW_2026-12-01 in the project files). Older kept tickets are carried into W30's
+  build order (CARRIED_FORWARD in validate-plan.mjs).
+- **Build order:** W30-13, W30-14 → W22-10 (cloud models) → W30-12 → W30-08, 09, 21, 10, 11
+  → W30-22, 23 → W30-01..04, W30-31 → W30-05..07 → W30-16 with W25-14, W30-17, W30-24..26
+  → Rule Lab W30-27, 30, 28, 29 (parallel track) → W30-18..20, W30-15, W22-01/02/04/05.
+- **Standing decisions:** no writes to customer repos, no merge gate, no grades, no PR
+  comments, AI never applies anything. Explicit yes from Brad before any tag, release or
+  publish. MCP server (W30-01) is read-only and sits next to N-7.
+- **Gate of record:** `scripts/ci-local.sh` on the Mac (real engines). The cloud runs lint,
+  typecheck, validators and the unit suite with Postgres 16 on 15432 and Valkey on 16379.
+- **Blocked, waiting on a person:** W7-05/06/07 (hosted install needs DNS + TLS), W11-01,
+  W11-05, W12-10, W14-03, W16-09, W22-12 (site repo), W25-11 (local evals dropped).
+- **Remotes:** GitHub is complete; Gitea `origin` (LAN only) was synced at v0.3.0.
+
+The ledger below is chronological, newest at the bottom.
 
 - 2026-07-07 — project created; founding brief locked (D1–D7, C1–C3).
 - 2026-07-07 — design package complete (SRS, ARCHITECTURE, design/*, UX_SPEC, ROADMAP, TESTING, DEPLOYMENT).
@@ -4563,3 +4584,4 @@ on the Mac:**
   close with it. Kept and carried into W30's build order: W21-20, W22-01/02/04/05/10, W25-14,
   W25-15, W25-17, W27-35, W27-42; validate-plan.mjs gains an explicit CARRIED_FORWARD list so
   they are gated as W30 tickets instead of holding W30 shut. W22-10 now depends on W22-03 only.
+2026-12-01 W30-13 done — plan.json is open tickets only (110 KB, was 1.4 MB), 436 done tickets in plan.archive.json (scripts/archive-done.mjs); both validators read both files; STATUS.md opens with a 25-line current-state block. Gate: lint + typecheck clean; tests 6,068 passed, 3 failed (known cloud-only: 2 deploy tests need a non-root container runtime, 1 dev-DB isolation test).

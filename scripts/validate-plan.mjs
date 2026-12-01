@@ -6,12 +6,11 @@
 // Gate rule (PLAYBOOK.md): a wave-N ticket (N>0) is claimable only when every
 // non-infra ticket in earlier waves is done. Exception: W0 is always claimable.
 
-import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadBoard, PLAN_FILE, ARCHIVE_FILE } from './lib/plan-files.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const PLAN_PATH = path.join(ROOT, 'plan.json');
 
 // One entry per real workspace package plus the three non-package buckets
 // (infra, api, web, deploy). 'shared' was missing while six W16 tickets already
@@ -41,18 +40,36 @@ const err = (msg) => errors.push(msg);
 // after it closes.
 const sizing = (t, msg) => (t.status === 'done' ? warnings : errors).push(msg);
 
+// The board is two files (W30-13): plan.json holds open work, plan.archive.json
+// every done ticket. All checks below run over BOTH, as one board, exactly as
+// they did over the single file; the split only adds the placement rule.
 let plan;
+let openBoard;
+let archiveBoard;
 try {
-  plan = JSON.parse(readFileSync(PLAN_PATH, 'utf8'));
+  const b = loadBoard(ROOT);
+  openBoard = b.open;
+  archiveBoard = b.archive;
+  plan = { version: openBoard.version, tickets: b.tickets };
 } catch (e) {
-  console.error(`FATAL: cannot read/parse ${PLAN_PATH}: ${e.message}`);
+  console.error(`FATAL: cannot read/parse the board (${PLAN_FILE}, ${ARCHIVE_FILE}): ${e.message}`);
   process.exit(1);
 }
 
-if (plan.version !== 1) err(`plan.version must be 1 (got ${plan.version})`);
-if (!Array.isArray(plan.tickets) || plan.tickets.length === 0) {
-  console.error('FATAL: plan.tickets must be a non-empty array');
+if (openBoard.version !== 1) err(`${PLAN_FILE}: version must be 1 (got ${openBoard.version})`);
+if (archiveBoard.version !== 1) err(`${ARCHIVE_FILE}: version must be 1 (got ${archiveBoard.version})`);
+if (!Array.isArray(openBoard.tickets) || !Array.isArray(archiveBoard.tickets) || plan.tickets.length === 0) {
+  console.error(`FATAL: ${PLAN_FILE} and ${ARCHIVE_FILE} must each hold a tickets array, and the board must not be empty`);
   process.exit(1);
+}
+// Placement: done tickets live in the archive, open ones in plan.json.
+const misplacedDone = openBoard.tickets.filter((t) => t && t.status === 'done').map((t) => t.id);
+if (misplacedDone.length) {
+  const shown = misplacedDone.slice(0, 10).join(', ') + (misplacedDone.length > 10 ? ` and ${misplacedDone.length - 10} more` : '');
+  err(`${PLAN_FILE} holds ${misplacedDone.length} done ticket(s) (${shown}): run node scripts/archive-done.mjs`);
+}
+for (const t of archiveBoard.tickets) {
+  if (t && t.status !== 'done') err(`${t.id}: status ${t.status} in ${ARCHIVE_FILE}; reopened work moves back to ${PLAN_FILE}`);
 }
 
 const byId = new Map();

@@ -18,6 +18,7 @@
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadBoard } from './lib/plan-files.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const read = (p) => readFileSync(path.join(ROOT, p), 'utf8');
@@ -25,7 +26,8 @@ const read = (p) => readFileSync(path.join(ROOT, p), 'utf8');
 const srs = read('docs/SRS.md');
 const scope = read('docs/SCOPE.md');
 const brief = read('docs/work/FOUNDING_BRIEF.md');
-const plan = JSON.parse(read('plan.json'));
+// Both board files (W30-13): open tickets in plan.json, done ones in plan.archive.json.
+const plan = { tickets: loadBoard(ROOT).tickets };
 const planText = plan.tickets.map((t) => [t.title, ...t.acceptance, ...(t.notes || [])].join('\n')).join('\n');
 
 const uniq = (arr) => [...new Set(arr)];

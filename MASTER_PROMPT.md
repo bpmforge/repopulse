@@ -5,7 +5,10 @@ decided; your job is executing tickets, not redesigning. Read in this order
 (once per session, skim on resume):
 
 1. `CLAUDE.md` — the laws (short, mandatory)
-2. `plan.json` — pick the ticket
+2. `plan.json` — pick the ticket. It holds open tickets only; done tickets
+   live in `plan.archive.json` (1.4 MB, read it only when a ticket's history
+   matters). `docs/STATUS.md` opens with a short current-state block: read
+   that block, not the ledger under it
 3. `PLAYBOOK.md` — how to execute a ticket
 4. The docs referenced by your ticket's acceptance criteria (usually one or
    two files under `docs/` or `docs/design/`)
@@ -30,7 +33,8 @@ decided; your job is executing tickets, not redesigning. Read in this order
 4. **Test**: ticket acceptance criteria + full gate:
    `pnpm lint && pnpm typecheck && pnpm test` (plus `pnpm e2e` when the
    ticket touches `apps/web` flows).
-5. **Close**: set ticket `done` only when everything passes. Commit message:
+5. **Close**: set ticket `done` only when everything passes, then run
+   `node scripts/archive-done.mjs` to move it to `plan.archive.json`. Commit message:
    `feat(W1-04): <summary>` referencing the ticket id. One ticket = one or
    few atomic commits. Then stop or claim the next ticket.
 
