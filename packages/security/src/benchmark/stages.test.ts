@@ -68,7 +68,7 @@ describe('staged benchmark (W22-10)', () => {
     const files = huntFiles(prep.suites);
     expect(files.length).toBeGreaterThan(0);
     expect(files.every((f) => languageOf(f.file) !== 'other')).toBe(true);
-    expect(huntFiles(prep.suites, 3)).toHaveLength(3);
+    expect(huntFiles(prep.suites, 3)).toHaveLength(3 * stageSuites(prep.suites).length);
   });
 });
 

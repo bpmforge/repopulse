@@ -218,22 +218,30 @@ export interface StageInput {
 /**
  * Every file the hunt reads: each source file in the stage suites' trees,
  * labelled or not, so a finding on clean code is counted against the model.
- * `max` caps the read for a first, cheap run; the report records the count.
+ * `maxPerSuite` caps each suite's share (Juliet alone is about a thousand
+ * files), taking every n-th file so the sample spans the suite; the report
+ * records how many were read.
  */
 export function huntFiles(
   suites: readonly Suite[],
-  max = Number.POSITIVE_INFINITY,
+  maxPerSuite = Number.POSITIVE_INFINITY,
 ): { suite: Suite; tree: string; file: string; abs: string }[] {
   const out: { suite: Suite; tree: string; file: string; abs: string }[] = [];
   for (const suite of stageSuites(suites)) {
+    const mine: typeof out = [];
     for (const tree of suite.trees) {
       for (const file of treeFiles(tree.dir)) {
         if (languageOf(file) === 'other') continue;
-        out.push({ suite, tree: tree.id, file, abs: path.join(tree.dir, file) });
+        mine.push({ suite, tree: tree.id, file, abs: path.join(tree.dir, file) });
       }
     }
+    if (mine.length <= maxPerSuite) out.push(...mine);
+    else {
+      const step = mine.length / maxPerSuite;
+      for (let i = 0; i < maxPerSuite; i++) out.push(mine[Math.floor(i * step)]!);
+    }
   }
-  return out.slice(0, max);
+  return out;
 }
 
 export async function runStages(

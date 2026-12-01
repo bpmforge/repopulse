@@ -12,7 +12,7 @@ import { renderStages, runStages } from './stages.js';
 //       the customer-supplied Claude Code CLI (must be installed and signed in)
 //   pnpm --filter @repopulse/security bench:stages --base-url <url> --model <id> [--api-key-env NAME]
 //       any OpenAI-compatible endpoint
-//   ... [--concurrency 4] [--hunt-max-files N] [--no-yaml] [--yaml-bin <path>] [--out <dir>]
+//   ... [--concurrency 4] [--hunt-max-per-suite N] [--no-yaml] [--yaml-bin <path>] [--out <dir>]
 //
 // Cloud models only for now (Brad, 2026-12-01: local-model evals dropped).
 // Writes docs/benchmarks/stages.{json,md}. Needs the YAML engine (opengrep) on
@@ -32,13 +32,13 @@ async function main(argv: string[]): Promise<number> {
   const model = cli ?? flag(argv, 'model');
   if (!model || (!cli && !baseUrl)) {
     console.error(
-      'usage: bench:stages (--cli <model> | --base-url <url> --model <id> [--api-key-env NAME]) [--concurrency N] [--hunt-max-files N] [--no-yaml] [--yaml-bin P] [--out DIR]',
+      'usage: bench:stages (--cli <model> | --base-url <url> --model <id> [--api-key-env NAME]) [--concurrency N] [--hunt-max-per-suite N] [--no-yaml] [--yaml-bin P] [--out DIR]',
     );
     return 2;
   }
   const out = path.resolve(flag(argv, 'out') ?? path.join(REPO_ROOT, 'docs/benchmarks'));
   const concurrency = Number(flag(argv, 'concurrency') ?? 4);
-  const huntMax = flag(argv, 'hunt-max-files');
+  const huntMax = flag(argv, 'hunt-max-per-suite');
   const keyEnv = flag(argv, 'api-key-env');
   const yamlBin = flag(argv, 'yaml-bin');
 
