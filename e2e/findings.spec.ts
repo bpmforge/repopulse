@@ -20,6 +20,8 @@ test('the explorer lists seeded findings, filters, and passes axe', async ({ pag
   await expect(rows.first()).toContainText(/critical/i);
 
   // Filtering narrows server-side, not in the browser.
+  // W28-04: the rarer filters sit behind + Filter.
+  await page.getByTestId('filters-add-button').click();
   await page.getByTestId('filter-dimension').selectOption('code_health');
   await expect.poll(async () => (await rows.allInnerTexts()).join(' ')).toMatch(/Empty catch/i);
   await expect(page.getByTestId('finding-rows')).not.toContainText(/SQL built/i);
@@ -106,6 +108,7 @@ test('the verification facet separates confirmed, unverified and contradicted (W
   // nobody re-judged says THAT, rather than nothing.
   await expect(page.getByTestId('finding-rows')).toContainText(/confirmed on AI review/i);
 
+  await page.getByTestId('filters-add-button').click();
   await page.getByTestId('filter-verify').selectOption('contradicted');
   await expect
     .poll(async () => (await page.getByTestId('finding-rows').allInnerTexts()).join(' '))

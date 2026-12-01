@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router';
-import { WidgetFrame, frameState, PageHeader } from '../../components/index.js';
+import { WidgetFrame, frameState, PageHeader, Popover } from '../../components/index.js';
 import { useApiQuery, queryKeyFor } from '../../api/useApiQuery.js';
 import { apiFetch, buildUrl } from '../../api/client.js';
 import { ErrorNote } from '../../components/primitives/ErrorNote.js';
@@ -43,7 +43,7 @@ import type { ViewConfig } from '../../views/contracts.js';
 import { ShadowBadge } from '../../widgets/findings/ShadowBadge.js';
 import { ExportFindings } from '../../widgets/findings/ExportFindings.js';
 import { TicketLink } from '../../widgets/findings/ExternalTicket.js';
-import { ReadyFixes } from '../../widgets/findings/ReadyFixes.js';
+import { ReadyFixes, useReadyFixes } from '../../widgets/findings/ReadyFixes.js';
 
 // Findings Explorer (W6-04, UX_SPEC §4.e, FR-WEB-9).
 //
@@ -236,6 +236,13 @@ function groupRules(rules: readonly RuleFacet[]): [string, RuleFacet[]][] {
   }
   return [...groups.entries()];
 }
+
+/** The Verification filter's choices (W28-04: also the chip text). */
+const VERIFY_FILTER_LABEL: Record<string, string> = {
+  confirmed: 'Confirmed on AI review',
+  unverified: 'Not independently verified',
+  contradicted: 'Contradicted on review',
+};
 
 /** "3 active · 2 shadow" — the counts that decide whether a choice is worth making. */
 function ruleCounts(r: RuleFacet): string {
@@ -436,8 +443,8 @@ function FindingsExplorer() {
   } as const;
 
   const [filtersOpen, setFiltersOpen] = useState(false);
-  /** W26-04: the More filters disclosure starts open when one of its filters is on. */
-  const moreFiltersSet = ruleId !== '' || shadowMode !== 'exclude' || confidenceMin !== '';
+  const [showFixes, setShowFixes] = useState(false);
+  const readyFixCount = useReadyFixes(repos).data?.items?.length ?? 0;
   const activeFilterCount = Object.keys(filterQuery).filter(
     (k) => k !== 'repo_id' && k !== 'sort' && k !== 'dir',
   ).length;
@@ -560,6 +567,58 @@ function FindingsExplorer() {
     scanners?.items.find((s) => s.key === key)?.display_name ??
     (key === 'other' ? 'Model review' : key);
   const shadowHidden = data?.shadow_hidden ?? 0;
+
+  /**
+   * W28-04: every filter behind + Filter that is on, as a removable chip, so
+   * a filter that is set is never out of sight. `text` is the plain label for
+   * the remove button's accessible name.
+   */
+  const chip = (
+    key: string,
+    text: string,
+    clear: Partial<Record<keyof FindingsSearch, string | boolean>>,
+  ) => ({ key, text, label: text, clear });
+  const chips = [
+    ...(dimension
+      ? [chip('dimension', `Dimension: ${dimensionLabel(dimension)}`, { dimension: '' })]
+      : []),
+    ...(riskBand
+      ? [
+          chip(
+            'risk_band',
+            `Risk: ${RISK_BAND_LABEL[riskBand as keyof typeof RISK_BAND_LABEL] ?? riskBand}`,
+            { risk_band: '' },
+          ),
+        ]
+      : []),
+    ...(scannerKey
+      ? [chip('scanner_key', `Scanner: ${scannerName(scannerKey)}`, { scanner_key: '' })]
+      : []),
+    ...(verifyStatus
+      ? [
+          chip(
+            'verify_status',
+            `Verification: ${VERIFY_FILTER_LABEL[verifyStatus] ?? verifyStatus}`,
+            { verify_status: '' },
+          ),
+        ]
+      : []),
+    ...(ruleId ? [chip('rule_id', `Rule: ${ruleId}`, { rule_id: '' })] : []),
+    ...(shadowMode !== 'exclude'
+      ? [
+          chip(
+            'experimental',
+            `Rule stage: ${SHADOW_OPTIONS.find((o) => o.value === shadowMode)?.label ?? shadowMode}`,
+            { experimental: 'exclude' },
+          ),
+        ]
+      : []),
+    ...(confidenceMin
+      ? [chip('confidence_min', `Confidence ${confidenceMin}/5 and above`, { confidence_min: '' })]
+      : []),
+    ...(kev ? [chip('kev', 'Known exploited (KEV)', { kev: false })] : []),
+    ...(inChain ? [chip('in_chain', 'In an attack chain', { in_chain: false })] : []),
+  ];
 
   const items = data?.items ?? [];
 
@@ -707,25 +766,30 @@ function FindingsExplorer() {
         description="Findings from every scanner and model review, across repositories."
         actions={
           <>
-            <Link
-              to="/sensitive-changes"
-              search={(prev: Record<string, unknown>) => ({ repos: prev.repos }) as never}
-              className="rounded-md border border-border px-3 py-2 text-sm hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-              data-testid="link-sensitive-changes"
-            >
-              Sensitive changes
-            </Link>
-            <SaveAsViewButton
-              widgets={[]}
-              window="30d"
-              repos={undefined}
-              defaultName="Findings — my filters"
-              label="Save filters as view…"
-              stay
-              config={findingsViewConfig(search as Record<string, unknown>)}
-            />
-            {/* W20-18 (UX_TODO X-08): the list under its current filters, as a file. */}
-            <ExportFindings filters={filterQuery} total={data?.total} />
+            {/* W28-04 (LW-6): one primary action up front. Sensitive changes,
+                Save as view and Export are each used now and then, so they
+                share one More menu instead of three buttons. */}
+            <Popover label="More" testId="findings-more" panelClassName="flex w-80 flex-col gap-4">
+              <Link
+                to="/sensitive-changes"
+                search={(prev: Record<string, unknown>) => ({ repos: prev.repos }) as never}
+                className="text-sm text-accent hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                data-testid="link-sensitive-changes"
+              >
+                Sensitive changes →
+              </Link>
+              <SaveAsViewButton
+                widgets={[]}
+                window="30d"
+                repos={undefined}
+                defaultName="Findings — my filters"
+                label="Save filters as view…"
+                stay
+                config={findingsViewConfig(search as Record<string, unknown>)}
+              />
+              {/* W20-18 (UX_TODO X-08): the list under its current filters, as a file. */}
+              <ExportFindings inline filters={filterQuery} total={data?.total} />
+            </Popover>
             {/* W20-03 (UX_TODO FND-10): the queue holds this page, at most
                 fifty, and was labelled as though it were the whole queue. */}
             <button
@@ -743,9 +807,8 @@ function FindingsExplorer() {
         }
       />
 
-      {/* W20-21 (UX_TODO FND-43): on a phone the seven-control bar pushed the
-          list off the first screen; below md it folds behind a disclosure
-          that says how many filters are on. */}
+      {/* W20-21 (UX_TODO FND-43): on a phone the filters fold behind a
+          disclosure that says how many are on. */}
       <button
         type="button"
         className="self-start rounded-md border border-border text-sm md:hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
@@ -756,68 +819,49 @@ function FindingsExplorer() {
       >
         Filters ({activeFilterCount})
       </button>
-      {/* W26-04 (UI-18): search on its own row, then one grid of equal
-          selects, then the two checkboxes and the rarely used filters (Rule,
-          Rule stage, Min confidence) behind More filters, open when one of
-          them is set. */}
+      {/* W28-04 (LW-6, choice overload): search, Status and Min severity up
+          front, every other filter behind + Filter. The repository filter is
+          the topbar's repository picker. A filter that is on shows as a chip
+          with a remove button, so nothing set is ever hidden. Every filter is
+          still a URL parameter, so links and saved views keep working. */}
       <div
         id="finding-filters"
         className={`${filtersOpen ? 'flex' : 'hidden'} flex-col gap-3 md:flex`}
         data-testid="finding-filters"
       >
-        {/* W20-13 (UX_TODO FND-20): "find the lodash one" without paging. */}
-        <form
-          role="search"
-          className="flex w-full max-w-3xl items-end gap-1"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setFilters({ q: draft.trim() });
-          }}
-        >
-          <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-fg-muted">
-            Search
-            <input
-              type="search"
-              className="panel w-full px-2 py-1 text-sm"
-              data-testid="filter-q"
-              placeholder="Title, file, CVE or rule"
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-            />
-          </label>
-          <button
-            type="submit"
-            className="rounded-md border border-border text-sm hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
-            data-testid="filter-q-submit"
+        <div className="flex flex-wrap items-end gap-3">
+          {/* W20-13 (UX_TODO FND-20): "find the lodash one" without paging. */}
+          <form
+            role="search"
+            className="flex min-w-0 max-w-xl flex-1 basis-72 items-end gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              setFilters({ q: draft.trim() });
+            }}
           >
-            Search
-          </button>
-        </form>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
-          <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted">
-            Dimension
-            <select
-              className="panel w-full px-2 py-1 text-sm"
-              data-testid="filter-dimension"
-              value={dimension}
-              onChange={(e) => setFilters({ dimension: e.target.value })}
+            <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-fg-muted">
+              Search
+              <input
+                type="search"
+                className="panel h-10 w-full px-3 text-sm"
+                data-testid="filter-q"
+                placeholder="Title, file, CVE or rule"
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+              />
+            </label>
+            <button
+              type="submit"
+              className="rounded-md border border-border text-sm hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-10 px-3"
+              data-testid="filter-q-submit"
             >
-              <option value="">Any</option>
-              {DIMENSIONS.map((d) => (
-                <option key={d} value={d}>
-                  {/* Marked in the option itself, so the cost of choosing it is
-                      visible BEFORE the click rather than as an empty table
-                      afterwards (W9-14). */}
-                  {dimensionLabel(d)}
-                  {awaitingProducer(d) ? ' — not yet produced' : ''}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted">
+              Search
+            </button>
+          </form>
+          <label className="flex w-64 min-w-0 flex-col gap-1 text-xs text-fg-muted max-sm:w-full">
             Status
             <select
-              className="panel w-full px-2 py-1 text-sm"
+              className="panel h-10 w-full px-2 text-sm"
               data-testid="filter-status"
               value={status}
               onChange={(e) => setFilters({ status: e.target.value })}
@@ -830,10 +874,10 @@ function FindingsExplorer() {
               ))}
             </select>
           </label>
-          <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted">
+          <label className="flex w-48 min-w-0 flex-col gap-1 text-xs text-fg-muted max-sm:w-full">
             Min severity
             <select
-              className="panel w-full px-2 py-1 text-sm"
+              className="panel h-10 w-full px-2 text-sm"
               data-testid="filter-severity"
               value={severityMin}
               onChange={(e) => setFilters({ severity_min: e.target.value })}
@@ -846,199 +890,289 @@ function FindingsExplorer() {
               ))}
             </select>
           </label>
-          <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted">
-            Risk
-            <select
-              className="panel w-full px-2 py-1 text-sm"
-              data-testid="filter-risk-band"
-              value={riskBand}
-              onChange={(e) => setFilters({ risk_band: e.target.value })}
-            >
-              <option value="">Any</option>
-              {Object.entries(RISK_BAND_LABEL).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted">
-            Scanner
-            <select
-              className="panel w-full px-2 py-1 text-sm"
-              data-testid="filter-scanner"
-              value={scannerKey}
-              onChange={(e) => setFilters({ scanner_key: e.target.value })}
-            >
-              <option value="">Any source</option>
-              {(scanners?.items ?? []).map((s) => (
-                <option key={s.key} value={s.key}>
-                  {s.display_name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted">
-            Verification
-            <select
-              className="panel w-full px-2 py-1 text-sm"
-              data-testid="filter-verify"
-              value={verifyStatus}
-              onChange={(e) => setFilters({ verify_status: e.target.value })}
-            >
-              <option value="">Any</option>
-              <option value="confirmed">Confirmed on AI review</option>
-              <option value="unverified">Not independently verified</option>
-              <option value="contradicted">Contradicted on review</option>
-            </select>
-          </label>
-          <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted">
-            Sort
-            <select
-              className="panel w-full px-2 py-1 text-sm"
-              data-testid="filter-sort"
-              value={sort ?? ''}
-              onChange={(e) => setFilters({ sort: e.target.value, dir: '' })}
-            >
-              {SORT_COLUMNS.map((c) => (
-                <option key={c.key} value={c.key === 'risk' ? '' : c.key}>
-                  {c.option}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <label className="flex items-center gap-2 text-xs text-fg-muted">
-            <input
-              type="checkbox"
-              data-testid="filter-kev"
-              checked={kev}
-              onChange={(e) => setFilters({ kev: e.target.checked })}
-            />
-            Known exploited (KEV)
-          </label>
-          <label className="flex items-center gap-2 text-xs text-fg-muted">
-            <input
-              type="checkbox"
-              data-testid="filter-in-chain"
-              checked={inChain}
-              onChange={(e) => setFilters({ in_chain: e.target.checked })}
-            />
-            In an attack chain
-          </label>
-          <details className="group" data-testid="filters-more" open={moreFiltersSet || undefined}>
-            <summary className="cursor-pointer text-xs text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-              More filters{moreFiltersSet ? ' (on)' : ''}
-            </summary>
-            <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-3 md:w-[44rem] md:max-w-full">
-              <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted">
-                Rule
-                <select
-                  className="panel w-full px-2 py-1 text-sm"
-                  data-testid="filter-rule"
-                  value={ruleId}
-                  onChange={(e) => setFilters({ rule_id: e.target.value })}
-                >
-                  <option value="">Any rule</option>
-                  {groupRules(facets?.rules ?? []).map(([scanner, rules]) => (
-                    <optgroup key={scanner} label={scannerName(scanner)}>
-                      {rules.map((r) => (
-                        <option key={r.rule_id} value={r.rule_id}>
-                          {r.rule_id} ({ruleCounts(r)})
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
+          <Popover
+            label={chips.length > 0 ? `+ Filter (${chips.length})` : '+ Filter'}
+            testId="filters-add"
+            align="start-then-end"
+            panelClassName="grid w-[44rem] grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3"
+          >
+            <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted">
+              Dimension
+              <select
+                className="panel w-full px-2 py-1 text-sm"
+                data-testid="filter-dimension"
+                value={dimension}
+                onChange={(e) => setFilters({ dimension: e.target.value })}
+              >
+                <option value="">Any</option>
+                {DIMENSIONS.map((d) => (
+                  <option key={d} value={d}>
+                    {/* Marked in the option itself, so the cost of choosing it is
+                        visible BEFORE the click rather than as an empty table
+                        afterwards (W9-14). */}
+                    {dimensionLabel(d)}
+                    {awaitingProducer(d) ? ' — not yet produced' : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted">
+              Risk
+              <select
+                className="panel w-full px-2 py-1 text-sm"
+                data-testid="filter-risk-band"
+                value={riskBand}
+                onChange={(e) => setFilters({ risk_band: e.target.value })}
+              >
+                <option value="">Any</option>
+                {Object.entries(RISK_BAND_LABEL).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted">
+              Scanner
+              <select
+                className="panel w-full px-2 py-1 text-sm"
+                data-testid="filter-scanner"
+                value={scannerKey}
+                onChange={(e) => setFilters({ scanner_key: e.target.value })}
+              >
+                <option value="">Any source</option>
+                {(scanners?.items ?? []).map((s) => (
+                  <option key={s.key} value={s.key}>
+                    {s.display_name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted">
+              Verification
+              <select
+                className="panel w-full px-2 py-1 text-sm"
+                data-testid="filter-verify"
+                value={verifyStatus}
+                onChange={(e) => setFilters({ verify_status: e.target.value })}
+              >
+                <option value="">Any</option>
+                {Object.entries(VERIFY_FILTER_LABEL).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted">
+              Rule
+              <select
+                className="panel w-full px-2 py-1 text-sm"
+                data-testid="filter-rule"
+                value={ruleId}
+                onChange={(e) => setFilters({ rule_id: e.target.value })}
+              >
+                <option value="">Any rule</option>
+                {groupRules(facets?.rules ?? []).map(([scanner, rules]) => (
+                  <optgroup key={scanner} label={scannerName(scanner)}>
+                    {rules.map((r) => (
+                      <option key={r.rule_id} value={r.rule_id}>
+                        {r.rule_id} ({ruleCounts(r)})
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
+            <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted">
+              Rule stage
+              <select
+                className="panel w-full px-2 py-1 text-sm"
+                data-testid="filter-shadow"
+                value={shadowMode}
+                onChange={(e) => setFilters({ experimental: e.target.value })}
+              >
+                {SHADOW_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                    {o.value === 'only' && facets ? ` (${facets.shadow_total})` : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted">
+              Min confidence
+              <select
+                className="panel w-full px-2 py-1 text-sm"
+                data-testid="filter-confidence"
+                value={confidenceMin}
+                onChange={(e) => setFilters({ confidence_min: e.target.value })}
+              >
+                <option value="">Any</option>
+                {[5, 4, 3, 2].map((c) => (
+                  <option key={c} value={c}>
+                    {c}/5 and above
+                  </option>
+                ))}
+              </select>
+            </label>
+            {/* Below md the column headers are hidden, so sorting lives here;
+                from md up it lives in the headers (W26-05). */}
+            <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted md:hidden">
+              Sort
+              <select
+                className="panel w-full px-2 py-1 text-sm"
+                data-testid="filter-sort"
+                value={sort ?? ''}
+                onChange={(e) => setFilters({ sort: e.target.value, dir: '' })}
+              >
+                {SORT_COLUMNS.map((c) => (
+                  <option key={c.key} value={c.key === 'risk' ? '' : c.key}>
+                    {c.option}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="flex flex-col justify-end gap-2">
+              <label className="flex items-center gap-2 text-xs text-fg-muted">
+                <input
+                  type="checkbox"
+                  data-testid="filter-kev"
+                  checked={kev}
+                  onChange={(e) => setFilters({ kev: e.target.checked })}
+                />
+                Known exploited (KEV)
               </label>
-              <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted">
-                Rule stage
-                <select
-                  className="panel w-full px-2 py-1 text-sm"
-                  data-testid="filter-shadow"
-                  value={shadowMode}
-                  onChange={(e) => setFilters({ experimental: e.target.value })}
-                >
-                  {SHADOW_OPTIONS.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                      {o.value === 'only' && facets ? ` (${facets.shadow_total})` : ''}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted">
-                Min confidence
-                <select
-                  className="panel w-full px-2 py-1 text-sm"
-                  data-testid="filter-confidence"
-                  value={confidenceMin}
-                  onChange={(e) => setFilters({ confidence_min: e.target.value })}
-                >
-                  <option value="">Any</option>
-                  {[5, 4, 3, 2].map((c) => (
-                    <option key={c} value={c}>
-                      {c}/5 and above
-                    </option>
-                  ))}
-                </select>
+              <label className="flex items-center gap-2 text-xs text-fg-muted">
+                <input
+                  type="checkbox"
+                  data-testid="filter-in-chain"
+                  checked={inChain}
+                  onChange={(e) => setFilters({ in_chain: e.target.checked })}
+                />
+                In an attack chain
               </label>
             </div>
-          </details>
+          </Popover>
         </div>
-      </div>
-      {/* Filters that only arrive by link are said, and can be removed. */}
-      {linkFilters.length > 0 && (
-        <p className="flex flex-wrap items-center gap-2 text-sm" data-testid="link-filters">
-          {linkFilters.map((f) => (
-            <span key={f.key}>
-              {f.label}{' '}
-              <button
-                type="button"
-                className="text-accent underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-                data-testid={f.testId}
-                onClick={() => setFilters({ [f.key]: '' })}
+        {/* Every filter that is on, as a chip: the ones behind + Filter and
+            the ones that only arrive by link. */}
+        {chips.length + linkFilters.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 text-sm" data-testid="filter-chips">
+            {chips.map((c) => (
+              <span
+                key={c.key}
+                className="inline-flex h-8 items-center gap-1 rounded-full border border-border bg-surface-2 pr-1 pl-3"
+                data-testid={`chip-${c.key}`}
               >
-                remove
-              </button>
-            </span>
-          ))}
-        </p>
-      )}
+                {c.label}
+                <button
+                  type="button"
+                  className="inline-flex size-6 items-center justify-center rounded-full text-fg-muted hover:bg-surface hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                  aria-label={`Remove filter: ${c.text}`}
+                  data-testid={`chip-remove-${c.key}`}
+                  onClick={() => setFilters(c.clear)}
+                >
+                  ×
+                </button>
+              </span>
+            ))}
+            {linkFilters.length > 0 && (
+              <span className="contents" data-testid="link-filters">
+                {linkFilters.map((f) => (
+                  <span
+                    key={f.key}
+                    className="inline-flex h-8 items-center gap-1 rounded-full border border-border bg-surface-2 pr-1 pl-3"
+                  >
+                    {f.label}
+                    <button
+                      type="button"
+                      className="rounded-full px-2 text-accent underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                      data-testid={f.testId}
+                      onClick={() => setFilters({ [f.key]: '' })}
+                    >
+                      remove
+                    </button>
+                  </span>
+                ))}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
 
-      {/* ACROSS THE WORKSPACE, and it now says so (W16-50). The moment the
-          repository filter started working, this card read "3 findings total"
-          beside a list saying "No findings match these filters" — two numbers
-          about apparently the same thing, disagreeing. It is not filtered and
-          should not be: a false-positive RATE is a measure of the analysis, and
-          computing it over the three findings in one repository would be noise
-          reported as a quality signal. */}
-      <WidgetFrame title="Analysis quality (whole workspace)" state="ready">
-        <div className="flex flex-wrap gap-6 text-sm" data-testid="fp-widget">
-          <div>
-            <p className="text-3xl leading-none tabular-nums">
-              {/* null, not 0: nothing reviewed yet must not read as a flawless
-                  model (FR-INSIGHTS-1). */}
-              {stats?.false_positive_rate === null || stats?.false_positive_rate === undefined
-                ? '—'
-                : `${Math.round(stats.false_positive_rate * 100)}%`}
-            </p>
-            <p className="text-sm text-fg-muted" data-testid="fp-basis">
-              {stats?.false_positive_rate === null
-                ? 'no findings triaged yet'
-                : typeof stats?.triaged === 'number'
-                  ? // W20-13 (FND-71): of what a person judged, not of everything.
-                    `dismissed as false positive, of ${stats.triaged.toLocaleString()} triaged`
-                  : 'dismissed as false positive'}
-            </p>
-          </div>
-          <div>
-            <p className="text-3xl leading-none tabular-nums">{stats?.total ?? 0}</p>
-            <p className="text-sm text-fg-muted">findings total, all repositories</p>
-          </div>
+      {/* W28-04: three notices, one quiet line. Analysis quality is ACROSS
+          THE WORKSPACE and says so (W16-50): a false-positive rate over one
+          repository's three findings would be noise reported as a signal. */}
+      <div
+        className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-fg-muted"
+        data-testid="findings-notices"
+      >
+        <span data-testid="fp-widget">
+          Analysis quality (whole workspace):{' '}
+          <span className="font-medium tabular-nums text-fg">
+            {/* null, not 0: nothing reviewed yet must not read as a flawless
+                model (FR-INSIGHTS-1). */}
+            {stats?.false_positive_rate === null || stats?.false_positive_rate === undefined
+              ? '—'
+              : `${Math.round(stats.false_positive_rate * 100)}%`}
+          </span>{' '}
+          <span data-testid="fp-basis">
+            {stats?.false_positive_rate === null
+              ? 'no findings triaged yet'
+              : typeof stats?.triaged === 'number'
+                ? // W20-13 (FND-71): of what a person judged, not of everything.
+                  `dismissed as false positive, of ${stats.triaged.toLocaleString()} triaged`
+                : 'dismissed as false positive'}
+          </span>
+          {' · '}
+          <span className="font-medium tabular-nums text-fg">{stats?.total ?? 0}</span> findings
+          total, all repositories
+        </span>
+        {/* NEVER HIDDEN SILENTLY (W18-29). The default leaves shadow findings
+            out, and says so whenever that changed what the list shows. */}
+        {shadowMode === 'exclude' && shadowHidden > 0 && (
+          <span
+            className="inline-flex flex-wrap items-center gap-2"
+            data-testid="shadow-hidden-note"
+            role="status"
+          >
+            <ShadowBadge />
+            <span>
+              {shadowHidden} {shadowHidden === 1 ? 'finding' : 'findings'} from rules still in
+              shadow {shadowHidden === 1 ? 'matches' : 'match'} these filters and{' '}
+              {shadowHidden === 1 ? 'is' : 'are'} not listed.
+            </span>
+            <button
+              type="button"
+              className="min-h-6 text-fg underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              data-testid="shadow-show"
+              onClick={() => setFilters({ experimental: 'include' })}
+            >
+              Show them, marked
+            </button>
+          </span>
+        )}
+        {/* W22-09: verified fixes drafted after the AI judged a scan's rule hits. */}
+        {readyFixCount > 0 && (
+          <button
+            type="button"
+            className="text-fg underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            aria-expanded={showFixes}
+            aria-controls="ready-fixes-list"
+            data-testid="ready-fixes-toggle"
+            onClick={() => setShowFixes((s) => !s)}
+          >
+            {showFixes ? 'Hide' : 'Show'} {readyFixCount} {readyFixCount === 1 ? 'fix' : 'fixes'}{' '}
+            ready to apply
+          </button>
+        )}
+      </div>
+      {showFixes && (
+        <div id="ready-fixes-list">
+          <ReadyFixes repos={repos} onOpen={(id) => setOpenId(id)} />
         </div>
-      </WidgetFrame>
+      )}
 
       {allOnPage && total > items.length && (
         <div
@@ -1105,34 +1239,6 @@ function FindingsExplorer() {
           queryKeyFor({ endpoint: '/findings/stats' }),
         ]}
       />
-
-      {/* NEVER HIDDEN SILENTLY (W18-29). The default leaves shadow findings out,
-          and says so whenever that changed what the list shows. */}
-      {shadowMode === 'exclude' && shadowHidden > 0 && (
-        <p
-          className="flex flex-wrap items-center gap-2 text-sm text-fg-muted"
-          data-testid="shadow-hidden-note"
-          role="status"
-        >
-          <ShadowBadge />
-          <span>
-            {shadowHidden} {shadowHidden === 1 ? 'finding' : 'findings'} from rules still in shadow{' '}
-            {shadowHidden === 1 ? 'matches' : 'match'} these filters and{' '}
-            {shadowHidden === 1 ? 'is' : 'are'} not listed.
-          </span>
-          <button
-            type="button"
-            className="min-h-6 text-fg underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-            data-testid="shadow-show"
-            onClick={() => setFilters({ experimental: 'include' })}
-          >
-            Show them, marked
-          </button>
-        </p>
-      )}
-
-      {/* W22-09: verified fixes drafted after the AI judged a scan's rule hits. */}
-      <ReadyFixes repos={repos} onOpen={(id) => setOpenId(id)} />
 
       <WidgetFrame
         title={shadowMode === 'only' ? 'Shadow findings' : 'Findings'}
