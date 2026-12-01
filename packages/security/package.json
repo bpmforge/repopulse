@@ -18,7 +18,8 @@
     "ecosystems": "node --import tsx src/ecosystems/cli.ts",
     "reach:generate": "node --import tsx src/validation/generate-reach-pack.ts",
     "starter-set": "node --import tsx src/rules/starter-set-cli.ts",
-    "hand-checked": "node --import tsx src/rules/hand-checked-cli.ts"
+    "hand-checked": "node --import tsx src/rules/hand-checked-cli.ts",
+    "bench:batch-agreement": "node --import tsx src/benchmark/batch-agreement-cli.ts"
   },
   "dependencies": {
     "@repopulse/analysis": "workspace:*",

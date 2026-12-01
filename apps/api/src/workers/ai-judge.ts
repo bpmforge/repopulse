@@ -33,7 +33,8 @@ import { TEST_PATH_PATTERN } from './code-kind.js';
 // raised, with stored code context and no AI verdict yet, ranked by effective
 // risk and grouped by rule, are put to the triage checklist until the budget
 // is spent: several hits of one rule per call (W22-14, AI_JUDGE_BATCH_SIZE,
-// default 4; 1 = one hit per call), each answered, validated and stored on its
+// default 4 on a local model and by the window on a hosted one, W30-08; 1 =
+// one hit per call), each answered, validated and stored on its
 // own, and a hit whose part of a batched answer is missing or rejected asked
 // again alone in the same run. Each answer is stored as an ai_triage_verdicts
 // row (rationale and OUR copy of each cited line) and sets the finding's
@@ -94,10 +95,25 @@ export const JUDGE_MAX_CONSECUTIVE_ERRORS = 5;
  */
 export const JUDGE_DEFAULT_FAST_MIN_CONFIDENCE = 0.8;
 /**
- * W22-14: hits of one rule per model call on this server unless
+ * W22-14: hits of one rule per model call on a LOCAL model unless
  * AI_JUDGE_BATCH_SIZE says otherwise (1 = one per call, as before batching).
+ * A hosted model's batch follows its window instead (W30-08, judgeBatchSize).
  */
 export const JUDGE_DEFAULT_BATCH_SIZE = 4;
+/**
+ * W30-08: hits of one rule per call on a HOSTED model, by the routed triage
+ * window (the smallest window of the route; see contextWindowForRole). Read
+ * top down: the first row whose window the model has gives the batch. A hosted
+ * model with no known window gets 8. Fewer hits still go in whenever they do
+ * not fit the window whole (packTriageBatch), so these are ceilings.
+ */
+export const JUDGE_HOSTED_BATCH_BY_WINDOW: readonly { minWindow: number; batch: number }[] = [
+  { minWindow: 128_000, batch: 16 },
+  { minWindow: 64_000, batch: 12 },
+  { minWindow: 32_000, batch: 8 },
+  { minWindow: 0, batch: 4 },
+];
+export const JUDGE_HOSTED_BATCH_UNKNOWN_WINDOW = 8;
 /** Most entries of plan.judge.batches kept on the run row (the counts stay whole). */
 const JUDGE_BATCH_LOG_MAX = 200;
 /** Calls one finding may take: the answer and one corrective retry (runTriage's own rule). */
@@ -117,11 +133,17 @@ export interface JudgeConfig {
    */
   fastMinConfidence?: number;
   /**
-   * W22-14: most hits of one rule asked in one model call (1-8). Absent or 1 =
+   * W22-14: most hits of one rule asked in one model call (1-16). Absent or 1 =
    * one hit per call, exactly as before batching. The server reads
    * AI_JUDGE_BATCH_SIZE (default 4).
    */
   batchSize?: number;
+  /**
+   * W30-08: true when AI_JUDGE_BATCH_SIZE is not set. A hosted model's batch
+   * then follows its window (JUDGE_HOSTED_BATCH_BY_WINDOW); a set value caps it.
+   * A local model uses batchSize either way.
+   */
+  batchFromWindow?: boolean;
   /** W27-17: AI_JUDGE_REASONING. 'full' (default) sends no effort: the model's own. */
   reasoning?: 'full' | 'medium' | 'low';
 }
@@ -139,6 +161,7 @@ export function judgeConfigFromEnv(env: Record<string, string | undefined>): Jud
     scanMinutes: wholeMinutes(env.AI_JUDGE_SCAN_MINUTES, JUDGE_DEFAULT_SCAN_MINUTES, 1440),
     fastMinConfidence: shareOf(env.AI_JUDGE_FAST_MIN_CONFIDENCE, JUDGE_DEFAULT_FAST_MIN_CONFIDENCE),
     batchSize: batchSizeOf(env.AI_JUDGE_BATCH_SIZE),
+    batchFromWindow: (env.AI_JUDGE_BATCH_SIZE ?? '').trim() === '',
     reasoning: judgeReasoningOf(env.AI_JUDGE_REASONING),
   };
 }
@@ -152,6 +175,31 @@ function batchSizeOf(raw: string | undefined): number {
   if (raw === undefined || raw.trim() === '') return JUDGE_DEFAULT_BATCH_SIZE;
   const n = Number(raw);
   return Number.isInteger(n) && n >= 1 && n <= TRIAGE_BATCH_MAX ? n : JUDGE_DEFAULT_BATCH_SIZE;
+}
+
+const clampBatch = (n: number): number => Math.max(1, Math.min(Math.floor(n), TRIAGE_BATCH_MAX));
+
+/**
+ * W30-08: hits of one rule per judge call. A local model (the run's budget is
+ * time) keeps the configured size, 4 by default: a slow model with a large
+ * batch reaches its request timeout. A hosted model (budget is calls) takes
+ * the batch its routed window allows, capped by AI_JUDGE_BATCH_SIZE when an
+ * operator set it, so a repository's hits fit in far fewer capped calls.
+ */
+export function judgeBatchSize(o: {
+  config: Pick<JudgeConfig, 'batchSize' | 'batchFromWindow'>;
+  hosted: boolean;
+  contextWindow: number | null;
+}): number {
+  const set = clampBatch(o.config.batchSize ?? 1);
+  if (!o.hosted) return set;
+  const window = o.contextWindow;
+  const byWindow =
+    window === null
+      ? JUDGE_HOSTED_BATCH_UNKNOWN_WINDOW
+      : (JUDGE_HOSTED_BATCH_BY_WINDOW.find((r) => window >= r.minWindow)?.batch ??
+        JUDGE_DEFAULT_BATCH_SIZE);
+  return clampBatch(o.config.batchFromWindow ? byWindow : Math.min(byWindow, set));
 }
 
 function shareOf(raw: string | undefined, fallback: number): number {
@@ -731,6 +779,7 @@ export async function runJudge(a: {
     deadlineMs: deadlineNow(),
     callsLeft: Math.max(0, maxCalls - calls),
   });
+  const contextWindow = contextWindowForRole(a.wg.routing, 'triage', a.wg.hosts);
   const summary: JudgeSummary = {
     budget: ok.budget,
     minutes_allowed: ok.minutes,
@@ -754,7 +803,11 @@ export async function runJudge(a: {
     fast_ms: 0,
     full_ms: 0,
     fast_vs_full: {},
-    batch_size: Math.max(1, Math.min(Math.floor(a.config.batchSize ?? 1), TRIAGE_BATCH_MAX)),
+    batch_size: judgeBatchSize({
+      config: a.config,
+      hosted: ok.budget === 'calls',
+      contextWindow,
+    }),
     batches: [],
     batch_retried: 0,
     stopped: 'done',
@@ -774,7 +827,6 @@ export async function runJudge(a: {
     };
   }
 
-  const contextWindow = contextWindowForRole(a.wg.routing, 'triage', a.wg.hosts);
   const fastWindow = summary.fast_pass
     ? contextWindowForRole(a.wg.routing, 'triage_fast', a.wg.hosts)
     : null;

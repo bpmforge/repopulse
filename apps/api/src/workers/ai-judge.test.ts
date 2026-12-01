@@ -26,6 +26,7 @@ import {
   type AiPassJobData,
 } from './ai-pass-processor.js';
 import {
+  judgeBatchSize,
   judgeConfigFromEnv,
   judgeEligibility,
   judgeMsUsed,
@@ -85,6 +86,7 @@ describe('judgeConfigFromEnv', () => {
       scanMinutes: 30,
       fastMinConfidence: 0.8,
       batchSize: 4,
+      batchFromWindow: true,
       reasoning: 'full',
     });
   });
@@ -103,6 +105,7 @@ describe('judgeConfigFromEnv', () => {
       scanMinutes: 30,
       fastMinConfidence: 0.6,
       batchSize: 1,
+      batchFromWindow: false,
       reasoning: 'full',
     });
     // W27-17: low or medium only; 'none' is not offered (it dismissed uncertain hits).
@@ -115,11 +118,41 @@ describe('judgeConfigFromEnv', () => {
     for (const bad of ['0', '1.5', 'high', '-1']) {
       expect(judgeConfigFromEnv({ AI_JUDGE_FAST_MIN_CONFIDENCE: bad }).fastMinConfidence).toBe(0.8);
     }
-    // W22-14: 1-8 hits a call; anything else is the default.
-    expect(judgeConfigFromEnv({ AI_JUDGE_BATCH_SIZE: '8' }).batchSize).toBe(8);
-    for (const bad of ['0', '9', '2.5', 'many', '-1']) {
+    // W22-14: 1-16 hits a call (W30-08 raised it from 8); anything else is the default.
+    expect(judgeConfigFromEnv({ AI_JUDGE_BATCH_SIZE: '16' }).batchSize).toBe(16);
+    for (const bad of ['0', '17', '2.5', 'many', '-1']) {
       expect(judgeConfigFromEnv({ AI_JUDGE_BATCH_SIZE: bad }).batchSize).toBe(4);
     }
+  });
+});
+
+describe('judgeBatchSize (W30-08)', () => {
+  const unset = judgeConfigFromEnv({});
+  const set = (n: string) => judgeConfigFromEnv({ AI_JUDGE_BATCH_SIZE: n });
+  it('a local model keeps 4 whatever its window, and a set size as before', () => {
+    for (const w of [null, 8192, 32768, 262_144]) {
+      expect(judgeBatchSize({ config: unset, hosted: false, contextWindow: w })).toBe(4);
+    }
+    expect(judgeBatchSize({ config: set('1'), hosted: false, contextWindow: 200_000 })).toBe(1);
+    expect(judgeBatchSize({ config: set('8'), hosted: false, contextWindow: null })).toBe(8);
+  });
+  it("a hosted model's batch follows its window", () => {
+    const at = (w: number | null) =>
+      judgeBatchSize({ config: unset, hosted: true, contextWindow: w });
+    expect(at(200_000)).toBe(16);
+    expect(at(128_000)).toBe(16);
+    expect(at(100_000)).toBe(12);
+    expect(at(32_768)).toBe(8);
+    expect(at(16_384)).toBe(4);
+    expect(at(null)).toBe(8);
+  });
+  it('AI_JUDGE_BATCH_SIZE caps a hosted batch, never raises it', () => {
+    expect(judgeBatchSize({ config: set('6'), hosted: true, contextWindow: 200_000 })).toBe(6);
+    expect(judgeBatchSize({ config: set('16'), hosted: true, contextWindow: 16_384 })).toBe(4);
+    expect(judgeBatchSize({ config: set('1'), hosted: true, contextWindow: 200_000 })).toBe(1);
+  });
+  it('a config built by hand with no batch setting stays one hit a call', () => {
+    expect(judgeBatchSize({ config: {}, hosted: true, contextWindow: 200_000 })).toBe(1);
   });
 });
 
@@ -1203,6 +1236,67 @@ describeIfLiveInfra('the AI judge after a scan (W22-03)', () => {
       const q2 = await queue();
       await processor(plain)(job(q2.runId!));
       expect(plain.efforts).toEqual([undefined]);
+    });
+
+    it('W30-08: on a hosted 200k model 100 open hits take at most 15 calls; a local model keeps 4 a call', async () => {
+      const seed = async () => {
+        for (let r = 0; r < 4; r++) {
+          for (let i = 0; i < 25; i++) {
+            await ruleHit({
+              ruleId: `rule-${r}`,
+              effectiveRisk: String(90 - r * 10 - i * 0.1),
+              title: `R${r} hit ${i}`,
+            });
+          }
+        }
+      };
+      // What the server reads with AI_JUDGE_BATCH_SIZE unset.
+      const config = { ...CFG, ...judgeConfigFromEnv({}), enabled: true };
+      const HOSTED_ROUTE: RoutingPolicy = {
+        localOnly: false,
+        chains: {
+          triage: [
+            {
+              host: {
+                baseUrl: 'https://api.example.com/v1',
+                modelSlot: 'hosted-large',
+                contextWindow: 200_000,
+              } as T2Host,
+              providerName: 'Hosted',
+            },
+          ],
+        },
+      };
+      await seed();
+      await db.insert(read.aiPassSchedules).values({
+        workspaceId: WS,
+        repoId: REPO,
+        enabled: true,
+        egressDigest: 'hosted-digest',
+        enabledAt: new Date(),
+      });
+      await db.insert(read.aiPassSettings).values({ workspaceId: WS, monthlyCallCap: 300 });
+      const hosted = egressOf(true);
+      const gw = scripted();
+      const { runId } = await queue({ config, egress: hosted });
+      await processor(gw, { config, egress: hosted, routing: HOSTED_ROUTE })(job(runId!));
+      const judge = await judgeOf(runId!);
+      expect(judge).toMatchObject({ budget: 'calls', batch_size: 16, judged: 100 });
+      expect(gw.prompts.length).toBeLessThanOrEqual(15);
+      expect(gw.hits).toEqual([16, 9, 16, 9, 16, 9, 16, 9]);
+
+      // The same 100 hits on a local model: 4 a call, as before W30-08.
+      await clear();
+      await seed();
+      const local = scripted();
+      const q2 = await queue({ config });
+      await processor(local, { config })(job(q2.runId!));
+      expect(await judgeOf(q2.runId!)).toMatchObject({
+        budget: 'time',
+        batch_size: 4,
+        judged: 100,
+      });
+      expect(local.prompts).toHaveLength(28);
     });
 
     it('batch size 1 makes exactly the calls of one hit per call', async () => {

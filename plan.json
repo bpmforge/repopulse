@@ -989,7 +989,11 @@
         "apps/api/src/workers/ai-judge.ts",
         "packages/security/src/triage",
         "docs/CONFIG.md",
-        "plan.json"
+        "plan.json",
+        "apps/api/src/routes/setup/env-registry.ts",
+        "apps/api/src/workers/ai-judge.test.ts",
+        "packages/security/src/benchmark",
+        "packages/security/package.json"
       ],
       "depends_on": [],
       "acceptance": [

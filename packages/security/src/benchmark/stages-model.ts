@@ -3,6 +3,7 @@
 // calls them, one finding or one file at a time.
 import { runSpecialists, type AnalysisGateway, type SpecialistId } from '@repopulse/analysis';
 import { runTriage } from '../triage/run.js';
+import type { TriageCandidate } from '../triage/types.js';
 import type { BenchFinding } from './match.js';
 import type { HuntFinding, JudgeVerdict, StageModel } from './stages.js';
 
@@ -10,6 +11,36 @@ import type { HuntFinding, JudgeVerdict, StageModel } from './stages.js';
 export const HUNT_SPECIALISTS: readonly SpecialistId[] = ['security', 'performance', 'ai_slop'];
 
 const meta = { repoId: '0', prNumber: 0, initiator: 'bench-stages' };
+
+/** A benchmark rule finding as the judge's candidate, the shape a scan hands it. */
+export function benchTriageCandidate(f: BenchFinding, source: string): TriageCandidate {
+  const quote = source
+    .split('\n')
+    .slice(f.lineStart - 1, f.lineEnd)
+    .join('\n')
+    .slice(0, 600);
+  return {
+    finding: {
+      dedupKey: benchKey(f),
+      scannerKey: f.dimension,
+      ruleId: f.ruleId,
+      title: f.ruleId,
+      dimension: f.dimension,
+      file: f.file,
+      lineStart: f.lineStart,
+      lineEnd: f.lineEnd,
+      evidenceQuote: quote,
+      cwe: f.cwe,
+    },
+    reachability: { tier: null },
+    source,
+    effectiveRisk: 5,
+  };
+}
+
+/** One finding's identity across the benchmark tools. */
+export const benchKey = (f: BenchFinding): string =>
+  `${f.suite}/${f.tree}/${f.file}:${f.lineStart}:${f.ruleId}`;
 
 export function gatewayStageModel(opts: {
   gateway: AnalysisGateway;
@@ -19,33 +50,12 @@ export function gatewayStageModel(opts: {
   return {
     model: opts.model,
     async judge(f: BenchFinding, source: string): Promise<JudgeVerdict> {
-      const lines = source.split('\n');
-      const quote = lines
-        .slice(f.lineStart - 1, f.lineEnd)
-        .join('\n')
-        .slice(0, 600);
-      const result = await runTriage(
-        [
-          {
-            finding: {
-              dedupKey: `${f.suite}/${f.tree}/${f.file}:${f.lineStart}:${f.ruleId}`,
-              scannerKey: f.dimension,
-              ruleId: f.ruleId,
-              title: f.ruleId,
-              dimension: f.dimension,
-              file: f.file,
-              lineStart: f.lineStart,
-              lineEnd: f.lineEnd,
-              evidenceQuote: quote,
-              cwe: f.cwe,
-            },
-            reachability: { tier: null },
-            source,
-            effectiveRisk: 5,
-          },
-        ],
-        { gateway: opts.gateway, limit: 1, contextWindow: opts.contextWindow ?? null, meta },
-      );
+      const result = await runTriage([benchTriageCandidate(f, source)], {
+        gateway: opts.gateway,
+        limit: 1,
+        contextWindow: opts.contextWindow ?? null,
+        meta,
+      });
       const p = result.proposals[0];
       if (!p) {
         const why = result.rejections[0];

@@ -621,10 +621,10 @@ export const ENV_REGISTRY: readonly EnvVar[] = [
     scope: 'shared',
     required: false,
     purpose:
-      "Most rule hits of ONE rule the AI judge asks in one model call (W22-14), 1 to 8. Each hit still gets its own verdict, citations and evidence, checked against its own lines; a hit whose part of the answer is missing or fails the checklist is asked again alone. Fewer hits go in when the model's context window cannot hold them whole. 1 = one hit per call.",
+      "Most rule hits of ONE rule the AI judge asks in one model call (W22-14), 1 to 16. Unset: 4 on a local model; on a hosted model the batch follows the routed model's context window (16 at 128k or more, 12 at 64k, 8 at 32k or unknown, else 4; W30-08). Set, it is the size on a local model and a cap on a hosted one. Each hit still gets its own verdict, citations and evidence, checked against its own lines; a hit whose part of the answer is missing or fails the checklist is asked again alone. Fewer hits go in when the model's context window cannot hold them whole. 1 = one hit per call.",
     ifWrong:
-      'Too low and a slow local model spends most of each run re-reading the same instructions (about 5 minutes a hit on a 27B model); too high and one call takes long enough to reach the model timeout (LMSTUDIO_REQUEST_TIMEOUT_MS), and a smaller model may mix up hits. Outside 1-8 the default is used.',
-    default: '4',
+      'Too low and a slow local model spends most of each run re-reading the same instructions (about 5 minutes a hit on a 27B model); too high and one call takes long enough to reach the model timeout (LMSTUDIO_REQUEST_TIMEOUT_MS), and a smaller model may mix up hits. Outside 1-16 the default is used.',
+    default: 'unset (4 local, by window hosted)',
   },
   {
     name: 'RECONCILE_CRON',

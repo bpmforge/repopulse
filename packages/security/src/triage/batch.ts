@@ -35,8 +35,12 @@ import {
 // duplicated or fails the checklist rejects that hit alone. A plan of one hit
 // is today's single-hit call (runTriage), unchanged.
 
-/** Hard ceiling on hits per call, whatever the setting asks. */
-export const TRIAGE_BATCH_MAX = 8;
+/**
+ * Hard ceiling on hits per call, whatever the setting asks. 16 since W30-08:
+ * a hosted model with a large window takes up to 16 hits of one rule a call;
+ * fewer go in whenever they do not fit the window whole (packTriageBatch).
+ */
+export const TRIAGE_BATCH_MAX = 16;
 
 export interface TriageBatchHit {
   /** "H1", "H2", ...: the id the model answers by. */
