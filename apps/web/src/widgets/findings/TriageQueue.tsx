@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { FindingSeverityBadge } from './FindingSeverity.js';
 import { ErrorNote } from '../../components/index.js';
 import { useApiMutation } from '../../api/useApiQuery.js';
 import { EvidenceCode } from './EvidenceCode.js';
@@ -7,7 +8,6 @@ import { trapTab } from './focusTrap.js';
 import {
   DISMISS_REASON_LABEL,
   DISMISS_REASONS,
-  SEVERITY_LABEL,
   verifyLabelOf,
   dimensionLabel,
   isDismissReason,
@@ -252,10 +252,10 @@ export function TriageQueue({
   if (!current) {
     return (
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-bg/95 p-8"
+        className="scrim fixed inset-0 z-50 flex items-center justify-center p-8"
         data-testid="triage-queue"
       >
-        <div className="text-center">
+        <div className="panel p-6 text-center">
           <p className="text-lg">Queue empty.</p>
           <button type="button" className="mt-2 text-sm text-accent underline" onClick={onExit}>
             Back to the explorer
@@ -273,14 +273,14 @@ export function TriageQueue({
     // list had more.
     return (
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-bg/95 p-8"
+        className="scrim fixed inset-0 z-50 flex items-center justify-center p-8"
         data-testid="triage-queue"
         role="dialog"
         aria-modal="true"
         aria-label="Findings triage queue"
         onKeyDown={trapTab}
       >
-        <div className="flex max-w-md flex-col items-center gap-3 text-center">
+        <div className="panel flex max-w-md flex-col items-center gap-3 p-6 text-center">
           <h2 ref={headingRef} tabIndex={-1} className="text-lg font-semibold outline-none">
             End of this page
           </h2>
@@ -321,176 +321,180 @@ export function TriageQueue({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col gap-4 overflow-auto bg-bg/95 p-8 backdrop-blur"
+      className="scrim fixed inset-0 z-50 overflow-auto p-4 md:p-8"
       data-testid="triage-queue"
       role="dialog"
       aria-modal="true"
       aria-label="Findings triage queue"
       onKeyDown={trapTab}
     >
-      <div className="flex items-baseline gap-3">
-        <h2 ref={headingRef} tabIndex={-1} className="flex-1 text-lg font-semibold outline-none">
-          {current.title}
-          {current.experimental ? <ShadowBadge className="ml-2" /> : null}
-        </h2>
-        <span className="text-xs text-fg-muted" data-testid="triage-position">
-          {index + 1} of {queue.length}
-        </span>
-      </div>
+      {/* W28-05 (LW-5): the queue sits on a panel over the one scrim, so the
+          page it came from stays in view around it. */}
+      <div className="panel mx-auto flex max-w-5xl flex-col gap-4 p-6">
+        <div className="flex items-baseline gap-3">
+          <h2 ref={headingRef} tabIndex={-1} className="flex-1 text-lg font-semibold outline-none">
+            {current.title}
+            {current.experimental ? <ShadowBadge className="ml-2" /> : null}
+          </h2>
+          <span className="text-xs text-fg-muted" data-testid="triage-position">
+            {index + 1} of {queue.length}
+          </span>
+        </div>
 
-      <div className="flex flex-wrap gap-3 text-xs text-fg-muted">
-        <span>{SEVERITY_LABEL[current.severity]}</span>
-        <span>{dimensionLabel(current.dimension)}</span>
-        <span>{verifyLabelOf(current)}</span>
-        {/* W20-13 (FND-35): a repository-level CVE read "null:null". */}
-        <span className="font-mono" data-testid="triage-location">
-          {current.forge ? (
-            <a
-              href={current.forge.url}
-              target="_blank"
-              rel="noreferrer"
-              className="text-accent underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-              data-testid="triage-forge-link"
-            >
-              {locationOf(current)}
-            </a>
-          ) : (
-            locationOf(current)
-          )}
-        </span>
-        {/* The server's status, never the key just pressed (W17-23); after a
+        <div className="flex flex-wrap gap-3 text-xs text-fg-muted">
+          <FindingSeverityBadge severity={current.severity} />
+          <span>{dimensionLabel(current.dimension)}</span>
+          <span>{verifyLabelOf(current)}</span>
+          {/* W20-13 (FND-35): a repository-level CVE read "null:null". */}
+          <span className="font-mono" data-testid="triage-location">
+            {current.forge ? (
+              <a
+                href={current.forge.url}
+                target="_blank"
+                rel="noreferrer"
+                className="text-accent underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                data-testid="triage-forge-link"
+              >
+                {locationOf(current)}
+              </a>
+            ) : (
+              locationOf(current)
+            )}
+          </span>
+          {/* The server's status, never the key just pressed (W17-23); after a
             decision here, the server's answer to it (FND-72). */}
-        <span data-testid="triage-status">
-          Status: {statusLabel(decidedHere ?? current.status)}
-          {decidedHere ? ' · decided this session' : ''}
-        </span>
-      </div>
+          <span data-testid="triage-status">
+            Status: {statusLabel(decidedHere ?? current.status)}
+            {decidedHere ? ' · decided this session' : ''}
+          </span>
+        </div>
 
-      {/* Evidence inline — the whole reason a stepper beats a list: the thing
+        {/* Evidence inline — the whole reason a stepper beats a list: the thing
           you need in order to decide is already on screen. */}
-      <EvidenceCode finding={current} />
-      <p className="text-base">{current.recommendation}</p>
+        <EvidenceCode finding={current} />
+        <p className="text-base">{current.recommendation}</p>
 
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="flex max-w-lg flex-1 flex-col gap-1 text-xs text-fg-muted">
-          Note applied to each decision (required)
-          <input
-            ref={noteRef}
-            className="panel px-2 py-1 text-sm"
-            data-testid="triage-note"
-            value={note}
-            onChange={(e) => {
-              setNote(e.target.value);
-              setHint(null);
-            }}
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-xs text-fg-muted">
-          Dismiss reason
-          <select
-            ref={reasonRef}
-            className="panel px-2 py-1 text-sm"
-            data-testid="triage-reason"
-            value={reason}
-            onChange={(e) => {
-              setReason(isDismissReason(e.target.value) ? e.target.value : '');
-              setHint(null);
-            }}
-          >
-            <option value="">Choose a reason…</option>
-            {DISMISS_REASONS.map((r, i) => (
-              <option key={r} value={r}>
-                {i + 1}. {DISMISS_REASON_LABEL[r].label}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="flex max-w-lg flex-1 flex-col gap-1 text-xs text-fg-muted">
+            Note applied to each decision (required)
+            <input
+              ref={noteRef}
+              className="panel px-2 py-1 text-sm"
+              data-testid="triage-note"
+              value={note}
+              onChange={(e) => {
+                setNote(e.target.value);
+                setHint(null);
+              }}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-xs text-fg-muted">
+            Dismiss reason
+            <select
+              ref={reasonRef}
+              className="panel px-2 py-1 text-sm"
+              data-testid="triage-reason"
+              value={reason}
+              onChange={(e) => {
+                setReason(isDismissReason(e.target.value) ? e.target.value : '');
+                setHint(null);
+              }}
+            >
+              <option value="">Choose a reason…</option>
+              {DISMISS_REASONS.map((r, i) => (
+                <option key={r} value={r}>
+                  {i + 1}. {DISMISS_REASON_LABEL[r].label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
 
-      {/* Visible buttons that mirror the keys (FND-09). On a phone or tablet
+        {/* Visible buttons that mirror the keys (FND-09). On a phone or tablet
           there is no keyboard, and the queue was a dead end with Exit as its
           only control. */}
-      <div className="flex flex-wrap gap-2" data-testid="triage-actions">
-        <button
-          type="button"
-          className={BUTTON}
-          data-testid="triage-prev"
-          disabled={index === 0}
-          onClick={goPrev}
-        >
-          Previous (k)
-        </button>
-        <button type="button" className={BUTTON} data-testid="triage-next" onClick={goNext}>
-          Next (j)
-        </button>
-        <button
-          type="button"
-          className={BUTTON}
-          data-testid="triage-confirm"
-          disabled={noteMissing || pendingHere === 'confirmed' || decidedHere === 'confirmed'}
-          onClick={() => decide('confirmed')}
-        >
-          Confirm (c)
-        </button>
-        <button
-          type="button"
-          className={BUTTON}
-          data-testid="triage-dismiss"
-          disabled={
-            noteMissing ||
-            reason === '' ||
-            pendingHere === 'dismissed' ||
-            decidedHere === 'dismissed'
-          }
-          onClick={() => decide('dismissed')}
-        >
-          Dismiss (d)
-        </button>
-        <button type="button" className={BUTTON} data-testid="triage-exit" onClick={onExit}>
-          Exit queue (esc)
-        </button>
-      </div>
+        <div className="flex flex-wrap gap-2" data-testid="triage-actions">
+          <button
+            type="button"
+            className={BUTTON}
+            data-testid="triage-prev"
+            disabled={index === 0}
+            onClick={goPrev}
+          >
+            Previous (k)
+          </button>
+          <button type="button" className={BUTTON} data-testid="triage-next" onClick={goNext}>
+            Next (j)
+          </button>
+          <button
+            type="button"
+            className={BUTTON}
+            data-testid="triage-confirm"
+            disabled={noteMissing || pendingHere === 'confirmed' || decidedHere === 'confirmed'}
+            onClick={() => decide('confirmed')}
+          >
+            Confirm (c)
+          </button>
+          <button
+            type="button"
+            className={BUTTON}
+            data-testid="triage-dismiss"
+            disabled={
+              noteMissing ||
+              reason === '' ||
+              pendingHere === 'dismissed' ||
+              decidedHere === 'dismissed'
+            }
+            onClick={() => decide('dismissed')}
+          >
+            Dismiss (d)
+          </button>
+          <button type="button" className={BUTTON} data-testid="triage-exit" onClick={onExit}>
+            Exit queue (esc)
+          </button>
+        </div>
 
-      <div className="flex flex-wrap items-center gap-3 text-xs text-fg-muted">
-        <label className="flex items-center gap-1">
-          <input
-            type="checkbox"
-            data-testid="triage-shortcuts"
-            checked={shortcuts}
-            onChange={(e) => {
-              setShortcuts(e.target.checked);
-              writeShortcutsPref(e.target.checked);
-            }}
-          />
-          Single-key shortcuts
-        </label>
-        <kbd className="rounded border border-border px-1">j</kbd> next
-        <kbd className="rounded border border-border px-1">k</kbd> previous
-        <kbd className="rounded border border-border px-1">c</kbd> confirm
-        <kbd className="rounded border border-border px-1">1</kbd>–
-        <kbd className="rounded border border-border px-1">4</kbd> dismiss reason
-        <kbd className="rounded border border-border px-1">d</kbd> dismiss
-        <kbd className="rounded border border-border px-1">esc</kbd> exit
-      </div>
+        <div className="flex flex-wrap items-center gap-3 text-xs text-fg-muted">
+          <label className="flex items-center gap-1">
+            <input
+              type="checkbox"
+              data-testid="triage-shortcuts"
+              checked={shortcuts}
+              onChange={(e) => {
+                setShortcuts(e.target.checked);
+                writeShortcutsPref(e.target.checked);
+              }}
+            />
+            Single-key shortcuts
+          </label>
+          <kbd className="rounded border border-border px-1">j</kbd> next
+          <kbd className="rounded border border-border px-1">k</kbd> previous
+          <kbd className="rounded border border-border px-1">c</kbd> confirm
+          <kbd className="rounded border border-border px-1">1</kbd>–
+          <kbd className="rounded border border-border px-1">4</kbd> dismiss reason
+          <kbd className="rounded border border-border px-1">d</kbd> dismiss
+          <kbd className="rounded border border-border px-1">esc</kbd> exit
+        </div>
 
-      {hint && (
-        <p className="text-sm" data-testid="triage-hint" role="status">
-          {hint}
-        </p>
-      )}
-      {pendingHere && (
-        <p className="text-sm text-fg-muted" data-testid="triage-pending" aria-live="polite">
-          {pendingHere === 'confirmed' ? 'Confirming…' : 'Dismissing…'}
-        </p>
-      )}
-      {refused?.id === current.id && <ErrorNote error={refused.error} testId="triage-error" />}
+        {hint && (
+          <p className="text-sm" data-testid="triage-hint" role="status">
+            {hint}
+          </p>
+        )}
+        {pendingHere && (
+          <p className="text-sm text-fg-muted" data-testid="triage-pending" aria-live="polite">
+            {pendingHere === 'confirmed' ? 'Confirming…' : 'Dismissing…'}
+          </p>
+        )}
+        {refused?.id === current.id && <ErrorNote error={refused.error} testId="triage-error" />}
 
-      {/* The exit summary carries the false-positive count, which is the same
+        {/* The exit summary carries the false-positive count, which is the same
           number the analysis-quality widget reads — triage is where that metric
           actually comes from. */}
-      <p className="text-sm text-fg-faint" data-testid="triage-summary">
-        {summary}
-      </p>
+        <p className="text-sm text-fg-faint" data-testid="triage-summary">
+          {summary}
+        </p>
+      </div>
     </div>
   );
 }

@@ -199,7 +199,15 @@ function measure() {
     const th = table.querySelector('thead th');
     if (th) {
       const pos = (el) => getComputedStyle(el).position;
-      stickyHeader = pos(th) === 'sticky' || pos(th.parentElement) === 'sticky' || pos(th.closest('thead')) === 'sticky';
+      const declared = pos(th) === 'sticky' || pos(th.parentElement) === 'sticky' || pos(th.closest('thead')) === 'sticky';
+      // Sticky only works against the page's scroller: a wrapper with its own
+      // overflow (overflow-x: auto makes overflow-y auto too) catches it, and
+      // the header then scrolls away with the rows.
+      let caught = false;
+      for (let p = th.parentElement; p && p !== main && p !== document.body; p = p.parentElement) {
+        if (getComputedStyle(p).overflowY !== 'visible') caught = true;
+      }
+      stickyHeader = declared && !caught;
     }
   }
 

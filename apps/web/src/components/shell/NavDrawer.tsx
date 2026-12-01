@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { Link, useRouterState } from '@tanstack/react-router';
-import { navGroups, navTestId, RailIcon } from './Rail.js';
+import { NavDot, navGroups, navTestId, RailIcon } from './Rail.js';
 import { RepoPulseWordmark } from '../brand/RepoPulseMark.js';
 import { signOutAndReload } from '../../widgets/auth/contracts.js';
 import { ThemeToggle } from './ThemeToggle.js';
@@ -26,6 +26,8 @@ export interface NavDrawerProps {
   onClose: () => void;
   isAdmin?: boolean;
   badges?: Record<string, number>;
+  /** W28-05: warning dots keyed by path, as on the rail. */
+  dots?: Record<string, string>;
   search?: Record<string, string>;
   /** Focus returns here on close — the button that opened it. */
   returnFocusTo?: React.RefObject<HTMLElement | null>;
@@ -36,6 +38,7 @@ export function NavDrawer({
   onClose,
   isAdmin = true,
   badges = {},
+  dots = {},
   search,
   returnFocusTo,
 }: NavDrawerProps): React.JSX.Element | null {
@@ -103,7 +106,7 @@ export function NavDrawer({
           aria-hidden because the drawer's own Close button is the accessible
           route out. */}
       <div
-        className="absolute inset-0 bg-black/60"
+        className="scrim absolute inset-0"
         onClick={close}
         aria-hidden="true"
         data-testid="nav-drawer-scrim"
@@ -164,6 +167,12 @@ export function NavDrawer({
                       </span>
                       {/* LABELLED, unlike the icon rail this replaces. */}
                       <span className="flex-1 truncate">{item.label}</span>
+                      {dots[item.to] ? (
+                        <NavDot
+                          reason={dots[item.to]!}
+                          testId={`drawer-dot-${navTestId(item.to)}`}
+                        />
+                      ) : null}
                       {badge !== undefined && badge > 0 ? (
                         <span className="rounded-full bg-accent/20 px-2 text-xs tabular-nums text-accent">
                           {badge}

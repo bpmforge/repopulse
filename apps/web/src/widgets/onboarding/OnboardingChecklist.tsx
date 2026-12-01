@@ -76,12 +76,17 @@ export function OnboardingChecklist({ hasRepos }: Props) {
   return (
     <WidgetFrame title={isAdmin ? 'Finish setting up' : 'Find your way around'} state="ready">
       <div className="flex flex-col gap-3" data-testid="onboarding-checklist">
-        <ol className="flex flex-col gap-2">
+        {/* W28-05 (LW-4): the steps on one connected track. */}
+        <ol className="track-v flex flex-col gap-4" data-testid="onboarding-track">
           {steps.map((step) => (
-            <li key={step.label} className="flex items-center gap-2 text-sm">
+            <li
+              key={step.label}
+              className="flex min-h-6 items-center gap-2 text-sm"
+              data-done={step.done ? 'true' : undefined}
+            >
               {/* The mark is paired with text, never colour alone (WCAG). */}
-              <span aria-hidden="true" className={step.done ? 'text-ok' : 'text-fg-faint'}>
-                {step.done ? '✓' : '○'}
+              <span aria-hidden="true" className={`track-mark ${step.done ? '' : 'text-fg-faint'}`}>
+                {step.done ? '✓' : ''}
               </span>
               {step.to ? (
                 <Link to={step.to as never} className="text-accent hover:underline">

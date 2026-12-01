@@ -29,8 +29,7 @@ import { filterScopeFor } from '../api/filterScope.js';
 import { useRepoSets } from '../views/repoSets.js';
 import { PersonaPicker } from '../widgets/onboarding/PersonaPicker.js';
 import { SignedOut } from '../widgets/auth/SignedOut.js';
-import { ForgeLinkBanner } from '../widgets/auth/ForgeLinkBanner.js';
-import { ForgeTokenBanner } from '../widgets/admin/ForgeTokenExpiry.js';
+import { useIdentityLink } from '../widgets/auth/contracts.js';
 import { Inbox, useInbox } from '../widgets/me/Inbox.js';
 import { FirstRunPanel } from '../widgets/onboarding/FirstRunPanel.js';
 import { mergeGlobalSearch, validateGlobalSearch, type GlobalSearch } from '../api/urlState.js';
@@ -210,11 +209,18 @@ function RootShell() {
   // viewer printed light text on a dark page.
   const isPrintRoute = pathname.startsWith('/print/');
   useEffect(() => {
-    const apply = () =>
-      document.documentElement.setAttribute(
-        'data-theme',
-        isPrintRoute ? 'light' : resolveTheme(theme),
-      );
+    const apply = () => {
+      const resolved = isPrintRoute ? 'light' : resolveTheme(theme);
+      document.documentElement.setAttribute('data-theme', resolved);
+      // W28-05 (WG-9): the browser chrome follows the theme picked in the app,
+      // not only the OS one the <meta media> tags in index.html cover.
+      const bg = getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim();
+      if (bg) {
+        for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
+          meta.content = bg;
+        }
+      }
+    };
     apply();
     if (theme !== 'system' || isPrintRoute || typeof window.matchMedia !== 'function') return;
     const media = window.matchMedia('(prefers-color-scheme: light)');
@@ -677,6 +683,17 @@ function AppShell({ inert = false }: { inert?: boolean }) {
     ...(inbox === undefined ? {} : { '/findings': inbox.findings_count }),
     ...(isAdmin && notWorking > 0 ? { '/admin': notWorking } : {}),
   };
+  // W28-05: what used to be strips above every page, as a dot on Settings.
+  const { link: identityLink } = useIdentityLink();
+  const tokensDue = inbox?.expiring_tokens?.length ?? 0;
+  const settingsReasons = [
+    ...(tokensDue > 0
+      ? [`${tokensDue} forge ${tokensDue === 1 ? 'token expires' : 'tokens expire'} soon`]
+      : []),
+    ...(identityLink?.state === 'unlinked' ? ['Your forge identity is not linked'] : []),
+  ];
+  const railDots: Record<string, string> =
+    isAdmin && settingsReasons.length > 0 ? { '/admin': settingsReasons.join('; ') } : {};
 
   // WHICH FILTERS THIS SCREEN APPLIES, and the options for the one that needs
   // them (W16-50). FilterBar has accepted `repoOptions` since it was written
@@ -789,12 +806,13 @@ function AppShell({ inert = false }: { inert?: boolean }) {
           to a column of unlabelled icons that ate 56px of a 390px screen
           permanently; narrow screens get the labelled drawer instead. */}
       <div className="hidden md:flex">
-        <Rail search={preservedSearch} badges={railBadges} isAdmin={isAdmin} />
+        <Rail search={preservedSearch} badges={railBadges} dots={railDots} isAdmin={isAdmin} />
       </div>
       <NavDrawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         badges={railBadges}
+        dots={railDots}
         isAdmin={isAdmin}
         search={preservedSearch}
         returnFocusTo={drawerTriggerRef}
@@ -826,13 +844,10 @@ function AppShell({ inert = false }: { inert?: boolean }) {
           <RepoPulseWordmark />
         </div>
         <DemoBanner />
-        {/* Says why personalized views are empty for someone whose account is
-            not connected to a committer — at the shell, because that is true on
-            every personalized screen and not just one of them. */}
-        <ForgeLinkBanner />
-        {/* W20-25 (UX_TODO ADM-50): admins, from 14 days before a forge
-            token expires. Reads the inbox request the top bar already makes. */}
-        <ForgeTokenBanner />
+        {/* W28-05 (LW-3, banner blindness): the forge-link and token-expiry
+            warnings are Next-actions cards on the Overview (the link one is
+            also on My Focus) with a dot on Settings; only demo mode keeps a
+            strip here. */}
         {/* Global: ⌘K works from every screen (UX_SPEC §3.3). W20-17: named
             and gated like the rail, and keeps the global filters. */}
         <CommandPalette isAdmin={isAdmin} search={preservedSearch} />

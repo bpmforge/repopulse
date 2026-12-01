@@ -169,8 +169,27 @@ export function navTestId(to: string): string {
 export interface RailProps {
   /** Per-user badge counts keyed by path (e.g. review queue, new findings). */
   badges?: Record<string, number>;
+  /**
+   * W28-05 (LW-3): a warning dot keyed by path, with the reason in words —
+   * for example a forge token about to expire, on Settings. The full message
+   * is a Next-actions card on the Overview; the dot says where to fix it.
+   */
+  dots?: Record<string, string>;
   isAdmin?: boolean;
   search?: Record<string, string>;
+}
+
+/** The warning dot beside a nav item (W28-05). The reason is its accessible name. */
+export function NavDot({ reason, testId }: { reason: string; testId: string }) {
+  return (
+    <span
+      role="img"
+      aria-label={reason}
+      title={reason}
+      className="size-2 shrink-0 rounded-full bg-warn"
+      data-testid={testId}
+    />
+  );
 }
 
 /**
@@ -184,7 +203,7 @@ export interface RailProps {
  */
 const COLLAPSE_BELOW_PX = 768;
 
-export function Rail({ badges = {}, isAdmin = true, search }: RailProps) {
+export function Rail({ badges = {}, dots = {}, isAdmin = true, search }: RailProps) {
   const stored = useUiStore((s) => s.railCollapsed);
   const toggleRail = useUiStore((s) => s.toggleRail);
 
@@ -283,6 +302,9 @@ export function Rail({ badges = {}, isAdmin = true, search }: RailProps) {
                       <RailIcon name={item.icon} />
                     </span>
                     {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
+                    {dots[item.to] ? (
+                      <NavDot reason={dots[item.to]!} testId={`rail-dot-${navTestId(item.to)}`} />
+                    ) : null}
                     {!collapsed &&
                       badge !== undefined &&
                       badge > 0 &&

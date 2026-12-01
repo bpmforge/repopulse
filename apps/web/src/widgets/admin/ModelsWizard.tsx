@@ -298,9 +298,12 @@ export function ModelsWizard() {
   return (
     <WidgetFrame title="Set up a model" state="ready">
       <div className="flex flex-col gap-4" data-testid="models-wizard">
+        {/* W28-05 (LW-4, connectedness): numbered marks joined by a line
+            that fills in as steps are done, so the four read as one flow in
+            order rather than four loose labels. */}
         <ol
           aria-label="Setup steps"
-          className="flex flex-wrap gap-x-4 gap-y-1 text-xs"
+          className="flex flex-wrap items-center gap-y-2 text-sm"
           data-testid="wizard-steps"
         >
           {STEPS.map((label, i) => {
@@ -312,7 +315,16 @@ export function ModelsWizard() {
             const canGoBack = done && (createdId === null || i === 2);
             const text = (
               <>
-                {i + 1}. {label}
+                <span
+                  aria-hidden="true"
+                  className={`mr-2 inline-flex size-6 shrink-0 items-center justify-center rounded-full border-2 text-xs ${
+                    done || i === step ? 'border-accent text-accent' : 'border-border text-fg-muted'
+                  }`}
+                >
+                  {i + 1}
+                </span>
+                <span className="sr-only">{i + 1}. </span>
+                {label}
                 {done ? (
                   <>
                     <span aria-hidden="true"> ✓</span>
@@ -325,12 +337,12 @@ export function ModelsWizard() {
               <li
                 key={label}
                 {...(i === step ? { 'aria-current': 'step' as const } : {})}
-                className={i === step ? 'font-semibold text-fg' : 'text-fg-muted'}
+                className={`flex items-center ${i === step ? 'font-semibold text-fg' : 'text-fg-muted'}`}
               >
                 {canGoBack ? (
                   <button
                     type="button"
-                    className="underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                    className="inline-flex items-center underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                     data-testid={`wizard-step-${i}`}
                     onClick={() => setStep(i)}
                   >
@@ -339,6 +351,12 @@ export function ModelsWizard() {
                 ) : (
                   text
                 )}
+                {i < STEPS.length - 1 ? (
+                  <span
+                    aria-hidden="true"
+                    className={`mx-3 h-0.5 w-8 shrink-0 rounded-full ${done ? 'bg-accent' : 'bg-border'}`}
+                  />
+                ) : null}
               </li>
             );
           })}

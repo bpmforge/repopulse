@@ -44,6 +44,7 @@ import { ShadowBadge } from '../../widgets/findings/ShadowBadge.js';
 import { ExportFindings } from '../../widgets/findings/ExportFindings.js';
 import { TicketLink } from '../../widgets/findings/ExternalTicket.js';
 import { ReadyFixes, useReadyFixes } from '../../widgets/findings/ReadyFixes.js';
+import { AiAccuracyNote } from '../../widgets/findings/AiAccuracyNote.js';
 
 // Findings Explorer (W6-04, UX_SPEC §4.e, FR-WEB-9).
 //
@@ -1153,6 +1154,8 @@ function FindingsExplorer() {
             </button>
           </span>
         )}
+        {/* W28-05 (AI-1): beside the Verification column's AI verdicts. */}
+        <AiAccuracyNote compact />
         {/* W22-09: verified fixes drafted after the AI judged a scan's rule hits. */}
         {readyFixCount > 0 && (
           <button
@@ -1266,7 +1269,9 @@ function FindingsExplorer() {
             min-content pushed <main> 272px past a 390px viewport (and 134px
             past 768), so the whole Findings screen scrolled sideways — visible
             in the RP-01 baseline shot as a file column cut off mid-word. */}
-        <div className="overflow-x-auto">
+        {/* W28-05 (DT-4): from xl the table fits, so the box lets go of
+            overflow and the header can stick to the page as it scrolls. */}
+        <div className="overflow-x-auto xl:overflow-visible">
           {/* W20-21 (UX_TODO FND-43): below md each row is a stacked card
               (CSS only, one markup), so a phone no longer scrolls sideways. */}
           <table className="table-plain table-roomy w-full text-sm md:min-w-[48rem]">
@@ -1485,7 +1490,7 @@ function FindingsExplorer() {
         (overlay ? (
           <div
             ref={detailRef}
-            className="fixed inset-0 z-40 overflow-auto bg-bg/95 p-4 backdrop-blur"
+            className="scrim fixed inset-0 z-40 overflow-auto p-4"
             role="dialog"
             aria-modal="true"
             aria-label={openFinding?.title ?? `Finding #${openId}`}
