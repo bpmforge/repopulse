@@ -14197,6 +14197,35 @@
         "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only.",
         "2026-12-01 done: plan.json is open tickets only (55, 110 KB, was 1.4 MB); 435 done tickets moved to plan.archive.json by the new scripts/archive-done.mjs. validate-plan.mjs and validate-traceability.mjs load both files through scripts/lib/plan-files.mjs and run every check over the whole board, plus two placement checks (no done ticket in plan.json, nothing open in the archive). docs/STATUS.md opens with a 25-line current-state block; MASTER_PROMPT.md and CLAUDE.md point new sessions at the short files. Write scope widened to scripts/lib/plan-files.mjs, scripts/archive-done.mjs, scripts/validate-traceability.mjs and .prettierignore. Gate: lint + typecheck clean; tests 6,068 passed, 3 failed (the known cloud-only three: two deploy tests that need a non-root container runtime, one dev-database isolation test), 150 skipped."
       ]
+    },
+    {
+      "id": "W30-14",
+      "title": "One shared rule for non-production paths, and no empty catch without a reason",
+      "phase": 30,
+      "module": "security",
+      "stories": [],
+      "write_scope": [
+        "packages/security/src/scanners",
+        "packages/shared/src",
+        "apps/api/src/workers/code-kind.ts",
+        "apps",
+        "packages",
+        "plan.json",
+        "docs/design/NON_PRODUCTION_PATHS.md",
+        "scripts/ui-rules/check.mjs"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "Every scanner takes its test, fixture, generated and vendored path rule from one shared definition; no scanner keeps its own copy",
+        "Scan results on the benchmark corpus are unchanged, or each difference is listed and explained",
+        "Each of the 14 empty catch blocks in non-test code either handles the error or carries a reason comment"
+      ],
+      "points": 5,
+      "status": "done",
+      "notes": [
+        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only.",
+        "2026-12-01 done. packages/shared/src/code-kind.ts gains path kinds (test, fixture, mock, generated, example, docs, benchmark, stories) with pathRule/pathMatcher/pathKindsPattern; 24 scanner sites (19 anti-slop and security scanners, the opengrep exclude globs, the first look, the PR planner in packages/analysis) now name kinds instead of keeping a regex. Guard: packages/security/src/scanners/path-rule.test.ts fails on a new copy (test-integrity's test-case classifier and placeholder-values' extras are the two listed exceptions). Criterion 2: the benchmark corpus (166 files) gives identical answers at every site; on 22,741 wider paths every difference is a scanner leaving MORE out, listed in docs/design/NON_PRODUCTION_PATHS.md (generated/vendored now skipped everywhere, the full test rule instead of JS-only/Python-only ones, case-sensitivity, three fixture spellings); one assertion changed (suppressions leaves a .d.ts out whole). Criterion 3: the 14 empty catches (all `.catch(() => {})` on shutdown, disconnect or best-effort paths) each carry a reason comment. packages/analysis gains a @repopulse/shared dependency (subpath ./code-kind). Gate: lint + typecheck clean; tests 6,073 passed, 3 failed (known cloud-only), 150 skipped."
+      ]
     }
   ]
 }

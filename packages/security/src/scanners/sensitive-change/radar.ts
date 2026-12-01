@@ -9,6 +9,7 @@ import {
   type RadarRule,
   type RemovedRule,
 } from './rules.js';
+import { pathKindsPattern } from '@repopulse/shared';
 
 // The sensitive-change radar (W18-21): diff patches in, signals out.
 //
@@ -88,9 +89,8 @@ export function languageOf(path: string): RadarLanguage | null {
  * change, and the radar is about what production code stopped doing.
  */
 const NOT_PRODUCTION = [
-  /(^|\/)(__tests__|__mocks__|tests?|spec|e2e|fixtures?|mocks?|examples?|docs?)\//,
-  /\.(test|spec|stories|e2e)\.[cm]?[jt]sx?$/,
-  /(^|\/)(test_[^/]*|[^/]*_test|conftest)\.py$/,
+  new RegExp(pathKindsPattern(['test', 'example', 'docs', 'stories'])),
+  /\.e2e\.[cm]?[jt]sx?$/,
 ];
 
 export function isProductionPath(path: string): boolean {

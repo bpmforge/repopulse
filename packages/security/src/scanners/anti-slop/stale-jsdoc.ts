@@ -1,5 +1,6 @@
 import { CODE, IDENT, lineAt, looksMinified, maskSource } from './source-graph.js';
 import { classesOf, functionAt, skipWs } from './signatures.js';
+import { pathRule } from '@repopulse/shared';
 
 // Stale JSDoc parameters (W18-05, CODE_HEALTH_SUITE.md §1 R-15).
 //
@@ -39,7 +40,7 @@ export interface StaleJsdoc {
   message: string;
 }
 
-const FIXTURE = /(^|\/)(__fixtures__|fixtures?)\//;
+const FIXTURE = pathRule(['fixture']);
 
 /** Tags that make the block about something other than the next function. */
 const ELSEWHERE =

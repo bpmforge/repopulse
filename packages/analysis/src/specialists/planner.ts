@@ -1,5 +1,6 @@
 import { isGenerated, type DiffFile } from '../chunker/index.js';
 import { SPECIALISTS, type Specialist, type SpecialistId } from './registry.js';
+import { isTestPath } from '@repopulse/shared/code-kind';
 
 // The conditional-wave planner (W19-03).
 //
@@ -16,12 +17,11 @@ const SOURCE_EXT =
 const CONFIG_EXT = /\.(ya?ml|json|toml|tf|tfvars|hcl|ini|cfg|conf|properties)$/i;
 const CONFIG_NAME = /(^|\/)(Dockerfile|Makefile|\.env[^/]*|docker-compose[^/]*)$/i;
 const DOC_EXT = /\.(md|mdx|rst|txt|adoc)$/i;
-const TEST_PATH = /(^|\/)(__tests__|tests?|spec|e2e)\/|\.(test|spec)\.[a-z]+$|_test\.(go|py)$/i;
 
 export function classifyPath(path: string): FileKind {
   if (isGenerated(path)) return 'generated';
   if (DOC_EXT.test(path)) return 'docs';
-  if (TEST_PATH.test(path) && SOURCE_EXT.test(path)) return 'test';
+  if (isTestPath(path) && SOURCE_EXT.test(path)) return 'test';
   if (SOURCE_EXT.test(path)) return 'source';
   if (CONFIG_EXT.test(path) || CONFIG_NAME.test(path)) return 'config';
   return 'other';

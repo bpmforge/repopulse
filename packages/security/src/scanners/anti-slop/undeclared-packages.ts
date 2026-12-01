@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { builtinModules } from 'node:module';
 import { walkSnapshot } from '../../validation/walk.js';
 import { CODE, importsOf, lineAt, maskSource } from './source-graph.js';
+import { pathRule } from '@repopulse/shared';
 
 // Imports of a package nobody declared (W27-21).
 //
@@ -105,9 +106,8 @@ const DEP_SECTIONS = [
   'bundleDependencies',
 ];
 
-const FIXTURE_PATH = /(^|\/)(fixtures?|__fixtures__|testdata|test-data|__mocks__)\//;
-const UNREAD_SEGMENT =
-  /(^|\/)(node_modules|dist|build|coverage|vendor|\.next|out|generated|__generated__)(\/|$)/;
+const FIXTURE_PATH = pathRule(['fixture'], /(^|\/)__mocks__\//);
+const UNREAD_SEGMENT = pathRule(['generated']);
 const DECLARATION = /\.d\.[cm]?ts$/;
 
 interface Unit {

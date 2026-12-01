@@ -1,5 +1,6 @@
 import { isGenerated } from '@repopulse/analysis';
 import { maskSource } from './source-graph.js';
+import { pathRule } from '@repopulse/shared';
 
 // Suppression density (W18-04, mechanical-checks plan §A).
 //
@@ -62,8 +63,7 @@ export const MIN_PR_SUPPRESSION_HITS = 5;
  * make the best-tested code look the most silenced (zod's test files were
  * most of its outliers on the first measurement).
  */
-const NOT_PRODUCT_CODE =
-  /(\.(test|spec)\.[cm]?[jt]sx?$)|(_test\.(go|py)$)|((^|\/)test_[^/]*\.py$)|((^|\/)(__tests__|tests?|e2e|benchmarks?|examples?|_vendor|vendored|third_party)\/)/;
+const NOT_PRODUCT_CODE = pathRule(['test', 'benchmark', 'example', 'generated']);
 
 export type SuppressionKind =
   | 'as-any'

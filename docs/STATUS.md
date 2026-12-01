@@ -4585,3 +4585,4 @@ on the Mac:**
   W25-15, W25-17, W27-35, W27-42; validate-plan.mjs gains an explicit CARRIED_FORWARD list so
   they are gated as W30 tickets instead of holding W30 shut. W22-10 now depends on W22-03 only.
 2026-12-01 W30-13 done — plan.json is open tickets only (110 KB, was 1.4 MB), 436 done tickets in plan.archive.json (scripts/archive-done.mjs); both validators read both files; STATUS.md opens with a 25-line current-state block. Gate: lint + typecheck clean; tests 6,068 passed, 3 failed (known cloud-only: 2 deploy tests need a non-root container runtime, 1 dev-DB isolation test).
+2026-12-01 W30-14 done — one shared non-production path rule (path kinds in code-kind.ts) for 24 scanner sites, guard test, 14 empty catches given reasons; benchmark corpus unchanged, wider differences in docs/design/NON_PRODUCTION_PATHS.md. Gate: lint + typecheck clean; tests 6,073 passed, 3 failed (known cloud-only).

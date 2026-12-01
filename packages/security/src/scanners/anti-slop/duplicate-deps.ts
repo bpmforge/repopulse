@@ -5,6 +5,7 @@ import {
   devScopeKnown,
   type DepCategory,
 } from './dep-categories.js';
+import { pathRule } from '@repopulse/shared';
 
 // Duplicate-purpose dependencies (W18-06, mechanical-checks plan R-20).
 //
@@ -43,8 +44,8 @@ type DeclaredEcosystem = DeclaredDependency['ecosystem'];
  * Path segments whose manifests are not the project's own: fixtures, examples,
  * docs sites and test harnesses each declare dependencies for a demonstration.
  */
-export const NOT_A_PROJECT =
-  /(^|\/)(fixtures?|examples?|samples?|demos?|docs?|testdata|tests?|__tests__|e2e|benchmarks?|templates?)(\/|$)/i;
+const NOT_A_PROJECT_DIR = pathRule(['test', 'example', 'docs', 'benchmark'], /(^|\/)templates?\//i);
+export const NOT_A_PROJECT = { test: (p: string): boolean => NOT_A_PROJECT_DIR.test(`${p}/`) };
 
 export function duplicatePurposeDeps(
   dependencies: readonly DeclaredDependency[],

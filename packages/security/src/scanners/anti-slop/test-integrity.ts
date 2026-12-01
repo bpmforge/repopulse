@@ -20,6 +20,7 @@
 // purpose.
 
 import { CODE, importsOf, maskPython, maskSource, resolveSpecifier } from './source-graph.js';
+import { pathRule } from '@repopulse/shared';
 
 export const NO_ASSERTION_RULE_ID = 'test.no_assertion';
 export const TAUTOLOGY_RULE_ID = 'test.tautology';
@@ -56,8 +57,7 @@ const JS_TEST_FILE = /(\.(test|spec)\.[cm]?[jt]sx?$)|((^|\/)__tests__\/.+\.[cm]?
 /** Vitest type tests: every "assertion" is a type, checked by tsc, not a call. */
 const TYPE_TEST_FILE = /\.test-d\.[cm]?[jt]sx?$/;
 const PY_TEST_FILE = /(^|\/)(test_[^/]*|[^/]*_test)\.py$/;
-const FIXTURE_PATH =
-  /(^|\/)(fixtures?|__fixtures__|testdata|test-data|__snapshots__|node_modules)\//;
+const FIXTURE_PATH = pathRule(['fixture', 'generated']);
 /** Where helpers that tests call usually live. Over-reading here costs recall, not precision. */
 const SUPPORT_PATH =
   /(^|\/)(tests?|__tests__|_?testing|test-?utils|test-?helpers|spec|specs|support|e2e|__mocks__|mocks?)\/|(^|\/)conftest\.py$|(^|\/|[-_.])(test|tests|testing|spec|helpers?|setup|support|mocks?|matchers?|assertions?)[-_.][^/]*$/i;

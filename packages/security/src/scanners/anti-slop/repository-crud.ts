@@ -9,6 +9,7 @@ import {
   maskPython,
   type PyLine,
 } from './python-source.js';
+import { pathRule } from '@repopulse/shared';
 
 // Repository over CRUD (W18-09, R-08, mechanical-checks plan §E).
 //
@@ -233,8 +234,8 @@ function paramNames(list: string): Set<string> {
 
 // ---- JavaScript / TypeScript ------------------------------------------------
 
-const JS_TEST_PATH = /(\.(test|spec)\.[cm]?[jt]sx?$)|(^|\/)(__tests__|__mocks__|tests?|e2e)\//;
-const FIXTURE_PATH = /(^|\/)(fixtures?|__fixtures__|testdata|test-data)\//;
+const JS_TEST_PATH = pathRule(['test']);
+const FIXTURE_PATH = pathRule(['fixture']);
 const SKIP_MEMBER = new Set(['constructor', 'get', 'set']);
 
 /** One statement in a masked JS body? Semicolons, or lines ASI would split. */

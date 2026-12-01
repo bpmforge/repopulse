@@ -162,7 +162,9 @@ export function serveCliProbes(
       stopped = true;
       // Unblock a pending BRPOP rather than waiting out its timeout.
       redis.disconnect();
-      await loop.catch(() => {});
+      await loop.catch(() => {
+        /* the loop ends by the disconnect above; its rejection is that disconnect, not a fault */
+      });
     },
   };
 }

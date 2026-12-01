@@ -1100,32 +1100,6 @@
       ]
     },
     {
-      "id": "W30-14",
-      "title": "One shared rule for non-production paths, and no empty catch without a reason",
-      "phase": 30,
-      "module": "security",
-      "stories": [],
-      "write_scope": [
-        "packages/security/src/scanners",
-        "packages/shared/src",
-        "apps/api/src/workers/code-kind.ts",
-        "apps",
-        "packages",
-        "plan.json"
-      ],
-      "depends_on": [],
-      "acceptance": [
-        "Every scanner takes its test, fixture, generated and vendored path rule from one shared definition; no scanner keeps its own copy",
-        "Scan results on the benchmark corpus are unchanged, or each difference is listed and explained",
-        "Each of the 14 empty catch blocks in non-test code either handles the error or carries a reason comment"
-      ],
-      "points": 5,
-      "status": "in_progress",
-      "notes": [
-        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only."
-      ]
-    },
-    {
       "id": "W30-15",
       "title": "Split the five most complex functions",
       "phase": 30,

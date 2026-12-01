@@ -1,4 +1,5 @@
 import { lex, type Lexed, type StringLit } from './leftovers-lex.js';
+import { pathKindsPattern } from '@repopulse/shared';
 
 // Placeholder values in shipped code (W18-07, mechanical-checks plan §D).
 //
@@ -45,15 +46,14 @@ export interface PlaceholderFinding {
  */
 export const NON_SHIPPED_PATH = new RegExp(
   [
-    // `test-types/`, `unit_tests/`, `__tests__/`: any segment that says test.
+    // The shared kinds (W30-14), then the shapes only this rule leaves out.
+    pathKindsPattern(['test', 'fixture', 'mock', 'example', 'docs', 'benchmark', 'stories']),
+    // `test-types/`, `unit_tests/`: any segment that says test.
     String.raw`(^|/)(?:[\w-]*[-_.])?(?:tests?|__tests__|specs?|testing|testdata)(?:[-_.][\w-]*)?/`,
     String.raw`(^|/)(e2e|cypress|playwright)/`,
-    String.raw`(^|/)(fixtures?|__fixtures__|mocks?|__mocks__|stubs?|fakes?|seeds?|seeders?)/`,
-    String.raw`(^|/)(examples?|samples?|demos?|docs?|documentation|tutorials?|playground|stories|storybook|\.storybook)/`,
-    String.raw`(^|/)(templates?|scaffolds?|skeletons?|blueprints?|benchmarks?)/`,
+    String.raw`(^|/)(seeds?|seeders?|playground|storybook|\.storybook)/`,
+    String.raw`(^|/)(templates?|scaffolds?|skeletons?|blueprints?)/`,
     String.raw`\.(test|tst|spec|stories|story|e2e|bench|example|sample|template|tmpl|mock|fixture|fake)\.\w+$`,
-    String.raw`(^|/)(test_[^/]*|[^/]*_test|conftest)\.py$`,
-    String.raw`_test\.go$`,
     String.raw`(^|/)[^/]*Tests?\.(java|kt|cs)$`,
     String.raw`(^|/)README[^/]*$`,
     String.raw`\.(sample|example|dist)$`,

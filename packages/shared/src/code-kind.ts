@@ -15,7 +15,7 @@
  * `.semgrep/` holds rule test cases (W27-12: saleor's first look read one).
  */
 export const TEST_PATH_PATTERN =
-  '(^|/)(tests?|__tests__|__mocks__|mocks?|specs?|e2e|testutils?|testing|testdata|fixtures?|\\.semgrep)/' +
+  '(^|/)(tests?|__tests__|__mocks__|mocks?|specs?|e2e|testutils?|testing|testdata|test[-_]data|fixtures?|__fixtures__|test-fixtures|\\.semgrep)/' +
   '|(_test\\.(go|py|rs|exs|dart|c|cc|cpp)|\\.(test|spec)\\.[cm]?[jt]sx?|_spec\\.rb|Tests?\\.(java|kt|kts|cs|swift|scala)|Spec\\.(kt|scala|swift))$' +
   '|(^|/)(test_[^/]*\\.py|conftest\\.py|test_?helpers?\\.[a-z]+|testutils?\\.[a-z]+)$';
 
@@ -25,11 +25,86 @@ export const TEST_PATH_PATTERN =
  * code, snapshots and lockfiles (W27-01). Same dialect as TEST_PATH_PATTERN.
  */
 export const GENERATED_OR_VENDORED_PATH_PATTERN =
-  '(^|/)(node_modules|bower_components|vendor|third_party|dist|build|out|target|__snapshots__)/' +
+  '(^|/)(node_modules|bower_components|vendor|_vendor|vendored|third_party|third-party|site-packages|\\.venv|venv|__pycache__|' +
+  'dist|build|out|target|coverage|\\.next|__snapshots__|generated|__generated__)/' +
   '|(\\.min\\.(js|css)|\\.pb(\\.gw)?\\.go|_pb2(_grpc)?\\.pyi?|\\.pb\\.(cc|h)|_gen\\.go|_generated\\.[a-z]+|\\.generated\\.[^/]+|\\.d\\.[cm]?ts|\\.snap)$' +
   '|(^|/)(zz_generated[^/]*|package-lock\\.json|npm-shrinkwrap\\.json|yarn\\.lock|pnpm-lock\\.yaml|bun\\.lockb?|' +
   'Cargo\\.lock|go\\.sum|poetry\\.lock|Pipfile\\.lock|uv\\.lock|Gemfile\\.lock|composer\\.lock|' +
   'Podfile\\.lock|mix\\.lock|pubspec\\.lock|packages\\.lock\\.json|gradle\\.lockfile)$';
+
+/**
+ * One path rule for every scanner (W30-14). Before this, 19 scanners each kept
+ * their own "is this a test or a fixture" regex, and they drifted: one knew
+ * `test-data/`, another `__mocks__/`, a third neither. A scanner now names the
+ * KINDS of non-production code it leaves out and gets one matcher built from
+ * the definitions below; it never writes its own copy of a kind.
+ *
+ * `test` and `generated` are the core kinds and match exactly
+ * TEST_PATH_PATTERN and GENERATED_OR_VENDORED_PATH_PATTERN (the judge applies
+ * those in Postgres, so they stay in the shared dialect). The other kinds are
+ * code that is real but not shipped, which some scanners skip and some do not:
+ * example and documentation trees, benchmarks, Storybook stories. Same dialect.
+ */
+export const PATH_KIND_PATTERNS = {
+  /** Test code and its fixtures, by directory or file name (TEST_PATH_PATTERN). */
+  test: TEST_PATH_PATTERN,
+  /**
+   * Fixture and test-data trees only: inputs a test reads, which a scanner
+   * leaves out entirely even where it still reads test code itself (the
+   * graph scanners count a test's references but never parse a fixture).
+   * A subset of `test`.
+   */
+  fixture:
+    '(^|/)(fixtures?|__fixtures__|test-fixtures|testdata|test[-_]data)/|(^|/)tests?/(data|cases|samples|resources)/',
+  /** Test doubles: mocks, stubs and fakes. A subset of `test` except stubs and fakes. */
+  mock: '(^|/)(__mocks__|mocks?|stubs?|fakes?)/',
+  /** Vendored, installed, built or generated code, snapshots, lockfiles. */
+  generated: GENERATED_OR_VENDORED_PATH_PATTERN,
+  /** Example, sample, demo and tutorial trees. */
+  example: '(^|/)(examples?|samples?|demos?|tutorials?)/|\\.(example|sample)\\.[^/]+$',
+  /** Documentation trees. */
+  docs: '(^|/)(docs?|documentation)/',
+  /** Benchmarks. */
+  benchmark: '(^|/)(benchmarks?|benches)/|\\.bench\\.[cm]?[jt]sx?$',
+  /** Storybook stories. */
+  stories: '(^|/)stories/|\\.(stories|story)\\.[cm]?[jt]sx?$',
+} as const;
+
+export type PathKind = keyof typeof PATH_KIND_PATTERNS;
+
+/** The pattern string for a set of kinds (same dialect, usable in Postgres). */
+export function pathKindsPattern(kinds: readonly PathKind[]): string {
+  return kinds.map((k) => PATH_KIND_PATTERNS[k]).join('|');
+}
+
+/**
+ * A matcher for the given kinds, plus optional extra patterns a scanner needs
+ * for reasons of its own that are NOT one of the kinds (for example
+ * deprecated-apis leaving out `compat/` and `polyfills/`, which are old on
+ * purpose). Case-sensitive, like the kinds; a leading "./" is ignored.
+ */
+export function pathMatcher(
+  kinds: readonly PathKind[],
+  ...extra: readonly RegExp[]
+): (path: string) => boolean {
+  const re = new RegExp(pathKindsPattern(kinds));
+  return (path) => {
+    const p = relative(path);
+    return re.test(p) || extra.some((x) => x.test(p));
+  };
+}
+
+/**
+ * The same matcher shaped like a RegExp (`.test(path)`), so a scanner that
+ * used to keep its own regex swaps the definition and keeps its call sites.
+ */
+export function pathRule(
+  kinds: readonly PathKind[],
+  ...extra: readonly RegExp[]
+): { test(path: string): boolean } {
+  const match = pathMatcher(kinds, ...extra);
+  return { test: match };
+}
 
 /** Everything that is not production code: tests, plus generated/vendored/built. */
 export const NON_PRODUCTION_PATH_PATTERN = `${TEST_PATH_PATTERN}|${GENERATED_OR_VENDORED_PATH_PATTERN}`;

@@ -1779,18 +1779,28 @@ async function main(): Promise<void> {
     if (schedulerTimer) clearInterval(schedulerTimer);
     clearInterval(cliTimer);
     void cliProbes.stop();
-    void aiPassQueue.close().catch(() => {});
+    void aiPassQueue.close().catch(() => {
+      /* shutting down: the connection may already be gone, and there is nothing left to do with an error */
+    });
     sweeper.stop();
     healthServer.close();
     // Remove the heartbeat BEFORE dropping the connection it needs, so a clean
     // stop is visible immediately instead of lingering for the TTL.
     void heartbeat
       .stop()
-      .catch(() => {})
+      .catch(() => {
+        /* the heartbeat key also expires on its TTL; the connections close next either way */
+      })
       .finally(() => {
-        void connection.quit().catch(() => {});
-        void publisher.quit().catch(() => {});
-        void healthRedis.quit().catch(() => {});
+        void connection.quit().catch(() => {
+          /* shutting down: the connection may already be gone, and there is nothing left to do with an error */
+        });
+        void publisher.quit().catch(() => {
+          /* shutting down: the connection may already be gone, and there is nothing left to do with an error */
+        });
+        void healthRedis.quit().catch(() => {
+          /* shutting down: the connection may already be gone, and there is nothing left to do with an error */
+        });
       });
   });
 

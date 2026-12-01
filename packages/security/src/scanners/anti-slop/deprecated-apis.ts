@@ -4,6 +4,7 @@ import {
   DEPRECATED_API_TABLE_VERSION,
   type DeprecatedApi,
 } from './deprecated-apis.v1.js';
+import { pathRule } from '@repopulse/shared';
 
 // Deprecated APIs (W18-07, mechanical-checks plan §A). The table is the rule;
 // this file only applies it. See deprecated-apis.v1.ts for why every entry
@@ -29,8 +30,11 @@ export interface DeprecatedApiFinding {
 }
 
 /** Paths that exist to show or test old behaviour on purpose. */
-const SKIP_PATH =
-  /(^|\/)(fixtures?|__fixtures__|testdata|examples?|samples?|docs?|documentation|vendor|_vendor|vendored|_distutils|third[_-]?party|compat|legacy|polyfills?|shims?)\/|(^|\/)[^/]*compat[^/]*\.\w+$|\.min\.[cm]?js$|\.d\.ts$/i;
+// Old on purpose, not a path kind: compatibility layers keep deprecated calls by design.
+const SKIP_PATH = pathRule(
+  ['fixture', 'example', 'docs', 'generated'],
+  /(^|\/)(_distutils|compat|legacy|polyfills?|shims?)\/|(^|\/)[^/]*compat[^/]*\.\w+$|\.min\.[cm]?js$/i,
+);
 
 const COMPAT_WINDOW = 10;
 

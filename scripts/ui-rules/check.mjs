@@ -229,11 +229,13 @@ async function signIn(page) {
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
   const defer = page.getByTestId('persona-defer');
-  await defer.waitFor({ timeout: 15_000 }).then(() => defer.click()).catch(() => {});
+  await defer.waitFor({ timeout: 15_000 }).then(() => defer.click()).catch(() => {
+/* no persona prompt on this account: nothing to dismiss */ });
 }
 
 async function settle(page) {
-  await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {});
+  await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {
+/* a page that never goes idle is measured as it stands after the timeout */ });
   await page.waitForTimeout(400);
 }
 

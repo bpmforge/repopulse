@@ -1,5 +1,6 @@
 import { PHANTOM_MODULE_RULE_ID, PHANTOM_SYMBOL_RULE_ID, type PhantomRef } from './phantom-refs.js';
 import { UNUSED_EXPORT_RULE_ID, type UnusedExport } from './unused-exports.js';
+import { pathMatcher, pathRule } from '@repopulse/shared';
 
 // The Go fast lane (W18-12, mechanical-checks plan §A).
 //
@@ -58,11 +59,12 @@ interface Declared {
 }
 
 /** Directories readSnapshotSources skips, plus the ones the go tool ignores. */
-const UNREAD_SEGMENT =
-  /^(node_modules|\.git|dist|build|coverage|vendor|\.next|\.venv|__pycache__|testdata)$|^[._]/;
+const UNREAD_DIR = pathMatcher(['generated', 'fixture']);
+/** A directory name the scan never reads: generated/vendored/fixture trees, and dot or underscore dirs. */
+const isUnreadSegment = (seg: string): boolean => /^[._]/.test(seg) || UNREAD_DIR(`${seg}/`);
 
 /** Trees that are broken on purpose — test inputs, scanner fixtures. */
-const FIXTURE_PATH = /(^|\/)(fixtures?|__fixtures__|testdata|test-data)\//;
+const FIXTURE_PATH = pathRule(['fixture']);
 
 const IDENT_RE = /^[A-Za-z_]\w*$/;
 
@@ -366,7 +368,7 @@ export function goPhantomRefs(
       if (dir === null) continue;
       const line = lineOf(file.source, imp.index);
       const statement = (lines[line - 1] ?? '').trim();
-      if (dir.split('/').some((seg) => UNREAD_SEGMENT.test(seg))) continue;
+      if (dir.split('/').some((seg) => isUnreadSegment(seg))) continue;
       const pkg = graph.packages.get(dir);
 
       if (!pkg) {
@@ -455,10 +457,7 @@ export function goUnusedExports(
   for (const pkg of graph.packages.values()) {
     if (!/(^|\/)internal(\/|$)/.test(pkg.dir)) continue;
     if (pkg.generated || pkg.name === null || pkg.name === 'main') continue;
-    if (
-      FIXTURE_PATH.test(`${pkg.dir}/`) ||
-      pkg.dir.split('/').some((s) => UNREAD_SEGMENT.test(s))
-    ) {
+    if (FIXTURE_PATH.test(`${pkg.dir}/`) || pkg.dir.split('/').some((s) => isUnreadSegment(s))) {
       continue;
     }
     const users = importers.get(pkg.dir) ?? 0;

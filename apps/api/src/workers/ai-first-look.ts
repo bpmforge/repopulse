@@ -1,5 +1,5 @@
 import { and, desc, eq, gte, inArray, isNotNull, sql } from 'drizzle-orm';
-import { facts, isConstraintViolation, read, type Database } from '@repopulse/shared';
+import { facts, isConstraintViolation, pathRule, read, type Database } from '@repopulse/shared';
 import { passEgress, PASS_ROLES } from '../lib/ai-pass-egress.js';
 import { isAiPaused } from '../lib/ai-pause.js';
 import { firstLookMaxCalls } from './ai-pass-processor.js';
@@ -43,8 +43,7 @@ export const FIRST_LOOK_CANDIDATES = 120;
 /** Churn window for the ranking's second key. */
 const CHURN_DAYS = 180;
 /** Paths a first look never spends a model call on. */
-const NOT_SOURCE =
-  /(^|\/)(node_modules|vendor|third_party|dist|build|out|target|\.git|__snapshots__|fixtures?|testdata)\/|\.min\.(js|css)$|(^|\/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock)$/;
+const NOT_SOURCE = pathRule(['fixture', 'generated'], /(^|\/)\.git\//);
 
 export interface FirstLookConfig {
   enabled: boolean;

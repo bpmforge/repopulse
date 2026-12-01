@@ -23,6 +23,7 @@ import {
   type Scope,
 } from './lexical.js';
 import { SnapshotReader } from './snapshot.js';
+import { pathRule } from '@repopulse/shared';
 
 // Evidence capture for the AI judge (W22-02, slice 1).
 //
@@ -50,8 +51,7 @@ export const MAX_CALLERS_COUNTED = 500;
 /** Packets built per capture call; findings past it keep context_lines only. */
 export const MAX_PACKETS_PER_CALL = 3_000;
 const LINE_CHARS = 300;
-const TEST_PATH =
-  /(^|\/)(__tests__|tests?|spec|e2e|testdata|fixtures?)\/|[._-](test|spec)\.[^/]+$|(^|\/)test_[^/]+\.py$|_test\.go$/;
+const TEST_PATH = pathRule(['test'], /[._-](test|spec)\.[^/]+$/);
 
 export interface PacketTarget {
   file: string;

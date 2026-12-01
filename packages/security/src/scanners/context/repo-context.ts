@@ -1,5 +1,6 @@
 import { estimateTokens, PROMPT_BUDGET_TOKENS, type DiffChunk } from '@repopulse/analysis';
 import type { ImportGraphSnapshot } from '@repopulse/insights';
+import { pathRule } from '@repopulse/shared';
 
 // Repo-wide context for a Tier-2 chunk (W18-25, mechanical-checks plan tier 3).
 //
@@ -25,7 +26,7 @@ const MAX_CALLERS = 6;
 const MAX_CALLEES = 12;
 
 const IDENT = /^[A-Za-z_$][\w$]*$/;
-const TEST_FILE = /\.(test|spec)\.[cm]?[jt]sx?$|(^|\/)(__tests__|tests?|e2e)\//;
+const TEST_FILE = pathRule(['test']);
 const isTest = (path: string): boolean => TEST_FILE.test(path);
 /**
  * Paths go into a prompt, and a path is attacker-controlled text. Anything

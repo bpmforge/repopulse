@@ -62,10 +62,22 @@ export class ShutdownCoordinator {
     if (!graceful) {
       opts.onTimeout?.();
       // Force-close whatever is still active — it resumes from cursor.
-      await Promise.all(this.workers.map((w) => w.close(true).catch(() => {})));
+      await Promise.all(
+        this.workers.map((w) =>
+          w.close(true).catch(() => {
+            /* force close after the drain timed out; the job resumes from its cursor whatever the close says */
+          }),
+        ),
+      );
     }
 
-    await Promise.all(this.queues.map((q) => q.close().catch(() => {})));
+    await Promise.all(
+      this.queues.map((q) =>
+        q.close().catch(() => {
+          /* shutting down: the connection may already be gone, and there is nothing left to do with an error */
+        }),
+      ),
+    );
     return graceful;
   }
 

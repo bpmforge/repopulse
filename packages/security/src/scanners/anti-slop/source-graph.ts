@@ -1,3 +1,5 @@
+import { pathKindsPattern, pathRule } from '@repopulse/shared';
+
 // Shared source reading for the in-process checks (W18, mechanical-checks plan).
 //
 // Comment/string masking, export and import tables, and relative-specifier
@@ -31,7 +33,7 @@ export const PUBLIC_SURFACE = [
   /(^|\/)(index|main|mod|public-api)\.[cm]?[jt]sx?$/,
   /\.d\.[cm]?ts$/,
   /\.(test|spec|stories|story|bench|e2e)\.[cm]?[jt]sx?$/,
-  /(^|\/)(__tests__|__mocks__|tests?|e2e|fixtures?|stories)\//,
+  new RegExp(pathKindsPattern(['test', 'stories'])),
   /(^|\/)[^/]*\.config\.[cm]?[jt]s$/,
   /(^|\/)(pages|app|routes)\//,
   /(^|\/)(bin|scripts?)\//,
@@ -73,8 +75,10 @@ export const CONVENTIONAL_NAMES = new Set([
 export const ENTRY_FILE = /(^|\/)(index|main|mod|public-api)\.[cm]?[jt]sx?$|\.d\.[cm]?ts$/;
 
 /** Tests, test doubles and fixtures — code a rule must count but never report. */
-export const TEST_OR_FIXTURE =
-  /(\.(test|spec|stories|story|bench|e2e)\.[cm]?[jt]sx?$)|(^|\/)(__tests__|__mocks__|__fixtures__|tests?|e2e|fixtures?|mocks?|stories|testing|test-utils|benchmarks?|examples?)\//;
+export const TEST_OR_FIXTURE = pathRule(
+  ['test', 'stories', 'benchmark', 'example'],
+  /(^|\/)test-utils\/|\.e2e\.[cm]?[jt]sx?$/,
+);
 
 const REGEX_AFTER_WORD = new Set([
   'return',
