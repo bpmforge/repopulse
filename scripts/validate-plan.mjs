@@ -167,9 +167,31 @@ const isDone = (id) => byId.get(id)?.status === 'done';
 // and from whom recorded in docs/STATUS.md, is a decision rather than an
 // oversight. `todo` still blocks, which is the case the gate was written for.
 const gateSatisfied = (o) => o.status === 'done' || o.status === 'blocked';
+// CARRIED FORWARD (2026-12-01, Brad: "do what you recommend" on the W30 fold).
+//
+// Some older tickets are still wanted but were rescheduled INTO a later wave's
+// build order: the AI accuracy benchmark (W22-10) is the first step of W30, and
+// the code-index tickets (W22-01/02/04/05) are its last. They are neither done
+// nor blocked, so under the plain rule they would hold W30 closed forever while
+// being part of W30's own plan. Each entry names the wave it was carried into;
+// for gating it counts as a ticket of that wave, both ways (see wave() below).
+// It is still listed under its own wave; the list is explicit so a todo ticket
+// can never be waved through by accident.
+const CARRIED_FORWARD = new Map([
+  ...['W21-20', 'W22-01', 'W22-02', 'W22-04', 'W22-05', 'W22-06', 'W22-07', 'W22-08', 'W22-10',
+    'W25-14', 'W25-15', 'W25-17', 'W27-35', 'W27-42'].map((id) => [id, 30]),
+]);
+for (const [id] of CARRIED_FORWARD) {
+  const c = byId.get(id);
+  if (!c) err(`CARRIED_FORWARD names ${id}, which is not on the board`);
+  else if (c.status === 'done' || c.status === 'blocked') warnings.push(`CARRIED_FORWARD: ${id} is ${c.status}; remove it from the list`);
+}
+// A carried ticket is gated, and gates others, as a ticket of the wave it was
+// carried into.
+const wave = (o) => CARRIED_FORWARD.get(o.id) ?? o.phase;
 const waveGateOpen = (t) =>
-  t.phase === 0 ||
-  plan.tickets.every((o) => o.phase >= t.phase || o.module === 'infra' || gateSatisfied(o));
+  wave(t) === 0 ||
+  plan.tickets.every((o) => wave(o) >= wave(t) || o.module === 'infra' || gateSatisfied(o));
 const claimable = plan.tickets
   .filter((t) => t.status === 'todo' && (t.depends_on || []).every(isDone) && waveGateOpen(t))
   .map((t) => t.id)

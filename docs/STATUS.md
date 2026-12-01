@@ -4555,3 +4555,11 @@ on the Mac:**
 2026-12-01 W29-02 done — one filled primary button per view on Reports, Settings > Models and Findings; the models wizard says "Next: connect and test" (HI-1, WG-6).
 2026-12-01 W29-03 done — phone finding detail is an opaque sheet with a 44 px "← Findings" back button; repo tabs wrap on phones instead of hiding behind a fade (LW-2, LX-3, LW-1).
 2026-12-01 W29-04 done — Run scans now above the Coverage table and no per-row Run it now while nothing has run; Last run dash instead of a second "never"; unsupported checks in words; ○ instead of a leading ·; card titles h2; help text capped at 70ch. ui:rules 9/9 PASS. Gate: lint + typecheck clean; web tests 1,355 passed. W29 wave complete; Mac real-engine gate and e2e not yet run.
+- 2026-12-01 — W30 fold (Brad: "do what you recommend"). This branch stacks #249, #248, #250
+  and #251. Closed as done after checking the code: W22-03, W22-09, W22-11, W22-13 (its
+  Lodestone pin moves to W22-01), W22-14 (its LM Studio measurement dropped with local evals).
+  W25-17 was NOT built (no "in tests" mark exists), so it stays todo. Blocked: W25-11 (local
+  evals dropped), W22-12 (site repo). W22-06/07/08 fold into the Rule Lab (W30-27..30) and
+  close with it. Kept and carried into W30's build order: W21-20, W22-01/02/04/05/10, W25-14,
+  W25-15, W25-17, W27-35, W27-42; validate-plan.mjs gains an explicit CARRIED_FORWARD list so
+  they are gated as W30 tickets instead of holding W30 shut. W22-10 now depends on W22-03 only.
