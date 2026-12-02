@@ -343,3 +343,85 @@ The tools:
 Run end to end on 2026-12-02 with Claude Code 2.1.334 against the demo stack:
 the agent listed the three open findings in `acme/payments`, then called
 `risk_context`, `repo_rules` and `verified_patch` and summarised each answer.
+
+## 8. Applying a proven fix: `repopulse fix apply` (W30-31)
+
+Repo Pulse proves fixes but never applies them, commits them or opens a pull
+request (D9a). `repopulse fix apply` closes that gap with **your** hands and
+**your** credentials: it reads the proven fix with the same read-only
+`pr_findings:read` token as `repopulse check` (`GET /api/v1/findings/:id/fix`),
+prints its level of proof and the diff, and applies it to the git checkout you
+run it in. It refuses (exit 5) when:
+
+- the commit the fix was proven at is not in your checkout (`git fetch` it);
+- the file differs from that commit in any way, committed or not;
+- the patch would write any file but the finding's; or
+- `git apply --check` fails.
+
+It never runs `git commit` or `git push` and opens no pull request. `--dry-run`
+prints and checks without changing anything.
+
+### Developer flow
+
+```sh
+export REPOPULSE_SERVER=https://repopulse.internal
+export REPOPULSE_TOKEN=rpci_…            # read-only CI token for this repository
+curl -fsS -H "Authorization: Bearer $REPOPULSE_TOKEN" \
+  "$REPOPULSE_SERVER/api/v1/cli/repopulse.mjs" -o repopulse.mjs
+
+git switch -c fix/finding-42 <the commit Repo Pulse scanned>   # or your up-to-date main
+node repopulse.mjs fix apply 42          # prints the proof and the diff, then applies
+npm test                                 # the proof is "rule no longer matches": run your tests
+git commit -am "Fix finding 42 (proven by Repo Pulse)"
+git push -u origin fix/finding-42        # your credentials
+gh pr create --fill                      # your credentials
+```
+
+### CI flow (GitHub Actions, your workflow's own token opens the pull request)
+
+```yaml
+# .github/workflows/repopulse-fix.yml: run by hand with a finding id
+name: Apply a Repo Pulse fix
+on:
+  workflow_dispatch:
+    inputs:
+      finding:
+        description: Repo Pulse finding id
+        required: true
+
+permissions:
+  contents: write        # THIS workflow pushes the branch, not Repo Pulse
+  pull-requests: write   # THIS workflow opens the pull request
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    env:
+      REPOPULSE_SERVER: ${{ vars.REPOPULSE_SERVER }}
+      REPOPULSE_TOKEN: ${{ secrets.REPOPULSE_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # so the commit the fix was proven at is present
+      - name: Apply the proven fix
+        run: |
+          curl -fsS -H "Authorization: Bearer $REPOPULSE_TOKEN" \
+            "$REPOPULSE_SERVER/api/v1/cli/repopulse.mjs" -o repopulse.mjs
+          git switch -c "repopulse/fix-${{ inputs.finding }}"
+          node repopulse.mjs fix apply "${{ inputs.finding }}"
+      - name: Test
+        run: npm ci && npm test
+      - name: Open the pull request with this workflow's token
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Fix Repo Pulse finding ${{ inputs.finding }}"
+          git push -u origin HEAD
+          gh pr create --fill --body "Proven by Repo Pulse's re-scan (rule no longer matches); tests ran in this workflow."
+```
+
+Repo Pulse's server still holds no write scope: the token it hands out is
+read-only, the route is a GET, and the forge is never called
+(`apps/api/test/security/no-forge-write-scope.test.ts`).

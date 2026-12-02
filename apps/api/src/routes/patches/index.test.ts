@@ -158,6 +158,11 @@ describeIfLiveInfra('verified-patch routes (W18-19)', () => {
       if (request.headers['x-no-session']) return;
       request.workspace = { id: workspaceId, slug: WS_SLUG, name: 'W18-19 patches' };
       request.role = request.headers['x-test-role'] === 'admin' ? 'admin' : 'member';
+      // W30-31: a CI token's repository list, as the /api/v1 guard sets it.
+      const ciRepos = request.headers['x-test-ci-repos'];
+      if (typeof ciRepos === 'string') {
+        (request as { ciToken?: unknown }).ciToken = { repoIds: ciRepos.split(',').map(Number) };
+      }
       (request as { session?: { get: (k: string) => unknown } }).session = {
         get: (k: string) => (k === 'userId' ? userId : undefined),
       };
@@ -384,6 +389,38 @@ describeIfLiveInfra('verified-patch routes (W18-19)', () => {
     });
     expect(post.statusCode).toBe(202);
     expect(post.json().patch).toMatchObject({ status: 'pending', source: 'repopulse' });
+  });
+
+  it('W30-31: GET /findings/:id/fix hands a CI token the proven fix for its repositories only', async () => {
+    const fix = (repos: string) =>
+      app.inject({
+        method: 'GET',
+        url: `/findings/${findingId}/fix`,
+        headers: { ...as('member'), 'x-test-ci-repos': repos },
+      });
+    expect((await fix(String(repoId))).statusCode).toBe(404);
+    await setRow({ status: 'rejected', diff: '--- a/src/run.js\n+++ b/src/run.js\n-bad' });
+    // A draft the re-scan rejected is never handed out.
+    expect((await fix(String(repoId))).json()).toMatchObject({ title: 'No proven fix' });
+    await db.delete(read.verifiedPatches).where(eq(read.verifiedPatches.repoId, repoId));
+    await setRow({
+      status: 'verified',
+      proofLevel: 'rule_cleared',
+      diff: '--- a/src/run.js\n+++ b/src/run.js\n',
+    });
+    const ok = await fix(String(repoId));
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json()).toEqual({
+      finding_id: findingId,
+      file: 'src/run.js',
+      commit_sha: SHA,
+      source: 'repopulse',
+      proof: expect.objectContaining({ level: 'rule_cleared', label: 'Rule no longer matches' }),
+      filename: `repopulse-finding-${findingId}-run.js.patch`,
+      diff: '--- a/src/run.js\n+++ b/src/run.js\n',
+    });
+    // A token for another repository: absent, not forbidden.
+    expect((await fix(String(repoId + 100000))).statusCode).toBe(404);
   });
 
   it('a REJECTED patch discloses nothing to a member, and its reason to an admin', async () => {

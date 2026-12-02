@@ -450,6 +450,57 @@ export default async function patchRoutes(
   );
 
   /**
+   * GET /findings/:id/fix — the proven fix, for `repopulse fix apply` (W30-31).
+   *
+   * Read-only, for a `pr_findings:read` CI token (or a session): the same diff
+   * the drawer serves, with its level of proof, the file and the commit it was
+   * proven at, so the CLI can refuse when the developer's copy of the file has
+   * moved on. Only a kept (verified) fix for the finding's current snapshot.
+   * Repo Pulse applies nothing (D9a): the customer's own checkout does, and
+   * the customer's own credentials commit, push and open any pull request.
+   */
+  app.get<{ Params: { id: string } }>(
+    '/findings/:id/fix',
+    { config: { ciToken: { scope: 'pr_findings:read' as const } } },
+    async (request, reply) => {
+      const workspaceId = request.workspace?.id;
+      if (workspaceId === undefined) return fail(request, reply, 401, 'No active session');
+      const id = Number(request.params.id);
+      if (!Number.isInteger(id) || id <= 0) return fail(request, reply, 400, 'Invalid finding id');
+      const target = await resolvePatchTarget(db, workspaceId, id);
+      // A token reads only its repositories; absent and not-yours look alike.
+      if (
+        (!target.ok && target.status === 404) ||
+        (target.ok && request.ciToken && !request.ciToken.repoIds.includes(target.repoId))
+      ) {
+        return fail(request, reply, 404, 'No such finding');
+      }
+      if (!target.ok) return fail(request, reply, 409, 'No fix for this finding', target.reason);
+      const own = await rowFor(workspaceId, id, target.commitSha);
+      const row =
+        own?.status === 'verified' ? own : await agentProvenFor(workspaceId, id, target.commitSha);
+      if (!row || row.diff === null) {
+        return fail(
+          request,
+          reply,
+          404,
+          'No proven fix',
+          'Repo Pulse has no fix for this finding that its re-scan proved. Ask for one from the finding in Repo Pulse.',
+        );
+      }
+      return reply.send({
+        finding_id: id,
+        file: target.file,
+        commit_sha: row.commitSha,
+        source: row.source === 'agent' ? 'agent' : 'repopulse',
+        proof: proofView(proofLevelOf(row) ?? 'rule_cleared'),
+        filename: patchFilename(target.file, id),
+        diff: row.diff,
+      });
+    },
+  );
+
+  /**
    * GET /patches/ready — verified fixes ready to apply (W22-09), riskiest first.
    *
    * ONLY `verified` rows: a draft the re-scan rejected is never listed, to

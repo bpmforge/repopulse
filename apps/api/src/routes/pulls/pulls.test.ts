@@ -843,6 +843,8 @@ describeIfLiveInfra('CI pull: PR findings API + read-only CI token (W18-18)', ()
     const allowed = new Set([
       'GET /api/v1/repos/:id/pulls/:number/findings',
       'GET /api/v1/cli/repopulse.mjs',
+      // W30-31: the proven fix `repopulse fix apply` reads (GET, read-only).
+      'GET /api/v1/findings/:id/fix',
     ]);
     const walked = routes().filter(
       (r) =>

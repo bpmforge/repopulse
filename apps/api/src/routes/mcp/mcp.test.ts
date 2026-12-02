@@ -519,6 +519,24 @@ describeIfLiveInfra('MCP endpoint (W30-01)', () => {
     ).toEqual({ ok: false, reason: 'That is not a version.' });
   });
 
+  // W30-31: `repopulse fix apply` reads the proven fix with the CI token,
+  // through the real /api/v1 guard; the MCP token cannot.
+  it('GET /api/v1/findings/:id/fix answers a pr_findings:read token, not an mcp:read one', async () => {
+    const get = (token: string) =>
+      app.inject({
+        method: 'GET',
+        url: `/api/v1/findings/${ids['sql']}/fix`,
+        headers: { authorization: `Bearer ${token}` },
+      });
+    // Past the guard to the route itself: this fixture's kept fix is for an
+    // older snapshot than the finding's current one, so the route says so.
+    // (The answer itself is covered in routes/patches.)
+    const ci = await get(prToken);
+    expect(ci.statusCode).toBe(404);
+    expect(ci.json()).toMatchObject({ title: 'No proven fix' });
+    expect((await get(mcpToken)).statusCode).toBe(403);
+  });
+
   it('reads only the token’s repositories and workspace: others answer as absent', async () => {
     expect((await call('findings', { repo: 'w30-01/billing' })).error).toMatch(/No repository/);
     expect((await call('findings', { repo: 'w30-01/theirs' })).error).toMatch(/No repository/);

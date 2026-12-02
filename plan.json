@@ -1339,33 +1339,6 @@
       "notes": [
         "Filed 2026-12-01 from the product review Part 3 and Brad's decisions that day (\"do all recommended\", then \"yes\" to the judge skip). Not started; tickets only."
       ]
-    },
-    {
-      "id": "W30-31",
-      "title": "repopulse fix apply: the customer's own hands apply a proven patch",
-      "phase": 30,
-      "module": "api",
-      "stories": [],
-      "write_scope": [
-        "tools/repopulse-cli",
-        "apps/api/src/routes/patches",
-        "docs/CI_INTEGRATION.md",
-        "plan.json"
-      ],
-      "depends_on": [
-        "W30-23"
-      ],
-      "acceptance": [
-        "repopulse fix apply <finding> fetches the proven patch with a read-only token and applies it to the checkout it is run in; it refuses when the file has changed since the scanned commit",
-        "It prints the proof level and the diff before applying, and never commits, pushes or opens a pull request itself",
-        "The Repo Pulse server still holds no write scope and makes no forge write (D9a); the existing no-forge-write test covers the new route",
-        "docs/CI_INTEGRATION.md shows a developer flow and a CI flow in which the customer's own token opens the pull request"
-      ],
-      "points": 5,
-      "status": "todo",
-      "notes": [
-        "Filed 2026-12-01 on Brad's \"do what you recommend\". Fix pull requests from Repo Pulse stay out (D9a); this closes the convenience gap with the customer's own credentials. Not started."
-      ]
     }
   ]
 }

@@ -14511,6 +14511,39 @@
         "2026-12-02 built: MCP package_check -> mcp.check queue (kind package_check, no repo, no DB, no forge) -> packageCheck: existence + look-alike from the synced package-name index and popular lists (slopsquat), OpenSSF malicious index, and grype over a one-component CycloneDX SBOM via runGrypeOnSbom (--network=none, synced DB; KEV first, then severity, then EPSS). Missing index/feed/DB or no version -> not_checked + status incomplete; other ecosystems -> unsupported. Unit-tested with stubbed databases; the real grype path on one package needs the Mac (scan image). Gate: see commit.",
         "2026-12-02 done. Gate: lint, typecheck clean; 6185 passed, 2 known cloud-only ops failures, 150 skipped. Real grype answer on one package to be run on the Mac with the scan image."
       ]
+    },
+    {
+      "id": "W30-31",
+      "title": "repopulse fix apply: the customer's own hands apply a proven patch",
+      "phase": 30,
+      "module": "api",
+      "stories": [],
+      "write_scope": [
+        "tools/repopulse-cli",
+        "apps/api/src/routes/patches",
+        "docs/CI_INTEGRATION.md",
+        "plan.json",
+        "apps/api/src/routes/mcp/mcp.test.ts",
+        "apps/api/test/security/no-forge-write-scope.test.ts",
+        "docs/API_DESIGN.md",
+        "apps/api/src/routes/pulls/pulls.test.ts"
+      ],
+      "depends_on": [
+        "W30-23"
+      ],
+      "acceptance": [
+        "repopulse fix apply <finding> fetches the proven patch with a read-only token and applies it to the checkout it is run in; it refuses when the file has changed since the scanned commit",
+        "It prints the proof level and the diff before applying, and never commits, pushes or opens a pull request itself",
+        "The Repo Pulse server still holds no write scope and makes no forge write (D9a); the existing no-forge-write test covers the new route",
+        "docs/CI_INTEGRATION.md shows a developer flow and a CI flow in which the customer's own token opens the pull request"
+      ],
+      "points": 5,
+      "status": "done",
+      "notes": [
+        "Filed 2026-12-01 on Brad's \"do what you recommend\". Fix pull requests from Repo Pulse stay out (D9a); this closes the convenience gap with the customer's own credentials. Not started.",
+        "2026-12-02 claimed and built: GET /api/v1/findings/:id/fix (pr_findings:read CI token or session; token repos only; verified fix for the current snapshot, Repo Pulse's own first, else agent-proven) + `repopulse fix apply FINDING [--dry-run]` in the one-file CLI: prints proof + diff, refuses (exit 5) when the proven commit is missing, the file differs from it, the patch touches any other file, or git apply --check fails; applies with git apply; never commits/pushes/opens a PR (tested against a real git repo). The CLI's single GET helper keeps the no-forge-write test's GET-only check. CI_INTEGRATION §8: developer flow + GitHub Actions flow where the workflow's own token pushes and opens the PR.",
+        "2026-12-02 done. Gate: lint, typecheck clean; 6196 passed (6195 in the full run, plus the pulls route-walk allowlist fix re-run alone), 2 known cloud-only ops failures, 150 skipped."
+      ]
     }
   ]
 }

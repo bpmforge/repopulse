@@ -140,6 +140,8 @@ describe('D9a: RepoPulse holds no forge write scope (W18-18)', () => {
       // W30-01: the MCP endpoint reads our database only.
       'apps/api/src/routes/mcp/index.ts',
       'apps/api/src/routes/mcp/tools.ts',
+      // W30-31: the proven fix `repopulse fix apply` reads.
+      'apps/api/src/routes/patches/index.ts',
     ]) {
       expect(read(rel)).not.toMatch(/from '@repopulse\/forge/);
     }
