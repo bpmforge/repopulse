@@ -174,7 +174,7 @@ function FixFirstBlock({
       ) : (
         <ol className="flex flex-col gap-2 text-sm">
           {items.map((item) => (
-            <li key={item.finding_id} className="flex flex-col gap-0.5">
+            <li key={item.finding_id} className="flex flex-col gap-1">
               <div className="flex min-w-0 items-center gap-2">
                 <RiskBandChip band={item.risk_band} testId={`fix-first-band-${item.finding_id}`} />
                 <Link
@@ -194,7 +194,7 @@ function FixFirstBlock({
                 </span>
                 {ready.has(item.finding_id) && (
                   <span
-                    className="rounded border border-ok px-2 py-0.5 font-medium text-ok"
+                    className="rounded border border-ok px-2 py-1 font-medium text-ok"
                     data-testid={`fix-ready-${item.finding_id}`}
                   >
                     Verified fix ready
