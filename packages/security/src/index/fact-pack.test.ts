@@ -36,10 +36,11 @@ describe('the fact pack is ours and says only facts', () => {
     }
   });
 
-  it('covers routes, guards, sanitizers and sinks for Express, Flask/Django, Spring and Gin', () => {
-    for (const fw of ['express', 'flask', 'django', 'spring', 'gin']) {
+  it('covers routes, guards, sanitizers and sinks for Express, Flask/Django, Spring, Gin, Rails and ASP.NET', () => {
+    for (const fw of ['express', 'flask', 'django', 'spring', 'gin', 'rails', 'aspnet']) {
       expect(ids, fw).toContain(`bpm-fact-route-${fw}`);
     }
+    for (const fw of ['rails', 'aspnet']) expect(ids, fw).toContain(`bpm-fact-auth-${fw}`);
     for (const kind of ['auth', 'sanitizer', 'sink']) {
       expect(ids.some((id) => id.startsWith(`bpm-fact-${kind}-`))).toBe(true);
     }

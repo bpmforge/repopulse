@@ -15055,6 +15055,55 @@
         "2026-12-02: built as one commit per function on the build branch (claude/project-thread-gsnxk4 is the only branch this thread may push), each separately revertable, instead of five PRs.",
         "2026-12-02 done: one commit per function (one branch only): test-integrity c93974f, runAntiSlopScan b9ae4f2, the AI pass process 00f9a2f, runJudge a52017a (a JudgeRun class), FindingsExplorer b7ae22d (hooks + one component per part). All five under 150 lines / complexity 30; no test expectation edited. Gate (cloud): lint + typecheck clean; 6423 passed, 3 known cloud failures (deploy-configure-sh, deploy-restore, corpus bpm-inj-path-java FP)."
       ]
+    },
+    {
+      "id": "W22-01",
+      "title": "Code index on Lodestone: symbols, references and fact rules per snapshot",
+      "phase": 22,
+      "module": "security",
+      "stories": [],
+      "write_scope": [
+        "packages/security/src/index/**",
+        "packages/security/rulepacks/facts/**",
+        "packages/shared/src/db/schema/read/code-index.ts",
+        "packages/shared/src/db/migrations/**",
+        "apps/api/src/workers/index.ts",
+        "apps/api/src/workers/scan-processor.ts",
+        "apps/api/src/workers/scan-batch.test.ts",
+        "packages/shared/drizzle/**",
+        "packages/shared/src/db/schema/read/index.ts",
+        "packages/security/src/index.ts",
+        "packages/security/package.json",
+        "pnpm-lock.yaml",
+        "vendor/lodestone/**",
+        "Dockerfile",
+        "docs/TECH_STACK.md",
+        "THIRD_PARTY_NOTICES.md",
+        "docs/design/CLOSE_THE_LOOP.md",
+        "plan.json",
+        "packages/security/src/rules/rulepack-precision.ts",
+        "packages/security/fixtures/facts/**"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "Built on Lodestone (bpmforge/lodestone), not a second indexer: it runs in the scan-runner on the snapshot and exports symbols, spans, hashes and edges to Postgres (no code bodies); Lodestone gains Kotlin and Swift, tree-sitter refs and imports for the 8 call-only grammars (so crossFileGraphReliable can be true for them), and receiver/import-qualified call resolution where the grammar gives it; each measured on gin, axum, nowinandroid and mastodon-ios",
+        "Each scan snapshot builds a tree-sitter symbol table (definitions, references, call edges) for JS/TS, Python, Java, Kotlin, Go, Rust, Swift, C/C++, stored as names, line spans, hashes and edges only (no code bodies), workspace-scoped and replaced per commit",
+        "Opengrep fact rules record routes, auth middleware/guards, sanitizers and sinks per file, with RED/GREEN fixtures",
+        "Measured index size and build time on the six walkthrough repos recorded in the design doc",
+        "Tenancy tests cover every new table; once Repo Pulse depends on Lodestone, it pins a tagged Lodestone release (not a git branch) and NOTICE lists Lodestone (MIT); moved from W22-13 criterion 3 on 2026-12-01"
+      ],
+      "points": 8,
+      "status": "done",
+      "notes": [
+        "Planned 2026-10-28 from the owner's 'close the loop' request; design in docs/design/CLOSE_THE_LOOP.md.",
+        "2026-10-28: owner asked to use and extend our own CPU tools. Lodestone fix/packet-neighbors a174b02 already fixed regex-tier calls for 8 grammars and markdown callers (measured on gin). Licence decided: Lodestone is MIT (owner, 2026-10-28; bpmforge/lodestone#7).",
+        "2026-11-05 decision 4 taken (owner: 'Yes, names and lines only'): the map stores names, line spans, hashes and edges, never code. Slice 1: Lodestone gained a graph-only entry (@bpmforge/lodestone/graph, bpmforge/lodestone#10, bd1e554: no SQLite, sqlite-vec or MCP SDK in its import graph), vendored as a pinned tarball under vendor/lodestone (no GitHub credentials in the Docker build). security/index/code-index.ts walks the snapshot through SnapshotReader and keeps per file path, sha256, language and tier; defs (name, kind, span); refs grouped per (file, name) and calls only to names the repo defines; imports. Six tables (migration 0068), one map per repo replaced per commit (or when the extractor changes), all workspace-scoped with workspace-led indexes; callersOf/definitionsOf read it. The scan batch builds it after the scanners while the snapshot exists (indexTree hook, errors logged, never fail the scan). Repopulse itself: 1,582 files in ~10 s, 6.9k defs, 39.7k ref rows (from 498k raw), 45k calls (from 114k). Left: Lodestone tree-sitter refs/imports for the 8 call-only grammars, Kotlin and Swift grammars, receiver-qualified calls, the fact rules, and the size/time measurement on the six walkthrough repos (Mac).",
+        "2026-12-01 claim released (health check after 0.3.0): marked in progress with nobody working on it since mid November. The slices above stay landed; set it back to in_progress when it is picked up again (CLAUDE.md law 1).",
+        "2026-12-01 W30 build thread (Brad: 'do what you recommend', fold order from the review thread): kept, scheduled last in the W30 build order (with W22-02, 04, 05). Carried forward into W30.",
+        "2026-12-02 slice 2 (W30 build thread): the Opengrep fact pack rulepacks/facts/bpm-fact.v1.yaml, 21 rules (routes for Express, Flask, Django, Spring, Gin; auth guards; sanitizers; SQL and command sinks per language), RED/GREEN fixtures under fixtures/facts with a golden test run by the engine on the machine (exact both ways, zero errors). Stored in code_index_facts (migration 0083, child of the map, workspace-scoped) with code_indexes.facts_pack stamping the pack; run by the scan batch's indexTree hook after the map. Fact rules are left out of docs/benchmarks/rule-precision.md (they raise no finding). Left: Lodestone grammar work in bpmforge/lodestone (Kotlin, Swift, refs/imports for 8 grammars, receiver calls) plus a tagged release pinned here, Rails/ASP.NET facts, and size/time/fact counts on the six walkthrough repos (Mac).",
+        "2026-12-02 slice 3 (W30 build thread): Brad chose 'Merge and release 0.2.0'. bpmforge/lodestone#11 merged (ff0d3eb, version 0.2.0): Kotlin and Swift grammars, tree-sitter refs, imports and call receivers for all 14 grammars (isCrossFileGraphReliable true for each), bodiless C struct no longer a def; 337 Lodestone tests. Vendored as vendor/lodestone/bpmforge-lodestone-0.2.0-ff0d3eb.tgz, CODE_INDEX_EXTRACTOR lodestone@0.2.0-ff0d3eb, code_index_calls.receiver (migration 0084) returned by callersOf. The cloud session may not create tags or releases (HTTP 403), so the v0.2.0 tag and GitHub release are left to the owner. Left: that tag, Rails and ASP.NET facts, measurements on gin, axum, nowinandroid, mastodon-ios and the six walkthrough repos (Mac; the cloud proxy refuses codeload).",
+        "2026-12-02 DONE (slice 4, W30 build thread): 10 Rails and ASP.NET fact rules (31 in all) with RED/GREEN fixtures, golden test exact both ways. Lodestone v0.2.0 tagged and released by Brad (https://github.com/bpmforge/lodestone/releases/tag/v0.2.0, ff0d3eb), which the vendored tarball is packed from. Measured on the six walkthrough repos (gin, axum, nowinandroid, mastodon-ios, outline, saleor) on the M5 Max: build 0.3 to 7.7 s, map 0.8 to 29 MB, every file of the four new-grammar repos via tree-sitter; table in CLOSE_THE_LOOP.md. Node 24 Wasm out-of-memory on the Swift grammar filed as W30-33 (images use Node 22). Gate: lint and typecheck clean; pnpm test 6439 passed, 3 known cloud failures (slice 3 run), security package 2160 passed with the same corpus failure after slice 4."
+      ]
     }
   ]
 }

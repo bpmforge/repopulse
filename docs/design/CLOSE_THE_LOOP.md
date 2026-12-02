@@ -366,10 +366,43 @@ and vectors need decision 4's follow-up.
   scan. The map's own regex-tier special case for Kotlin and Swift is gone.
 - **Receivers stored**: `code_index_calls.receiver` (migration 0084, nullable, a name only);
   `callersOf` returns it. W22-02 uses it to tell `repo.save()` from `cache.save()`.
-- **Left for W22-01:** the `v0.2.0` tag and GitHub release on bpmforge/lodestone (this cloud
-  session may not create tags or releases; the tarball is packed from the merge commit),
-  Rails and ASP.NET facts, and size, build time and fact counts on gin, axum, nowinandroid,
-  mastodon-ios and the six walkthrough repos (Mac: the cloud cannot download them).
+- **Tagged**: `v0.2.0` on ff0d3eb, released at
+  https://github.com/bpmforge/lodestone/releases/tag/v0.2.0 (the owner ran it; the cloud
+  session may not create tags). The vendored tarball is packed from that commit.
+
+### W22-01 slice 4 (2026-12-02): Rails and ASP.NET facts, measurements
+
+- **Rails and ASP.NET facts** (W22-05 needs them): 10 more rules in `bpm-fact.v1.yaml`, 31
+  in all. Rails routes (`get`, `post`, `resources`, ...), `before_action` guards, Ruby
+  sanitizers, SQL sinks (`find_by_sql`, `connection.execute`) and command sinks (`system`,
+  `Open3`, `IO.popen`); ASP.NET routes (`[HttpGet("...")]`, `app.MapGet(...)`), `[Authorize]`
+  and `.RequireAuthorization()`, HTML encoders, SQL (`SqlCommand`, `ExecuteSqlRaw`,
+  `FromSqlRaw`) and `Process.Start`. RED/GREEN fixtures beside the others; the golden test
+  matches all of them both ways.
+- **Measured** with `scripts/measure-code-index.ts` on the M5 Max (Lodestone 0.2.0, branch
+  c3047d0, before the Rails/ASP.NET rules), whole run 35 s:
+
+| Repo | Files | Defs | Ref rows | Calls (with receiver) | Imports | Facts | Map JSON | Build | Facts run |
+|---|---|---|---|---|---|---|---|---|---|
+| axum | 308 | 3075 | 6717 | 6686 (3114) | 1460 | 0 | 1962 kB | 0.4 s | 2.3 s |
+| gin | 98 | 1317 | 1348 | 4911 (2612) | 517 | 0 | 816 kB | 0.3 s | 2.2 s |
+| mastodon-ios | 609 | 5559 | 14939 | 10950 (3016) | 1733 | 0 | 4970 kB | 1.7 s | 2.5 s |
+| nowinandroid | 350 | 1255 | 1940 | 2158 (671) | 3586 | 0 | 1694 kB | 0.4 s | 2.4 s |
+| outline | 2399 | 6911 | 40106 | 44347 (16991) | 17393 | 156 | 11746 kB | 3.6 s | 6.6 s |
+| saleor | 4380 | 28508 | 61154 | 79510 (23220) | 26454 | 33 | 29195 kB | 7.7 s | 5.0 s |
+
+  Every file of the four new-grammar repos went through tree-sitter; saleor read 309 of 4,380
+  Python files by the regex fallback (parse failures); nothing was truncated. No facts on
+  axum, mastodon-ios and nowinandroid: the pack has no Rust, Swift or Kotlin rules. None on
+  gin either: it is the framework itself, and its `r.GET(...)` calls are in `*_test.go`,
+  which the rules exclude. outline: 30 routes, 43 guards, 83 sinks; saleor (GraphQL, few
+  Django URL routes): 27 routes, 2 guards, 4 sinks.
+- **Node 24 crash (W30-33).** Under Node 24.14 on the Mac, the run crashed on mastodon-ios
+  with "Fatal process out of memory: Zone" while V8's optimizing Wasm compiler compiled a
+  grammar (almost certainly Swift); `node --liftoff-only` ran clean. The shipped images use
+  Node 22.23.1, and a 700-file synthetic Swift tree indexed clean on Node 22 in the cloud,
+  so this is not known to reach a release; W30-33 checks mastodon-ios on Node 22 and decides
+  the guard.
 
 ## Build on what we own (added 2026-10-28)
 
