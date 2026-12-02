@@ -1396,13 +1396,8 @@ export function aiPassProcessor(deps: AiPassDeps) {
         analysisRunIds,
       });
       const done = await finish(end.status, end.patch);
-      // W22-04: a hunt's verdicts move its findings' ranking today, not at
-      // the next scan's reprice (the same hook the judge uses).
-      if (firstLook && (verify.summary?.asked ?? 0) > 0) {
-        await deps.judge
-          ?.afterVerdicts?.({ workspaceId, repoId: run.repoId, runId })
-          .catch(() => undefined);
-      }
+      if (firstLook)
+        await repriceAfterHunt(deps, verify.summary, { workspaceId, repoId: run.repoId, runId });
       return done;
     } catch (err) {
       // A local-only refusal arrives here with its sentence (role and connection).
@@ -1630,6 +1625,19 @@ export function verifyQueue<T extends { severity: number }>(
 ): T[] {
   if (!isFirstLook(run)) return findings.filter((f) => needsVerification(f.severity));
   return [...findings].sort((x, y) => y.severity - x.severity);
+}
+
+/**
+ * W22-04: a hunt's verdicts move its findings' ranking today, not at the next
+ * scan's reprice (the same hook the judge uses).
+ */
+async function repriceAfterHunt(
+  deps: AiPassDeps,
+  summary: PassVerifySummary | null,
+  target: { workspaceId: number; repoId: number; runId: number },
+): Promise<void> {
+  if ((summary?.asked ?? 0) === 0) return;
+  await deps.judge?.afterVerdicts?.(target).catch(() => undefined);
 }
 
 /**
