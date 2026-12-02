@@ -63,13 +63,29 @@ describe('org KPI row', () => {
 
   it('says a metric is NOT MEASURED rather than showing it as zero', async () => {
     // The distinction the whole product rests on: an absent metric and a
-    // metric that measured zero must not read the same.
+    // metric that measured zero must not read the same. Since W30-16 the
+    // unmeasured ones are named in one line instead of a row of empty tiles.
+    renderWith({
+      window: '30d',
+      tiles: [
+        { metric_key: 'M5', value: null, delta: null },
+        { metric_key: 'M10', value: 0, delta: null },
+      ],
+    });
+    const line = await screen.findByTestId('kpi-unmeasured');
+    expect(line.textContent).toMatch(/^Not measured yet: /);
+    expect(line.textContent).toContain('Review coverage');
+    // Zero is a measurement: it keeps its tile.
+    const tiles = screen.getAllByTestId('kpi-tile');
+    expect(tiles).toHaveLength(1);
+    expect(tiles[0]!.textContent).toContain('Issue throughput');
+  });
+
+  it('collapses a row with no data at all into one line (W30-16)', async () => {
     renderWith({ window: '30d', tiles: [{ metric_key: 'M5', value: null, delta: null }] });
-    const tiles = await screen.findAllByTestId('kpi-tile');
-    expect(tiles.length).toBeGreaterThan(0);
-    expect(
-      screen.getAllByText(/not measured|no prior window|not compared/i).length,
-    ).toBeGreaterThan(0);
+    const line = await screen.findByTestId('kpi-unmeasured');
+    expect(line.textContent).toMatch(/^Nothing measured yet for this window: /);
+    expect(screen.queryAllByTestId('kpi-tile')).toHaveLength(0);
   });
 });
 

@@ -82,6 +82,11 @@ export function KpiRow({ window, repos, title = 'Delivery KPIs' }: Props) {
   const custom = window.includes('..');
 
   const byKey = new Map((data?.tiles ?? []).map((t) => [t.metric_key, t]));
+  // W30-16: a tile whose value is null says nothing but "not measured"; those
+  // are named in one line under the measured ones instead of filling the row.
+  const measured = KPI_TILES.filter((t) => byKey.get(t.key)?.value != null);
+  const unmeasured =
+    data === undefined ? [] : KPI_TILES.filter((t) => byKey.get(t.key)?.value == null);
   // W20-22 (UX_TODO INS-35): while history loads, empty is "still loading".
   const backfill = useBackfill();
   const state = frameState({
@@ -105,8 +110,8 @@ export function KpiRow({ window, repos, title = 'Delivery KPIs' }: Props) {
     >
       {/* W29-01 (HI-2): the first tile leads (two columns, large); the other
           four are secondary. */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-6" data-testid="kpi-row">
-        {KPI_TILES.map((tile, i) => {
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-6 empty:hidden" data-testid="kpi-row">
+        {measured.map((tile, i) => {
           const row = byKey.get(tile.key);
           const value = formatKpi(row?.value ?? null, tile.unit);
           const delta = deltaOf(row?.delta ?? null, row?.previous ?? null, tile.unit);
@@ -160,6 +165,15 @@ export function KpiRow({ window, repos, title = 'Delivery KPIs' }: Props) {
           );
         })}
       </div>
+      {/* W30-16: tiles with no value collapse into one line. A row of five
+          tiles each saying "not measured" led the Overview with absence. */}
+      {unmeasured.length > 0 && (
+        <p className="mt-2 text-sm text-fg-muted" data-testid="kpi-unmeasured">
+          {measured.length === 0 ? 'Nothing measured yet for this window: ' : 'Not measured yet: '}
+          {unmeasured.map((t) => t.label).join(', ')}. They appear once the history they need has
+          synced.
+        </p>
+      )}
       {range && (
         <p className="mt-2 text-sm text-fg-muted" data-testid="kpi-range-note">
           Computed for {range.from} to {range.to} ({range.days} days); changes compare with the{' '}

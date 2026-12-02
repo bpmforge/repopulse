@@ -14674,6 +14674,36 @@
         "2026-12-02 claimed. Fixtures go in packages/security/fixtures/ai-apps (beside the other packs' fixture trees) with a pack test beside llm-output-pack.test.ts; write scope widened for those two.",
         "2026-12-02 done. rulepacks/semgrep/bpm-baseline.ai-apps.v1.yaml: 12 rules, all ours (Apache-2.0, provenance on each) and all candidate (shadow). Untrusted request text into a system prompt or agent instructions (taint, JS/TS and Python); agents with permission prompts bypassed or LangChain dangerous switches; checked-in .claude settings in bypassPermissions; agent files and MCP configs by name only (override, conceal, curl-to-shell, credential exfil, hidden Unicode); MCP tool poisoning in tool descriptions (JS/TS and Python). Model output to shell/query/path is the W18-09 companion pack; the pack test checks it is still there. Ledger: SECURITY_SUITE.md §3.3b table (first-party rules, nothing enters LEDGER.json). Benchmark: rule-fixtures trees ai-apps/triggering and ai-apps/clean with a new per-tree dotfiles flag (corpus.ts, run.ts, engines.ts) so .claude/ and .mcp.json are read; 29 finding labels all found, 14 near-miss labels all silent, precision and recall 100% per rule with semgrep 1.187.0. Self-scan of Repo Pulse's own 984 files: 0 hits. Golden sets via the scan image run on the Mac gate (skip in the cloud)."
       ]
+    },
+    {
+      "id": "W30-16",
+      "title": "Home screen opens on decisions: Decide, Fix first, Coverage",
+      "phase": 30,
+      "module": "web",
+      "stories": [],
+      "write_scope": [
+        "apps/web/src/routes/index.tsx",
+        "apps/web/src/widgets",
+        "apps/api/src/routes/org",
+        "plan.json",
+        "docs/API_DESIGN.md",
+        "apps/web/src/components/widget/types.ts",
+        "docs/design/ux-rules/checks"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "Overview leads with three blocks: items waiting on a person, the top five risks with a mark where a verified fix is ready, and what ran and what did not",
+        "KPIs with no data collapse into one line instead of a row of empty tiles",
+        "The open-findings count on Overview and the Findings badge show the same number or each carries a label that explains the difference",
+        "pnpm ui:rules still passes"
+      ],
+      "points": 8,
+      "status": "done",
+      "notes": [
+        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only.",
+        "2026-12-02 claimed (build order step 7, with W25-14 next).",
+        "2026-12-02 done. New first card 'What needs you' (widgets/org/DecisionsHome.tsx): Decide (verified fixes ready from /patches/ready, plus GET /org/decisions: second-model disagreements, proposed plan items, and for admins proposed rules and rules to demote; 'Nothing is waiting on you' when empty), Fix first (the risk engine's top five from /risk/top, each marked 'Verified fix ready' when /patches/ready has one), Coverage (each scanner's and the whole-repo AI review's latest run per repository: ran, partly, failed, running, never ran). The open total carries a label saying the Findings badge counts only new serious ones. KPI tiles with no value collapse into one 'Not measured yet' line. Top risks left the default Overview (now Fix first; type still registered for saved views); next actions stays second for its account alerts. ui:rules 9/9 on the cloud demo stack (docs/design/ux-rules/checks/w30-16.md)."
+      ]
     }
   ]
 }

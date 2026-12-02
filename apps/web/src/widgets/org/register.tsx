@@ -7,6 +7,7 @@ import { HealthTileGrid } from './HealthTileGrid.js';
 import { AttentionFeed } from './AttentionFeed.js';
 import { HotspotLeaderboard } from './HotspotLeaderboard.js';
 import { TopActionsCard } from './TopActionsCard.js';
+import { DecisionsHome } from './DecisionsHome.js';
 import { reposParam } from '../scopeRepos.js';
 
 // Registry entries for the Org Overview widgets (W4-21, R-D2).
@@ -30,6 +31,15 @@ function optionsOf(widget: WidgetComponentProps['widget']): {
     search: (options.search as Record<string, string> | undefined) ?? {},
   };
 }
+
+// W30-16: Decide, Fix first, Coverage — the Overview's first card.
+registerWidget({
+  type: 'decisions',
+  title: 'What needs you',
+  category: 'lists',
+  defaultSize: { w: 12, h: 2 },
+  component: ({ widget }) => <DecisionsHome repos={reposParam(optionsOf(widget).search)} />,
+});
 
 registerWidget({
   type: 'top-actions',

@@ -919,33 +919,6 @@
       ]
     },
     {
-      "id": "W30-16",
-      "title": "Home screen opens on decisions: Decide, Fix first, Coverage",
-      "phase": 30,
-      "module": "web",
-      "stories": [],
-      "write_scope": [
-        "apps/web/src/routes/index.tsx",
-        "apps/web/src/widgets",
-        "apps/api/src/routes/org",
-        "plan.json",
-        "docs/API_DESIGN.md"
-      ],
-      "depends_on": [],
-      "acceptance": [
-        "Overview leads with three blocks: items waiting on a person, the top five risks with a mark where a verified fix is ready, and what ran and what did not",
-        "KPIs with no data collapse into one line instead of a row of empty tiles",
-        "The open-findings count on Overview and the Findings badge show the same number or each carries a label that explains the difference",
-        "pnpm ui:rules still passes"
-      ],
-      "points": 8,
-      "status": "in_progress",
-      "notes": [
-        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only.",
-        "2026-12-02 claimed (build order step 7, with W25-14 next)."
-      ]
-    },
-    {
       "id": "W30-17",
       "title": "Repository review: one report that joins security, performance, health, slop and model cost",
       "phase": 30,

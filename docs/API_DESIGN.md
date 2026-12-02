@@ -55,6 +55,7 @@ no live forge calls in any handler (FR-API-2, Law 4).
 | `GET /org/summary` | `?window&repo_ids` → 5 KPI tile values w/ deltas + sparkline series | FR-INSIGHTS-4, FR-METRICS-14 |
 | `GET /org/health-tiles` | → per-repo `{id, name, health:{score, basis, delta}, spark}` grid payload | FR-INSIGHTS-2/3/4 |
 | `GET /org/attention` | `?since=<iso>` → change items vs the client's last visit (score band changes, new stale PRs, CI regressions, unreviewed merges); `since` supplied by the client (persisted lastSeenAt) | UX §4.a |
+| `GET /org/decisions` | `?repos` → the Overview's first card (W30-16): `decide[]` (`key`, `count`, count-aware `label`, `href`, `admin_only`; only non-zero items: second-model disagreements, proposed plan items, proposed rules, rules to demote), `open_findings` (open or confirmed, every kind), `coverage {repos, scanners[]}` with each scanner's (and the whole-repo AI review's) latest-run state per repository: `ran`, `partial`, `failed`, `running`, `never`, `last_finished_at`. Verified fixes and the top five risks come from `/patches/ready` and `/risk/top` | W30-16 |
 
 ### repos (FR-API-5 drill-down levels 1–2)
 | Method+Path | Req → Res | FR |
