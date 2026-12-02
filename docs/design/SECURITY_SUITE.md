@@ -501,6 +501,24 @@ the promotion bar (20 findings, 30 days, <20% false positives) is what says whet
 on real repositories. The benchmark trees set `dotfiles: true` in `suite.json` so the
 engine sees `.claude/` and `.mcp.json`; other trees still skip dot-files.
 
+### 3.3c Missing authorization, IDOR (W22-05, 2026-12-02)
+
+`rulepacks/semgrep/bpm-baseline.idor.v1.yaml`, six shadow rules (CWE-639, OWASP A01), one per
+framework: `bpm-idor-express`, `-spring`, `-python` (Django function views and Flask routes),
+`-rails`, `-gin`, `-aspnet`. Each flags a handler that loads, changes or deletes a record by an
+id the caller chose and never looks at who is asking: no role or permission guard on it
+(`@PreAuthorize`/`@Secured`/`@RolesAllowed`, `permission_required`/`user_passes_test`,
+`[Authorize(...)]`, Pundit `authorize`, CanCanCan `load_and_authorize_resource`, inline Express
+middleware), no reference to the signed-in user in it (`req.user`, `request.user`,
+`current_user`, `Principal`, `User`, `c.Get`), and no owner in the lookup. Authentication alone
+(`login_required`, `before_action :authenticate_user!`) does not count, because any signed-in
+user can change the id. Express and Gin are taint rules, so an id copied into a local variable
+first is followed. Each rule sees one file: a guard registered elsewhere (an `app.use`, a
+security filter chain, a global policy) is not seen, which is why they ship as candidates and
+the AI review reads the route and guard facts (W22-05 slice 2). RED/GREEN fixtures in
+`fixtures/idor/{triggering,clean}`, the expectation inline (`ruleid:` comments), golden-tested
+by `idor-pack.test.ts`.
+
 ## 4. Scheduling & triggers (FR-SEC-9)
 
 | Trigger | Scanners (enabled repos) | Queue / idempotency key |
