@@ -57,6 +57,34 @@ OWASP Benchmark Java, our slop-scorecard). Real-world projects are added the sam
 owner/name and licence checked on the project's page, commit written by `--pin`, never
 typed from memory.
 
+## Drafting from fix commits (W30-28)
+
+1. `pnpm --filter @repopulse/security rule-lab:pairs-from-osv <osv json or dir>` reads OSV
+   advisories (GitHub Advisory Database format). It keeps those with exactly one CWE and one
+   GitHub fix commit, asks GitHub's public API for the commit's parent, changed files and
+   the repository's licence, and adds one pair per changed source file (never tests,
+   fixtures or generated code) to `fixtures/benchmark/fix-pairs/pairs.json`, unpinned.
+2. `bench:prepare-fix-pairs --pin` fetches both sides and records their hashes.
+3. `rule-lab:draft --cli <model>` shows a model each pair and asks for one Opengrep rule.
+   The draft is checked for shape (a `bpm-lab-` id no pack ships, allowed keys only, no
+   `fix:`) and run by the engine on both sides. It is **kept** only if it fires on the
+   vulnerable file and is silent on the fixed one; every other draft is thrown out with
+   the reason. `--write` appends kept rules to `rulepacks/semgrep/bpm-lab.v1.yaml` with
+   `metadata.lifecycle: candidate` (forced, whatever the model wrote) and the advisory,
+   repository and fix commit recorded. The batch report (pairs tried, kept, thrown out)
+   goes to `docs/benchmarks/rule-lab-draft.md`.
+
+Nothing in this path promotes a rule or changes an existing one: the writer refuses any id
+already shipped in any pack, including the Lab pack, and refuses anything that is not a Lab
+candidate (tested). A person reads the kept rules in the pull request that adds them.
+
+`rule-lab:draft --changes` runs the same machinery on our own change suite as a dry run
+(it never writes: those weaknesses already have rules). First dry run, 2026-12-02, Haiku:
+7 pairs tried, 7 rules kept, 0 thrown out
+([`docs/benchmarks/rule-lab-draft-changes.md`](../benchmarks/rule-lab-draft-changes.md)).
+Seven hand-written pairs whose weakness is plain are an easy test; the real first batch
+is on public CVE pairs, picked and fetched on the Mac.
+
 ## The install
 
 A bpmforge install that holds no customer data: its own workspace, its own read-only

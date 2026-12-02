@@ -21,7 +21,9 @@
     "hand-checked": "node --import tsx src/rules/hand-checked-cli.ts",
     "bench:batch-agreement": "node --import tsx src/benchmark/batch-agreement-cli.ts",
     "bench:fixer": "node --import tsx src/benchmark/fixer-cli.ts",
-    "bench:prepare-fix-pairs": "node --import tsx src/benchmark/prepare-fix-pairs.ts"
+    "bench:prepare-fix-pairs": "node --import tsx src/benchmark/prepare-fix-pairs.ts",
+    "rule-lab:draft": "node --import tsx src/rules/fix-draft-cli.ts",
+    "rule-lab:pairs-from-osv": "node --import tsx src/rules/advisory-pairs.ts"
   },
   "dependencies": {
     "@repopulse/analysis": "workspace:*",

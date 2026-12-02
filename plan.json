@@ -1024,7 +1024,8 @@
       "status": "in_progress",
       "notes": [
         "Filed 2026-12-01 from the product review Part 3 and Brad's decisions that day (\"do all recommended\", then \"yes\" to the judge skip). Not started; tickets only.",
-        "Claimed 2026-12-02 (build thread)."
+        "Claimed 2026-12-02 (build thread).",
+        "2026-12-02 built: rules/advisory-pairs.ts (rule-lab:pairs-from-osv: OSV advisories with one CWE and one GitHub fix commit -> parent, changed source files, licence from GitHub's public API -> unpinned fix-pairs entries), rules/fix-draft.ts + rule-lab:draft (prompt, shape check, bpm-lab- ids, forced lifecycle candidate + advisory/repository/fix commit, kept only if it fires on vulnerable and is silent on fixed by the local engine, --write appends to rulepacks/semgrep/bpm-lab.v1.yaml; refuses shipped/existing ids and non-candidates, batch writes nothing to rulepacks: tested). Dry run on the change suite (Haiku): 7 tried, 7 kept, 0 thrown out (docs/benchmarks/rule-lab-draft-changes.md). Open: the real first batch on public CVE pairs, on the Mac (cloud cannot reach GitHub/OSV downloads). Gate: lint, typecheck clean; tests 6368 passed, 4 failed: the 3 known and config-doc on GITHUB_TOKEN read by advisory-pairs (now a --token-env flag; config-doc, rules and path-rule tests 107 passed after)."
       ]
     },
     {
