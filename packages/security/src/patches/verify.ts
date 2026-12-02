@@ -5,6 +5,7 @@ import { dedupKey } from '@repopulse/insights';
 import { shred, snapshotRoot, SNAPSHOT_PREFIX } from '../snapshot/snapshot.js';
 import type { SourceFile } from '../snapshot/sources.js';
 import { checkErrorHandling, type PatchGuardCode } from './guard.js';
+import { checkPatchParses } from './parse-check.js';
 
 // Verification for model-drafted patches (W18-19, D16).
 //
@@ -97,6 +98,7 @@ export type PatchVerdictCode =
   | 'target_moved'
   | 'new_finding'
   | 'rule_run_failed'
+  | 'patch_unparseable'
   | PatchGuardCode;
 
 export interface PatchVerdict {
@@ -293,6 +295,39 @@ export async function verifyPatch(args: VerifyPatchArgs): Promise<VerifyPatchRes
     return { status: 'rejected', code: guard.code, reason: guard.reason, runs: [] };
   }
 
+  // W30-22: the patched file must still parse. A rule engine skips a file it
+  // cannot parse, so a broken file would otherwise "clear" its finding. The
+  // check is recorded on the patch either way, and a language with no parser
+  // here reads as "parse not checked", never as parsed.
+  const started = Date.now();
+  const parse = checkPatchParses({
+    file: args.target.file,
+    before: args.before,
+    after: args.after,
+  });
+  const parseRun: VerificationRun = {
+    id: randomUUID(),
+    runner: 'parse',
+    state: 'after',
+    status:
+      parse.status === 'not_checked'
+        ? 'skipped'
+        : parse.status === 'parsed'
+          ? 'succeeded'
+          : 'failed',
+    hits: 0,
+    durationMs: Date.now() - started,
+    reason: parse.status === 'parsed' ? `Parsed as ${parse.language}.` : parse.reason.slice(0, 500),
+  };
+  if (parse.status === 'broken') {
+    return {
+      status: 'rejected',
+      code: 'patch_unparseable',
+      reason: parse.reason,
+      runs: [parseRun],
+    };
+  }
+
   const root = snapshotRoot(args.root !== undefined ? { root: args.root } : {});
   await mkdir(root, { recursive: true, mode: 0o700 });
   // One snap-* directory PER STATE, each directly under the root (2026-10-28).
@@ -304,7 +339,7 @@ export async function verifyPatch(args: VerifyPatchArgs): Promise<VerifyPatchRes
     before: await mkdtemp(path.join(root, SNAPSHOT_PREFIX)),
     after: await mkdtemp(path.join(root, SNAPSHOT_PREFIX)),
   };
-  const runs: VerificationRun[] = [];
+  const runs: VerificationRun[] = [parseRun];
 
   try {
     const outputs = {

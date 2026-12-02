@@ -1224,29 +1224,6 @@
       ]
     },
     {
-      "id": "W30-22",
-      "title": "A patch that leaves the file unparseable is refused",
-      "phase": 30,
-      "module": "security",
-      "stories": [],
-      "write_scope": [
-        "packages/security/src/patches",
-        "plan.json"
-      ],
-      "depends_on": [],
-      "acceptance": [
-        "A test first shows what happens today when a patch breaks the file's syntax and the rule engine skips it; the result is recorded in the ticket notes",
-        "The verify step checks that the patched file parses for every language a runner covers and refuses the patch with a plain reason when it does not",
-        "A language with no parser available reads as parse not checked on the patch record"
-      ],
-      "points": 3,
-      "status": "in_progress",
-      "notes": [
-        "Filed 2026-12-01 from the product review Part 3 and Brad's decisions that day (\"do all recommended\", then \"yes\" to the judge skip). Not started; tickets only.",
-        "2026-12-02: claimed."
-      ]
-    },
-    {
       "id": "W30-23",
       "title": "Name the level of proof on every fix",
       "phase": 30,
@@ -1258,7 +1235,14 @@
         "apps/api/src/routes/patches",
         "apps/web/src/widgets/findings",
         "docs/tour/fixes.md",
-        "plan.json"
+        "plan.json",
+        "packages/shared/src/proof-level.ts",
+        "packages/shared/package.json",
+        "packages/shared/drizzle",
+        "apps/api/src/routes/pulls",
+        "packages/reports/src/assembler",
+        "tools/repopulse-cli",
+        "apps/web/src/widgets/admin/VerifiedPatches.tsx"
       ],
       "depends_on": [
         "W30-22"
@@ -1269,7 +1253,7 @@
         "Existing verified patches are shown at the first level"
       ],
       "points": 5,
-      "status": "todo",
+      "status": "in_progress",
       "notes": [
         "Filed 2026-12-01 from the product review Part 3 and Brad's decisions that day (\"do all recommended\", then \"yes\" to the judge skip). Not started; tickets only."
       ]

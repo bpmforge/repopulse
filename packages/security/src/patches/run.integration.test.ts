@@ -276,7 +276,13 @@ describeIfLiveInfra('runPatchDraft (W18-19)', () => {
     expect(row.status).toBe('verified');
     expect(row.diff).toContain('+  return JSON.parse(cmd);');
     expect(row.modelId).toBe('stub-model@1');
-    expect(row.verificationRuns).toHaveLength(2);
+    // W30-22: the parse check, then one run per state.
+    expect(row.verificationRuns).toHaveLength(3);
+    expect(row.verificationRuns![0]).toMatchObject({
+      runner: 'parse',
+      status: 'succeeded',
+      reason: 'Parsed as JavaScript.',
+    });
     expect(row.finishedAt).not.toBeNull();
     // Local model by default: Tier-2, the 45000 cap, and the file in the prompt.
     expect(calls).toHaveLength(1);
