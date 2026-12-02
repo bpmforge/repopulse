@@ -1085,9 +1085,10 @@
         "On the seeded demo pull request the number of verify calls and of shown findings is recorded before and after"
       ],
       "points": 5,
-      "status": "todo",
+      "status": "in_progress",
       "notes": [
-        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only."
+        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only.",
+        "2026-12-02: claimed."
       ]
     },
     {
