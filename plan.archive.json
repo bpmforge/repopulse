@@ -15148,6 +15148,45 @@
         "2026-12-02 slice 2: graphContextOf (security/index/graph-context.ts) reads the stored code map at triage time for a flagged file:line: innermost enclosing definition, graph callers (receiver, definitions sharing the name, crossFileGraphReliable = Lodestone's flag and the file parsed by tree-sitter), callees into the repo's own code with their definitions, route/guard facts in the file and sinks/sanitizers in the function. renderGraphContext (triage/graph.ts) adds a 'From the code map' section (<=1,500 tokens, what does not fit is named); graph callers replace the packet's name-matched ones, keeping scan-time caller lines. Wired into the judge, the AI pass triage and second opinions via triageCandidatesWithMap. No map = byte-identical prompt (tested). Gate: lint, typecheck; pnpm test 6445 passed, 3 known cloud failures. Opengrep dataflow traces: local semgrep 1.187 OSS emits none even with --dataflow-traces, so slice 3 needs opengrep on the Mac to confirm the JSON shape first.",
         "2026-12-02 DONE (slices 3 and 4, W30 build thread). Slice 3: opengrep runs with --dataflow-traces (accepted by 1.25.0 and the image's 1.27.1; 52 of 52 taint results on the injection fixtures carried a trace, Mac); traceOf reads source/intermediate/sink as places, the finding carries them to the excerpt hook, capturePackets reads each step's line into context_packet.dataflow (<=12 steps, secrets dropped, middle steps cut first), rendered first in the judge prompt and citable. Slice 4 (docs/benchmarks/judge-evidence.md): Haiku, 235 judged findings, same sample: file alone 78.6% sample precision after the judge, 30 needs-human, 17 real/8 false dropped; with packet + code map + facts 79.6%, 18 needs-human, 23 real/11 false dropped. Not a clear win on single-file corpora; the judge only labels (Brad 2026-12-02). Gate: lint, typecheck; pnpm test 6452 passed, 3 known cloud failures."
       ]
+    },
+    {
+      "id": "W22-04",
+      "title": "AI hunt by default over a ranked repo map, per-language checklists",
+      "phase": 22,
+      "module": "analysis",
+      "stories": [],
+      "write_scope": [
+        "apps/api/src/workers/**",
+        "packages/analysis/src/**",
+        "packages/analysis/checklists/**",
+        "packages/security/src/index/**",
+        "packages/security/fixtures/eval/**",
+        "docs/design/AI_LAYER.md",
+        "docs/design/CLOSE_THE_LOOP.md",
+        "plan.json",
+        "apps/api/src/routes/setup/env-registry.ts",
+        "docs/CONFIG.md",
+        "apps/web/src/widgets/repo/AiPassPanel.tsx",
+        "apps/web/src/widgets/repo/AiPassPanel.test.tsx",
+        "packages/insights/src/**"
+      ],
+      "depends_on": [
+        "W22-01",
+        "W22-03"
+      ],
+      "acceptance": [
+        "A ranked repo map (changed files, hotspots, entry points, files near confirmed findings) picks each pass's files, and every file is reviewed within a rolling window",
+        "Checklists for C/C++ memory safety, Rust unsafe/FFI, Swift and Kotlin mobile, and Java web, each with eval cases",
+        "Every AI-raised finding goes through the second-model verifier before it ranks"
+      ],
+      "points": 8,
+      "status": "done",
+      "notes": [
+        "Planned 2026-10-28 from the owner's 'close the loop' request; design in docs/design/CLOSE_THE_LOOP.md.",
+        "2026-12-01 W30 build thread (Brad: 'do what you recommend', fold order from the review thread): kept, scheduled last in the W30 build order. Carried forward into W30.",
+        "2026-12-02 claimed (W30 build thread, Brad: 'continue'). Slice 1: the after-scan first look becomes a recurring hunt over a ranked repo map (changed since last review, never reviewed, due in a 30-day rolling window; entry points and files near confirmed findings boosted), JS/TS left out by default (AI_HUNT_SKIP_LANGS). Slice 2: per-language checklists with eval cases. Slice 3: every hunt finding verified by the second model before it is priced.",
+        "2026-12-02 DONE (W30 build thread). Slice 1 (8676ca8): the after-scan first look becomes a recurring hunt (AI_HUNT_INTERVAL_HOURS 24) over a ranked repo map: changed since the AI last read a file (code map hash vs file_hashes, or a later commit), never read, read before AI_HUNT_WINDOW_DAYS (30); read inside the window and unchanged = not read again; entry points (route/auth facts) and files near a confirmed finding first; every code-map file is a candidate so every file comes due. JS/TS left out by default (AI_HUNT_SKIP_LANGS). Slice 2 (2757d3f): lang checklists C/C++ memory, Rust unsafe/FFI, Swift/Kotlin mobile, Java web added to security prompts by the chunk's languages; 8 labelled eval cases. Slice 3 (58a1c00): every hunt finding goes to the second model (any severity, most severe first) within HUNT_VERIFY_CALLS (8) held for it, then a reprice. Not measured yet (W22-10). Gate: lint, typecheck; pnpm test 6464 passed, 93 skipped, 3 known cloud failures (deploy-restore, deploy-configure-sh, corpus bpm-inj-path-java FP)."
+      ]
     }
   ]
 }

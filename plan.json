@@ -359,44 +359,6 @@
       ]
     },
     {
-      "id": "W22-04",
-      "title": "AI hunt by default over a ranked repo map, per-language checklists",
-      "phase": 22,
-      "module": "analysis",
-      "stories": [],
-      "write_scope": [
-        "apps/api/src/workers/**",
-        "packages/analysis/src/**",
-        "packages/analysis/checklists/**",
-        "packages/security/src/index/**",
-        "packages/security/fixtures/eval/**",
-        "docs/design/AI_LAYER.md",
-        "docs/design/CLOSE_THE_LOOP.md",
-        "plan.json",
-        "apps/api/src/routes/setup/env-registry.ts",
-        "docs/CONFIG.md",
-        "apps/web/src/widgets/repo/AiPassPanel.tsx",
-        "apps/web/src/widgets/repo/AiPassPanel.test.tsx",
-        "packages/insights/src/**"
-      ],
-      "depends_on": [
-        "W22-01",
-        "W22-03"
-      ],
-      "acceptance": [
-        "A ranked repo map (changed files, hotspots, entry points, files near confirmed findings) picks each pass's files, and every file is reviewed within a rolling window",
-        "Checklists for C/C++ memory safety, Rust unsafe/FFI, Swift and Kotlin mobile, and Java web, each with eval cases",
-        "Every AI-raised finding goes through the second-model verifier before it ranks"
-      ],
-      "points": 8,
-      "status": "in_progress",
-      "notes": [
-        "Planned 2026-10-28 from the owner's 'close the loop' request; design in docs/design/CLOSE_THE_LOOP.md.",
-        "2026-12-01 W30 build thread (Brad: 'do what you recommend', fold order from the review thread): kept, scheduled last in the W30 build order. Carried forward into W30.",
-        "2026-12-02 claimed (W30 build thread, Brad: 'continue'). Slice 1: the after-scan first look becomes a recurring hunt over a ranked repo map (changed since last review, never reviewed, due in a 30-day rolling window; entry points and files near confirmed findings boosted), JS/TS left out by default (AI_HUNT_SKIP_LANGS). Slice 2: per-language checklists with eval cases. Slice 3: every hunt finding verified by the second model before it is priced."
-      ]
-    },
-    {
       "id": "W22-05",
       "title": "Missing-authorization (IDOR) review",
       "phase": 22,
