@@ -12,6 +12,12 @@ import { snapshotForScan } from '../snapshot/fetch.js';
 import { readSnapshotSources, type SourceFile } from '../snapshot/sources.js';
 import { MAX_DIFF_BYTES, PatchRejectedError, validateAndApply } from './diff.js';
 import { buildPatchPrompt, extractNoSafeFix, PATCH_PROMPT_VERSION } from './prompt.js';
+import {
+  runSecondCheck,
+  SECOND_CHECK_PROMPT_VERSION,
+  type SecondCheckAsk,
+  type SecondCheckResult,
+} from './second-check.js';
 import { productionRunners } from './runners.js';
 import { resolvePatchTarget } from './target.js';
 import { safeJoin, verifyPatch, type FileRuleRunner } from './verify.js';
@@ -56,6 +62,12 @@ export interface PatchDraftDeps {
    * re-scan a drafted one does. The row must be an `agent` row.
    */
   submittedDiff?: string;
+  /**
+   * W30-24: asks a model that did not draft the patch whether the weakness is
+   * still there, after the re-scan passes. Absent: the fix stays at the first
+   * proof level and its second-check record says no second model was available.
+   */
+  secondCheck?: SecondCheckAsk;
 }
 
 export interface PatchDraftResult {
@@ -283,6 +295,39 @@ export async function runPatchDraft(deps: PatchDraftDeps): Promise<PatchDraftRes
           applied.notes.length > 0
             ? `${verdict.reason} Applied by content: ${applied.notes.join(' ')}`
             : verdict.reason;
+        // W30-24: a kept fix gets a second, independent check: other rules of
+        // the same weakness class, then a model that did not draft it. Its
+        // answer sets the proof level only; it never rejects or deletes the fix.
+        const second =
+          verdict.status === 'verified'
+            ? await runSecondCheck({
+                target: {
+                  dedupKey: row.targetDedupKey,
+                  scannerKey: target.scannerKey,
+                  ruleId: target.ruleId,
+                  file: target.file,
+                },
+                title: target.title,
+                before: verdict.hits.before,
+                after: verdict.hits.after,
+                diff: applied.canonicalDiff,
+                patchedSource: applied.after,
+                drafterModel: completion.model,
+                ask: deps.secondCheck,
+              }).catch((err: unknown): SecondCheckResult => ({
+                proofLevel: 'rule_cleared',
+                record: {
+                  status: 'not_run',
+                  cwe: null,
+                  same_class: [],
+                  drafter_model: completion.model,
+                  checker_model: null,
+                  checker_connection: null,
+                  reason: `The second check could not be made: ${err instanceof Error ? err.message.slice(0, 300) : String(err)}`,
+                  prompt_version: SECOND_CHECK_PROMPT_VERSION,
+                },
+              }))
+            : null;
         return finish(
           { status: verdict.status, code: verdict.code, reason },
           {
@@ -290,7 +335,9 @@ export async function runPatchDraft(deps: PatchDraftDeps): Promise<PatchDraftRes
             diff: applied.canonicalDiff,
             verificationRuns: verdict.runs as unknown as Record<string, unknown>[],
             // W30-23: what the re-scan proves, named; never a bare "verified".
-            proofLevel: verdict.status === 'verified' ? 'rule_cleared' : null,
+            // W30-24: raised to second_check only when the second check agrees.
+            proofLevel: second?.proofLevel ?? null,
+            secondCheck: (second?.record ?? null) as Record<string, unknown> | null,
           },
         );
       },

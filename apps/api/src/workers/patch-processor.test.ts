@@ -53,6 +53,28 @@ describe('patchProcessor', () => {
     );
   });
 
+  it('W30-24: hands the second check to the job, then puts its calls on the cap', async () => {
+    const { db } = stubDb({ repoId: 7, status: 'pending' });
+    const ask = vi.fn();
+    const finish = vi.fn(async () => undefined);
+    const secondCheckFor = vi.fn(async () => ({ ask, finish }));
+    const run = vi.fn(async () => ({
+      status: 'verified' as const,
+      code: 'verified',
+      reason: 'ok',
+    }));
+    await patchProcessor({
+      db,
+      gatewayFor: async () => ({ complete: vi.fn(), health: vi.fn() }),
+      forgeFor: async () => ({ provider: {} as never, repoFullName: 'acme/x' }),
+      run,
+      secondCheckFor,
+    })(job({ workspaceId: 3, patchId: 11 }));
+    expect(secondCheckFor).toHaveBeenCalledWith(3, 7);
+    expect(run).toHaveBeenCalledWith(expect.objectContaining({ secondCheck: ask }));
+    expect(finish).toHaveBeenCalled();
+  });
+
   it('leaves a decided row alone (a duplicate job spends nothing)', async () => {
     const { db } = stubDb({ repoId: 7, status: 'verified' });
     const run = vi.fn();

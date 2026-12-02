@@ -7,6 +7,7 @@ import {
   runPatchDraft,
   type PatchDraftDeps,
   type PatchDraftResult,
+  type SecondCheckAsk,
 } from '@repopulse/security';
 import { read, safeErrorText, type Database } from '@repopulse/shared';
 import { passEgress, PASS_ROLES } from '../lib/ai-pass-egress.js';
@@ -307,6 +308,12 @@ export interface FixDeps {
   /** Injectable for tests: the W18-19 draft-and-verify job. */
   draft?: (deps: PatchDraftDeps) => Promise<PatchDraftResult>;
   egress?: EgressOf;
+  /**
+   * W30-24: the second check's model for one repository (another connection
+   * than the drafter's). Its calls count against this run's calls, like a
+   * draft's. Absent: fixes stay at the first proof level and say so.
+   */
+  secondCheckFor?: (workspaceId: number, repoId: number) => SecondCheckAsk | null;
 }
 
 /**
@@ -367,6 +374,20 @@ export async function runFixes(a: {
   };
 
   const draft = deps.draft ?? runPatchDraft;
+  // W30-24: one checker per repository; each question is a call of this run.
+  const checkerAsk = deps.secondCheckFor?.(ws, repoId) ?? null;
+  const secondCheck: SecondCheckAsk | undefined = checkerAsk
+    ? async (req) => {
+        if (calls >= a.callsLeft) {
+          return {
+            refused:
+              "This run's model-call budget was used up by its drafts, so the fix was not checked a second time.",
+          };
+        }
+        calls += 1;
+        return checkerAsk(req);
+      }
+    : undefined;
   let consecutiveFailures = 0;
   for (const [i, t] of targets.entries()) {
     if (a.now().getTime() >= a.deadlineMs) {
@@ -399,6 +420,7 @@ export async function runFixes(a: {
         gateway: counted,
         forge,
         initiator: INITIATOR,
+        ...(secondCheck ? { secondCheck } : {}),
       });
     } catch (err) {
       if (cancelled) throw cancelled;

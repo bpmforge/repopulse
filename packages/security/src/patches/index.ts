@@ -9,3 +9,4 @@ export * from './guard.js';
 export * from './runners.js';
 export * from './target.js';
 export * from './run.js';
+export * from './second-check.js';

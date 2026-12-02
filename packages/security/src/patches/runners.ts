@@ -85,6 +85,7 @@ function packRunner(spec: PackSpec, image?: string): FileRuleRunner {
           // logging/run, perf/run).
           evidenceQuote: `${f.file}:${f.lineStart} — ${f.ruleId}`,
           title: f.title,
+          cwe: f.cwe,
         });
       }
       return { status: 'succeeded', hits, toolVersions: scan.toolVersions };

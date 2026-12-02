@@ -11,10 +11,13 @@
 //   second_check  A second, independent check agrees the problem is gone.
 //   ci_tests      Your own tests passed with the fix applied, in your CI.
 //
-// Only the first is assigned today. The other two are named now so the record
-// and the words exist before the checks that earn them; nothing claims them
-// until such a check has run. A patch verified before this field existed is
-// shown at the first level, which is what its re-scan proved.
+// rule_cleared is what every kept fix has. second_check is assigned by the
+// second check (W30-24, patches/second-check.ts) only when other rules of the
+// same weakness class and a model that did not draft the fix both find the
+// weakness gone; a disagreement keeps rule_cleared and says why. ci_tests is
+// named so the record exists before the check that earns it (W30-25). A
+// patch verified before this field existed is shown at the first level, which
+// is what its re-scan proved.
 
 export const PROOF_LEVELS = ['rule_cleared', 'second_check', 'ci_tests'] as const;
 export type ProofLevel = (typeof PROOF_LEVELS)[number];

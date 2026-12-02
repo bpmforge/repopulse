@@ -60,9 +60,29 @@ export interface PatchView {
   verification?: { rule_sets: string[]; runs: number };
   /** W30-23: present on a kept fix. */
   proof?: ProofView;
+  /** W30-24: the second, independent check; null when none ran. */
+  second_check?: SecondCheckView | null;
   /** Present only for an admin. */
   reason?: string | null;
   reason_code?: string | null;
+}
+
+/** Mirrors secondCheckView in apps/api/src/routes/patches/index.ts. */
+export interface SecondCheckView {
+  status: 'agrees' | 'disagrees' | 'not_run';
+  by: 'rules' | 'model' | null;
+  cwe: string | null;
+  checker_model: string | null;
+  reason: string;
+  evidence: { line: number | null; quote: string } | null;
+}
+
+/** W30-24: the second check in one line a reader can act on. */
+export function secondCheckLine(c: SecondCheckView): string {
+  if (c.status === 'agrees') return `Second check agrees: ${c.reason}`;
+  if (c.status === 'disagrees')
+    return `Second check disagrees, so this fix stays at the first level: ${c.reason}`;
+  return `Not checked a second time: ${c.reason}`;
 }
 
 /** Where a draft would be sent: the server's routing for the `patch` role. */
@@ -297,6 +317,30 @@ export function VerifiedFix({ findingId }: { findingId: number }) {
               finding clears and no new finding appears in the file. Review it like any change —
               nothing has been written to your repository.
             </p>
+            {patch.second_check && (
+              <p
+                className={
+                  patch.second_check.status === 'disagrees'
+                    ? 'text-sm font-medium text-warn'
+                    : 'text-sm text-fg-muted'
+                }
+                data-testid="verified-fix-second-check"
+                data-second-check={patch.second_check.status}
+              >
+                {secondCheckLine(patch.second_check)}
+                {patch.second_check.evidence && (
+                  <>
+                    {' '}
+                    <span className="font-mono">
+                      {patch.second_check.evidence.line !== null
+                        ? `line ${patch.second_check.evidence.line}: `
+                        : ''}
+                      {patch.second_check.evidence.quote}
+                    </span>
+                  </>
+                )}
+              </p>
+            )}
           </div>
           <div className="flex flex-none flex-wrap items-center gap-2">
             <button

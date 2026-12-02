@@ -34,6 +34,8 @@ export interface RuleHit {
   lineStart: number | null;
   evidenceQuote: string;
   title: string;
+  /** W30-24: the rule's weakness class from its metadata (`CWE-89: ...`), when it has one. */
+  cwe?: string | null;
 }
 
 export interface RuleRunOutput {
@@ -274,6 +276,11 @@ export interface VerifyPatchArgs {
 
 export interface VerifyPatchResult extends PatchVerdict {
   runs: VerificationRun[];
+  /**
+   * W30-24: the target file's hits from the runs that succeeded, per state,
+   * for the second check. Empty when the patch was refused before any run.
+   */
+  hits: { before: RuleHit[]; after: RuleHit[] };
 }
 
 /**
@@ -297,7 +304,13 @@ export async function verifyPatch(args: VerifyPatchArgs): Promise<VerifyPatchRes
     after: args.after,
   });
   if (!guard.ok) {
-    return { status: 'rejected', code: guard.code, reason: guard.reason, runs: [] };
+    return {
+      status: 'rejected',
+      code: guard.code,
+      reason: guard.reason,
+      runs: [],
+      hits: { before: [], after: [] },
+    };
   }
 
   // W30-22: the patched file must still parse. A rule engine skips a file it
@@ -330,6 +343,7 @@ export async function verifyPatch(args: VerifyPatchArgs): Promise<VerifyPatchRes
       code: 'patch_unparseable',
       reason: parse.reason,
       runs: [parseRun],
+      hits: { before: [], after: [] },
     };
   }
 
@@ -399,7 +413,15 @@ export async function verifyPatch(args: VerifyPatchArgs): Promise<VerifyPatchRes
       before: outputs.before,
       after: outputs.after,
     });
-    return { ...verdict, runs };
+    const fileHits = (outputs: ReadonlyMap<string, RuleRunOutput>): RuleHit[] =>
+      [...outputs.values()].flatMap((o) =>
+        o.status === 'succeeded' ? o.hits.filter((h) => h.file === args.target.file) : [],
+      );
+    return {
+      ...verdict,
+      runs,
+      hits: { before: fileHits(outputs.before), after: fileHits(outputs.after) },
+    };
   } finally {
     await shred(scratch.before);
     await shred(scratch.after);

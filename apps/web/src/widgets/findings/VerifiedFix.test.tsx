@@ -168,6 +168,58 @@ describe('VerifiedFix', () => {
     ).toBeTruthy();
   });
 
+  it('W30-24: says what the second check found, with its evidence when it disagrees', () => {
+    respond({
+      eligible: true,
+      patch: {
+        ...base,
+        status: 'verified',
+        diff: DIFF,
+        second_check: {
+          status: 'disagrees',
+          by: 'model',
+          cwe: 'CWE-94',
+          checker_model: 'checker',
+          reason:
+            'The second model (checker) says the weakness is still present at line 2: parses input.',
+          evidence: { line: 2, quote: 'return JSON.parse(cmd);' },
+        },
+      },
+    });
+    const { unmount } = render(<VerifiedFix findingId={5} />);
+    const line = screen.getByTestId('verified-fix-second-check');
+    expect(line).toHaveAttribute('data-second-check', 'disagrees');
+    expect(line.textContent).toContain('stays at the first level');
+    expect(line.textContent).toContain('line 2: return JSON.parse(cmd);');
+    unmount();
+    respond({
+      eligible: true,
+      patch: {
+        ...base,
+        status: 'verified',
+        diff: DIFF,
+        proof: {
+          level: 'second_check',
+          label: 'Second check agrees',
+          sentence: 'The rule no longer matches the patched file, and a second check agrees.',
+        },
+        second_check: {
+          status: 'agrees',
+          by: null,
+          cwe: 'CWE-94',
+          checker_model: 'checker',
+          reason: 'found it gone.',
+          evidence: null,
+        },
+      },
+    });
+    render(<VerifiedFix findingId={5} />);
+    expect(screen.getByTestId('verified-fix-badge')).toHaveTextContent('Fix: second check agrees');
+    expect(screen.getByTestId('verified-fix-second-check').textContent).toBe(
+      'Second check agrees: found it gone.',
+    );
+  });
+
   it('says when no model is set up to draft fixes', () => {
     respond({
       eligible: true,

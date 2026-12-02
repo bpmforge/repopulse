@@ -966,41 +966,6 @@
       ]
     },
     {
-      "id": "W30-24",
-      "title": "Second independent check on a patched file",
-      "phase": 30,
-      "module": "security",
-      "stories": [],
-      "write_scope": [
-        "packages/security/src/patches",
-        "apps/api/src/workers/ai-fix.ts",
-        "apps/api/src/workers/second-model.ts",
-        "plan.json",
-        "apps/api/src/workers/patch-processor.ts",
-        "apps/api/src/workers/index.ts",
-        "apps/api/src/routes/patches",
-        "packages/shared/drizzle",
-        "packages/shared/src/db/schema/read",
-        "packages/shared/src/proof-level.ts",
-        "docs/API_DESIGN.md"
-      ],
-      "depends_on": [
-        "W30-23"
-      ],
-      "acceptance": [
-        "After the rescan passes, any other rule that covers the same weakness class is run on the patched file",
-        "The second model, never the one that drafted the patch, is asked whether the weakness is still present in another form, with evidence required for a yes",
-        "A yes holds the fix at the first proof level and shows the reason; it never deletes the patch",
-        "Agreement and disagreement counts are recorded per model"
-      ],
-      "points": 8,
-      "status": "in_progress",
-      "notes": [
-        "Filed 2026-12-01 from the product review Part 3 and Brad's decisions that day (\"do all recommended\", then \"yes\" to the judge skip). Not started; tickets only.",
-        "2026-12-02 claimed."
-      ]
-    },
-    {
       "id": "W30-25",
       "title": "A test ships with the patch, and the customer's run of it reports back",
       "phase": 30,

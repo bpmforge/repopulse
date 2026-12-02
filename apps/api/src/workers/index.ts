@@ -1431,6 +1431,14 @@ async function main(): Promise<void> {
         db,
         gatewayFor: async (workspaceId) => (await gateways.for(workspaceId))?.gateway ?? null,
         forgeFor: (workspaceId, repoId) => providerForRepo(scanForgeDeps, workspaceId, repoId),
+        // W30-24: the second check on a kept fix, on another connection than
+        // the drafter's; its calls go on the monthly cap (analysis_runs row).
+        secondCheckFor: async (workspaceId, repoId) => {
+          const built = await gateways.for(workspaceId);
+          if (!built) return null;
+          const verifier = secondModelFor(workspaceId, repoId, built.hosts);
+          return { ask: verifier.patchAsk, finish: () => verifier.finish() };
+        },
       }),
       // W30-02. A coding agent's check over MCP: the change and the files it
       // touches, scanned before and after in the sandbox. Forge read only.

@@ -158,7 +158,7 @@ no live forge calls in any handler (FR-API-2, Law 4).
 | `GET /admin/egress-audit` | filterable T3 audit rows | NFR-9 |
 | `GET /admin/dlq` · `POST /admin/dlq/{jobId}/retry` | dead-letter queue ops page | NFR-11 |
 | `GET /admin/budget` | forge budget gauges (REST + GraphQL buckets), sync lag | NFR-12 |
-| `GET /admin/patches` | → `{counts:{verified?, rejected?, failed?, pending?}, items:[{id, finding_id, status, reason_code, reason, model_id, tier, created_at, finished_at, finding:{title, file}, repo:{id, name}}]}` (counts over every attempt; `finding`/`repo` added in W18-29, null when since deleted) — the last 100 verified-patch attempts with reasons, so an admin can see why fixes are rejected (W18-19) | W18-19 |
+| `GET /admin/patches` | → `{counts:{verified?, rejected?, failed?, pending?}, items:[{id, finding_id, status, reason_code, reason, model_id, tier, created_at, finished_at, finding:{title, file}, repo:{id, name}}]}` (counts over every attempt; `finding`/`repo` added in W18-29, null when since deleted). W30-24: each item carries `second_check:{status:'agrees'\|'disagrees'\|'not_run', by:'rules'\|'model'\|null, cwe, checker_model, reason, evidence:{line, quote}\|null}\|null`, and the response `second_checks:{by_checker:[{model, agrees, disagrees, not_run}], by_drafter:[…]}`; `GET /findings/:id/patch` carries the same `second_check` on a kept fix — the last 100 verified-patch attempts with reasons, so an admin can see why fixes are rejected (W18-19) | W18-19 |
 
 ### webhooks (machine-facing, no session)
 | Method+Path | Behavior | FR |

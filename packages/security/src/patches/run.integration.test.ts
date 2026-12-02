@@ -8,6 +8,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { runPatchDraft } from './run.js';
+import { secondCheckCounts } from './second-check.js';
 import { hitDedupKey, type FileRuleRunner, type RuleHit } from './verify.js';
 
 // The patch-drafting job end to end against Postgres (W18-19): a stubbed model,
@@ -292,6 +293,97 @@ describeIfLiveInfra('runPatchDraft (W18-19)', () => {
     expect(calls[0]!.prompt).toContain('return eval(cmd);');
     // D9a: the only forge member this path touched is the file read.
     expect([...new Set(touched)].sort()).toEqual(['capabilities', 'getFileContent']);
+  });
+
+  // W30-24: the second check sets the level; it never rejects the fix.
+  it('a second model that agrees raises the fix to second_check; one that disagrees keeps it, with the reason', async () => {
+    const agreeId = await pending();
+    const asked: { drafterModel: string | null; prompt: string }[] = [];
+    await runPatchDraft({
+      db,
+      workspaceId,
+      patchId: agreeId,
+      gateway: stubGateway(FIX, []),
+      forge: { provider: readOnlyForge([]), repoFullName: 'acme/patches' },
+      runners: [runner],
+      root,
+      secondCheck: async (req) => {
+        asked.push(req);
+        return {
+          text: '{"still_present": false, "reason": "No eval left."}',
+          model: 'checker-model',
+          connection: 'second box',
+        };
+      },
+    });
+    const agreed = await rowOf(agreeId);
+    expect(agreed.status).toBe('verified');
+    expect(agreed.proofLevel).toBe('second_check');
+    expect(agreed.secondCheck).toMatchObject({
+      status: 'agrees',
+      drafter_model: 'stub-model@1',
+      checker_model: 'checker-model',
+    });
+    expect(asked[0]!.drafterModel).toBe('stub-model@1');
+    expect(asked[0]!.prompt).toContain('JSON.parse(cmd)');
+    // One attempt per finding and commit: file the first under another commit.
+    await db
+      .update(read.verifiedPatches)
+      .set({ commitSha: 'b'.repeat(40) })
+      .where(eq(read.verifiedPatches.id, agreeId));
+
+    const holdId = await pending();
+    await runPatchDraft({
+      db,
+      workspaceId,
+      patchId: holdId,
+      gateway: stubGateway(FIX, []),
+      forge: { provider: readOnlyForge([]), repoFullName: 'acme/patches' },
+      runners: [runner],
+      root,
+      secondCheck: async () => ({
+        text: '{"still_present": true, "line": 2, "quote": "return JSON.parse(cmd);", "reason": "Still parses untrusted input."}',
+        model: 'checker-model',
+        connection: null,
+      }),
+    });
+    const held = await rowOf(holdId);
+    expect(held.status).toBe('verified');
+    expect(held.diff).not.toBeNull();
+    expect(held.proofLevel).toBe('rule_cleared');
+    expect(held.secondCheck).toMatchObject({
+      status: 'disagrees',
+      by: 'model',
+      evidence: { line: 2, quote: 'return JSON.parse(cmd);' },
+    });
+
+    const counts = await secondCheckCounts(db, workspaceId);
+    expect(counts.by_checker).toContainEqual({
+      model: 'checker-model',
+      agrees: 1,
+      disagrees: 1,
+      not_run: 0,
+    });
+    expect(counts.by_drafter.find((c) => c.model === 'stub-model@1')).toMatchObject({
+      agrees: 1,
+      disagrees: 1,
+    });
+  });
+
+  it('with no second model, a kept fix stays at the first level and says why', async () => {
+    const id = await pending();
+    await runPatchDraft({
+      db,
+      workspaceId,
+      patchId: id,
+      gateway: stubGateway(FIX, []),
+      forge: { provider: readOnlyForge([]), repoFullName: 'acme/patches' },
+      runners: [runner],
+      root,
+    });
+    const row = await rowOf(id);
+    expect(row.proofLevel).toBe('rule_cleared');
+    expect(row.secondCheck).toMatchObject({ status: 'not_run' });
   });
 
   it('a fix that adds a new finding is stored REJECTED with the reason', async () => {

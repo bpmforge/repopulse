@@ -37,6 +37,7 @@ import {
   TRIAGE_TOP_N,
   parseContextPacket,
   runTriage,
+  type SecondCheckAsk,
   type TriageCandidate,
 } from '@repopulse/security';
 import {
@@ -256,7 +257,7 @@ export interface AiPassDeps {
     hosts: T2Host[];
     maxCalls: number;
     wrap: (g: AnalysisGateway) => AnalysisGateway;
-  }) => { verify: SecondModelVerify; calls(): number };
+  }) => { verify: SecondModelVerify; calls(): number; patchAsk?: SecondCheckAsk };
   maxCalls?: number;
   now?: () => Date;
   /**
@@ -1576,7 +1577,22 @@ async function judgeStep(a: {
       repoId: run.repoId,
       runBudget: judged.budget.kind,
       gateway: wg.gateway,
-      deps: fixes,
+      // W30-24: kept fixes get a second check from another connection, through
+      // the run's tracked gateway (cancel check, counted on its row).
+      deps:
+        deps.verifierFor && !fixes.secondCheckFor
+          ? {
+              ...fixes,
+              secondCheckFor: (ws, repoId) =>
+                deps.verifierFor!({
+                  workspaceId: ws,
+                  repoId,
+                  hosts: wg.hosts,
+                  maxCalls: judged.budget!.callsLeft,
+                  wrap: (g) => trackPassGateway(g, deps.db, { workspaceId, runId }),
+                }).patchAsk ?? null,
+            }
+          : fixes,
       deadlineMs: judged.budget.deadlineMs,
       callsLeft: judged.budget.callsLeft,
       now: a.now,

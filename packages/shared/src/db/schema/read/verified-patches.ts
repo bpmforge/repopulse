@@ -80,6 +80,15 @@ export const verifiedPatches = pgTable(
      */
     proofLevel: text('proof_level'),
     /**
+     * W30-24 (migration 0080): the second, independent check after the
+     * re-scan — same-class rules near the finding, then a model that did not
+     * draft the patch. {status: agrees|disagrees|not_run, by?, cwe,
+     * same_class[], drafter_model, checker_model, checker_connection,
+     * evidence?, reason, prompt_version}. Null when no check ran (not verified,
+     * or verified before W30-24).
+     */
+    secondCheck: jsonb('second_check').$type<Record<string, unknown>>(),
+    /**
      * W30-03: who wrote the diff. 'repopulse' = Repo Pulse's own model;
      * 'agent' = a coding agent submitted it through MCP verify_fix and Repo
      * Pulse only re-scanned it.

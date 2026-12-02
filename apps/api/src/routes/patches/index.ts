@@ -12,7 +12,7 @@ import {
   type ProofLevel,
 } from '@repopulse/shared';
 import { QUEUE, createQueue, createRedisConnection, type QueueName } from '@repopulse/ingest';
-import { resolvePatchTarget } from '@repopulse/security';
+import { resolvePatchTarget, secondCheckCounts } from '@repopulse/security';
 import { sendProblem } from '../../lib/problem.js';
 import { passEgress } from '../../lib/ai-pass-egress.js';
 import { aiPauseState, refuseWhenAiPaused } from '../../lib/ai-pause.js';
@@ -76,6 +76,24 @@ export function proofView(level: ProofLevel) {
   return { level, label: PROOF_LEVEL_LABEL[level], sentence: PROOF_LEVEL_SENTENCE[level] };
 }
 
+/** W30-24: the second check as a screen may show it; the prompt version stays server-side. */
+export function secondCheckView(raw: Record<string, unknown> | null) {
+  if (!raw || typeof raw.status !== 'string') return null;
+  const str = (v: unknown) => (typeof v === 'string' ? v : null);
+  const ev = raw.evidence as { line?: unknown; quote?: unknown } | undefined;
+  return {
+    status: raw.status as 'agrees' | 'disagrees' | 'not_run',
+    by: (str(raw.by) ?? null) as 'rules' | 'model' | null,
+    cwe: str(raw.cwe),
+    checker_model: str(raw.checker_model),
+    reason: str(raw.reason) ?? '',
+    evidence:
+      ev && typeof ev.quote === 'string'
+        ? { line: typeof ev.line === 'number' ? ev.line : null, quote: ev.quote }
+        : null,
+  };
+}
+
 /** The file name a downloaded patch gets: the finding's file, made safe for a filename. */
 function patchFilename(file: string, findingId: number): string {
   const base = file.split('/').pop() ?? 'fix';
@@ -112,6 +130,9 @@ export function patchView(row: PatchRow, file: string, isAdmin: boolean) {
       filename: patchFilename(file, row.findingId),
       model_id: row.modelId,
       proof: proofView(proofLevelOf(row) ?? 'rule_cleared'),
+      // W30-24: the second check, with its reason, so a fix held at the first
+      // level says why. Null on a fix kept before the check existed.
+      second_check: secondCheckView(row.secondCheck),
       verification: {
         // The re-scan, in summary: which rule sets ran on the original and the
         // patched file. Enough for "re-scanned with what?" without the noise.
@@ -639,6 +660,7 @@ export default async function patchRoutes(
         findingId: read.verifiedPatches.findingId,
         status: read.verifiedPatches.status,
         proofLevel: read.verifiedPatches.proofLevel,
+        secondCheck: read.verifiedPatches.secondCheck,
         reasonCode: read.verifiedPatches.reasonCode,
         reason: read.verifiedPatches.reason,
         modelId: read.verifiedPatches.modelId,
@@ -708,6 +730,8 @@ export default async function patchRoutes(
     const page = rows.slice(0, PAGE);
     return reply.send({
       counts: Object.fromEntries(counts.map((c) => [c.status, c.n])),
+      // W30-24: second-check agreement per checking and per drafting model.
+      second_checks: await secondCheckCounts(db, workspaceId),
       models: models
         .map((m) => m.model)
         .filter((m): m is string => m !== null)
@@ -724,6 +748,7 @@ export default async function patchRoutes(
           const level = proofLevelOf(r);
           return level === null ? null : proofView(level);
         })(),
+        second_check: secondCheckView(r.secondCheck),
         reason_code: r.reasonCode,
         reason: r.reason,
         model_id: r.modelId,

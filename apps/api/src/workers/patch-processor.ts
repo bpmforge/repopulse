@@ -3,7 +3,7 @@ import type { Job } from 'bullmq';
 import { read, type Database } from '@repopulse/shared';
 import type { AnalysisGateway } from '@repopulse/analysis';
 import type { ForgeProvider } from '@repopulse/forge';
-import { runPatchDraft, type PatchDraftResult } from '@repopulse/security';
+import { runPatchDraft, type PatchDraftResult, type SecondCheckAsk } from '@repopulse/security';
 import { isAiPaused } from '../lib/ai-pause.js';
 
 // patches.draft processor (W18-19, D16 "Verified + CI pull").
@@ -32,6 +32,15 @@ export interface PatchProcessorDeps {
   ) => Promise<{ provider: ForgeProvider; repoFullName: string } | null>;
   /** Injectable for tests. */
   run?: typeof runPatchDraft;
+  /**
+   * W30-24: the second check's model, on another connection than the
+   * drafter's, with its calls put on the monthly cap by `finish`. Absent or
+   * null: the fix stays at the first proof level and says so.
+   */
+  secondCheckFor?: (
+    workspaceId: number,
+    repoId: number,
+  ) => Promise<{ ask: SecondCheckAsk; finish: () => Promise<void> } | null>;
 }
 
 export function patchProcessor(deps: PatchProcessorDeps) {
@@ -91,6 +100,18 @@ export function patchProcessor(deps: PatchProcessorDeps) {
       return { status: 'failed', code: 'error', reason };
     }
 
-    return run({ db: deps.db, workspaceId, patchId, gateway, forge });
+    const second = await deps.secondCheckFor?.(workspaceId, row.repoId).catch(() => null);
+    try {
+      return await run({
+        db: deps.db,
+        workspaceId,
+        patchId,
+        gateway,
+        forge,
+        ...(second ? { secondCheck: second.ask } : {}),
+      });
+    } finally {
+      await second?.finish().catch(() => undefined);
+    }
   };
 }
