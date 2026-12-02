@@ -328,6 +328,31 @@ and vectors need decision 4's follow-up.
   size and build time on the six walkthrough repos (Mac). W22-02 then reads callers and
   callees from the map instead of name-matching.
 
+### W22-01 slice 2 (2026-12-02): code facts
+
+- **The pack.** `rulepacks/facts/bpm-fact.v1.yaml`, 21 Opengrep rules written for Repo Pulse:
+  routes (Express, Flask, Django, Spring, Gin), authentication guards (Express middleware,
+  Python decorators, Spring method security, Gin middleware), sanitizers and sinks (SQL and
+  command, per language). A match raises no finding. Its message is the fact,
+  `kind|framework|detail`, where the detail is a route's method and path, a guard's name or a
+  sink's class, at most 200 characters on one line: never source text (decision 4).
+- **Fixtures.** `fixtures/facts/triggering` announces every expected fact inline
+  (`ruleid:` on the line above, `//` or `#`); `fixtures/facts/clean` holds near-misses
+  (a `Map.get` with a path-like key, `express.json()`, a literal-only `execute`). The golden
+  test (`index/fact-pack.test.ts`) runs the engine on the machine (Opengrep or Semgrep on the
+  PATH) and must match both ways with zero engine errors.
+- **Stored** in `code_index_facts` (migration 0083), a child of the code map, so a new map
+  drops the old facts with it. `code_indexes.facts_pack` stamps which pack produced them
+  (`bpm-fact.v1.yaml@<sha256 prefix>`): the same pack on the same map is not run again, an
+  edited pack re-runs on the next batch, a failed run keeps what was stored. `factsOf` reads
+  them, workspace-filtered.
+- **Run** by the scan batch's `indexTree` hook after the map, in the scan sandbox like every
+  pack (`extractFacts`); a failure is logged and never fails the scan.
+- **Left for W22-01:** the Lodestone grammar work (Kotlin, Swift, tree-sitter refs and imports
+  for the 8 call-only grammars, receiver-qualified calls; in bpmforge/lodestone, then a tagged
+  release pinned here), Rails and ASP.NET facts (W22-05 needs them), and index size, build time
+  and fact counts on the six walkthrough repos (Mac).
+
 ## Build on what we own (added 2026-10-28)
 
 The owner asked that our own CPU tools be used and extended rather than rebuilt.

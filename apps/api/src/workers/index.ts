@@ -95,6 +95,8 @@ import {
   buildCodeIndex,
   CODE_INDEX_EXTRACTOR,
   indexSnapshot,
+  extractFacts,
+  refreshCodeFacts,
 } from '@repopulse/security';
 import { security } from '@repopulse/shared';
 
@@ -652,6 +654,20 @@ async function main(): Promise<void> {
               }
             } catch (err) {
               log.warn({ err, repoId }, '[worker] code map not built');
+            }
+            // W22-01: routes, auth guards, sanitizers and sinks, from the fact
+            // pack over the same tree. Facts raise no finding; a failure only
+            // leaves the map without them until the next batch.
+            try {
+              const facts = await refreshCodeFacts(
+                db,
+                { workspaceId, repoId },
+                snapshot.dir,
+                (dir) => extractFacts({ targetDir: dir }),
+              );
+              log.info({ repoId, ...facts }, '[worker] code facts');
+            } catch (err) {
+              log.warn({ err, repoId }, '[worker] code facts not stored');
             }
             // W30-05: the AI inventory, from the same tree in the same
             // bracket. Names, versions, paths and lines only; never source.

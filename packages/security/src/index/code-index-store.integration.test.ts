@@ -10,6 +10,7 @@ import {
   saveCodeIndex,
   storedCodeIndex,
 } from './code-index-store.js';
+import { factsOf, refreshCodeFacts, type CodeFact, type FactsRun } from './facts.js';
 
 // W22-01: one code map per repository, replaced per commit, workspace-filtered
 // on every read (Law 5). Two workspaces with the same names, so a leak would
@@ -178,6 +179,61 @@ describeIfDb('code map store (W22-01)', () => {
     expect(builds).toBe(2);
   });
 
+  it('stores facts beside the map, once per pack, workspace-filtered (W22-01 facts)', async () => {
+    const [a, b] = ws as [number, number];
+    const fact = (path: string): CodeFact => ({
+      path,
+      kind: 'route',
+      framework: 'express',
+      detail: 'get /users/:id',
+      ruleId: 'bpm-fact-route-express',
+      startLine: 4,
+      endLine: 6,
+    });
+    let runs = 0;
+    const extract = (facts: CodeFact[]) => async (): Promise<FactsRun> => {
+      runs++;
+      return { status: 'succeeded', facts, reason: null };
+    };
+    for (const w of [a, b]) {
+      await saveCodeIndex(db, { workspaceId: w, repoId: repo[w]!, commitSha: 'f1' }, mapOf('f1'));
+    }
+    const keyA = { workspaceId: a, repoId: repo[a]! };
+    const keyB = { workspaceId: b, repoId: repo[b]! };
+    expect(await refreshCodeFacts(db, keyA, '/x', extract([fact('src/a.js')]), 'pack@1')).toEqual({
+      status: 'stored',
+      facts: 1,
+    });
+    expect(await refreshCodeFacts(db, keyB, '/x', extract([fact('src/b.js')]), 'pack@1')).toEqual({
+      status: 'stored',
+      facts: 1,
+    });
+    // Same pack on the same map: not run again.
+    expect((await refreshCodeFacts(db, keyA, '/x', extract([]), 'pack@1')).status).toBe(
+      'up_to_date',
+    );
+    expect(runs).toBe(2);
+    // Each workspace reads only its own facts, though the repos share a name.
+    expect((await factsOf(db, keyA)).map((f) => f.path)).toEqual(['src/a.js']);
+    expect((await factsOf(db, keyB, { kind: 'route' })).map((f) => f.path)).toEqual(['src/b.js']);
+    expect(await factsOf(db, keyA, { kind: 'sink' })).toEqual([]);
+    // A newer pack replaces them; a failed run keeps what was stored.
+    await refreshCodeFacts(db, keyA, '/x', extract([fact('src/a2.js')]), 'pack@2');
+    expect((await factsOf(db, keyA)).map((f) => f.path)).toEqual(['src/a2.js']);
+    const failed = await refreshCodeFacts(
+      db,
+      keyA,
+      '/x',
+      async () => ({ status: 'failed', facts: [], reason: 'engine down' }),
+      'pack@3',
+    );
+    expect(failed).toEqual({ status: 'failed', reason: 'engine down' });
+    expect((await factsOf(db, keyA)).map((f) => f.path)).toEqual(['src/a2.js']);
+    // A new map (new commit) drops the old facts with it.
+    await saveCodeIndex(db, { ...keyA, commitSha: 'f2' }, mapOf('f2'));
+    expect(await factsOf(db, keyA)).toEqual([]);
+  });
+
   it('every code-map table carries workspace_id NOT NULL and leads its indexes with it', async () => {
     const tables = [
       'code_indexes',
@@ -186,6 +242,7 @@ describeIfDb('code map store (W22-01)', () => {
       'code_index_refs',
       'code_index_calls',
       'code_index_imports',
+      'code_index_facts',
     ];
     for (const t of tables) {
       const cols = (await db.execute(

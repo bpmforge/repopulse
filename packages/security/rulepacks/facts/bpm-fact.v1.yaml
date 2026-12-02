@@ -1,0 +1,392 @@
+# bpm-rulepacks — code facts (W22-01, docs/design/CLOSE_THE_LOOP.md).
+#
+# These rules raise NO findings. Each match records a FACT about a file in the
+# code map: a route and its path, an authentication guard, a sanitizer call,
+# or a sink (SQL, command, HTML). The triage packer (W22-02) and the
+# missing-authorization review (W22-05) read them; nothing here marks, ranks
+# or dismisses a finding.
+#
+# The message is the fact, `kind|framework|detail`, and nothing else: the
+# detail is a route's method and path or the sink's class, never source text.
+#
+# PROVENANCE: written for RepoPulse from framework documentation; not derived
+# from the Semgrep registry.
+rules:
+  # ---- Routes -------------------------------------------------------------
+  - id: bpm-fact-route-express
+    languages: [javascript, typescript]
+    severity: INFO
+    message: 'route|express|$METHOD $PATH'
+    metadata:
+      fact: route
+      framework: express
+      provenance: written for RepoPulse from framework documentation
+    paths:
+      exclude: ['*.test.*', '*.spec.*', '**/test/**', '**/tests/**', '**/__tests__/**']
+    patterns:
+      - pattern-either:
+          - pattern: $APP.$METHOD("$PATH", ...)
+          - pattern: $APP.route("$PATH").$METHOD(...)
+      - metavariable-regex:
+          metavariable: $METHOD
+          regex: ^(get|post|put|patch|delete|all)$
+      - metavariable-regex:
+          metavariable: $APP
+          regex: ^(app|router|api|server|routes|.*[Rr]outer)$
+      - metavariable-regex:
+          metavariable: $PATH
+          regex: ^/
+
+  - id: bpm-fact-route-flask
+    languages: [python]
+    severity: INFO
+    message: 'route|flask|$PATH'
+    metadata:
+      fact: route
+      framework: flask
+      provenance: written for RepoPulse from framework documentation
+    paths:
+      exclude: ['test_*.py', '*_test.py', '**/tests/**', '**/test/**']
+    pattern-either:
+      - pattern: |
+          @$APP.route("$PATH", ...)
+          def $F(...):
+            ...
+      - pattern: |
+          @$APP.$METHOD("$PATH", ...)
+          def $F(...):
+            ...
+
+  - id: bpm-fact-route-django
+    languages: [python]
+    severity: INFO
+    message: 'route|django|$PATH'
+    metadata:
+      fact: route
+      framework: django
+      provenance: written for RepoPulse from framework documentation
+    paths:
+      exclude: ['test_*.py', '*_test.py', '**/tests/**', '**/test/**']
+    pattern-either:
+      - pattern: path("$PATH", $VIEW, ...)
+      - pattern: re_path("$PATH", $VIEW, ...)
+
+  - id: bpm-fact-route-spring
+    languages: [java]
+    severity: INFO
+    message: 'route|spring|$ANNO $PATH'
+    metadata:
+      fact: route
+      framework: spring
+      provenance: written for RepoPulse from framework documentation
+    paths:
+      exclude: ['**/src/test/**', '*Test.java', '*Tests.java']
+    patterns:
+      - pattern-either:
+          - pattern: |
+              @$ANNO("$PATH")
+              $RET $M(...) { ... }
+          - pattern: |
+              @$ANNO(value = "$PATH", ...)
+              $RET $M(...) { ... }
+          - pattern: |
+              @$ANNO(path = "$PATH", ...)
+              $RET $M(...) { ... }
+      - metavariable-regex:
+          metavariable: $ANNO
+          regex: ^(Get|Post|Put|Patch|Delete|Request)Mapping$
+
+  - id: bpm-fact-route-gin
+    languages: [go]
+    severity: INFO
+    message: 'route|gin|$METHOD $PATH'
+    metadata:
+      fact: route
+      framework: gin
+      provenance: written for RepoPulse from framework documentation
+    paths:
+      exclude: ['*_test.go']
+    patterns:
+      - pattern: $R.$METHOD("$PATH", ...)
+      - metavariable-regex:
+          metavariable: $METHOD
+          regex: ^(GET|POST|PUT|PATCH|DELETE|Any)$
+
+  # ---- Authentication guards ----------------------------------------------
+  - id: bpm-fact-auth-express
+    languages: [javascript, typescript]
+    severity: INFO
+    message: 'auth_guard|express|$MW'
+    metadata:
+      fact: auth_guard
+      framework: express
+      provenance: written for RepoPulse from framework documentation
+    paths:
+      exclude: ['*.test.*', '*.spec.*', '**/test/**', '**/tests/**', '**/__tests__/**']
+    patterns:
+      - pattern-either:
+          - pattern: $APP.use(..., $MW, ...)
+          - pattern: $APP.$METHOD("$PATH", ..., $MW, $H)
+      - metavariable-regex:
+          metavariable: $MW
+          regex: (?i).*(auth|passport|jwt|login|session|guard|requireUser|isAdmin|ensureLoggedIn|authorize)
+
+  - id: bpm-fact-auth-python
+    languages: [python]
+    severity: INFO
+    message: 'auth_guard|python|$GUARD'
+    metadata:
+      fact: auth_guard
+      framework: python
+      provenance: written for RepoPulse from framework documentation
+    paths:
+      exclude: ['test_*.py', '*_test.py', '**/tests/**', '**/test/**']
+    patterns:
+      - pattern-either:
+          - pattern: |
+              @$GUARD
+              def $F(...):
+                ...
+          - pattern: |
+              @$GUARD(...)
+              def $F(...):
+                ...
+      - metavariable-regex:
+          metavariable: $GUARD
+          regex: ^(login_required|permission_required|user_passes_test|staff_member_required|jwt_required|auth_required|roles_required|fresh_jwt_required)$
+
+  - id: bpm-fact-auth-spring
+    languages: [java]
+    severity: INFO
+    message: 'auth_guard|spring|$ANNO'
+    metadata:
+      fact: auth_guard
+      framework: spring
+      provenance: written for RepoPulse from framework documentation
+    paths:
+      exclude: ['**/src/test/**', '*Test.java', '*Tests.java']
+    patterns:
+      - pattern-either:
+          - pattern: |
+              @$ANNO(...)
+              $RET $M(...) { ... }
+          - pattern: |
+              @$ANNO
+              $RET $M(...) { ... }
+      - metavariable-regex:
+          metavariable: $ANNO
+          regex: ^(PreAuthorize|PostAuthorize|Secured|RolesAllowed)$
+
+  - id: bpm-fact-auth-gin
+    languages: [go]
+    severity: INFO
+    message: 'auth_guard|gin|$MW'
+    metadata:
+      fact: auth_guard
+      framework: gin
+      provenance: written for RepoPulse from framework documentation
+    paths:
+      exclude: ['*_test.go']
+    patterns:
+      - pattern-either:
+          - pattern: $R.Use(..., $MW, ...)
+      - metavariable-regex:
+          metavariable: $MW
+          regex: (?i).*(auth|jwt|session|guard|login|basicauth)
+
+  # ---- Sanitizers ---------------------------------------------------------
+  - id: bpm-fact-sanitizer-js
+    languages: [javascript, typescript]
+    severity: INFO
+    message: 'sanitizer|javascript|html'
+    metadata:
+      fact: sanitizer
+      framework: javascript
+      provenance: written for RepoPulse from library documentation
+    paths:
+      exclude: ['*.test.*', '*.spec.*', '**/test/**', '**/tests/**', '**/__tests__/**']
+    pattern-either:
+      - pattern: DOMPurify.sanitize(...)
+      - pattern: sanitizeHtml(...)
+      - pattern: validator.escape(...)
+      - pattern: escapeHtml(...)
+
+  - id: bpm-fact-sanitizer-python
+    languages: [python]
+    severity: INFO
+    message: 'sanitizer|python|html'
+    metadata:
+      fact: sanitizer
+      framework: python
+      provenance: written for RepoPulse from library documentation
+    paths:
+      exclude: ['test_*.py', '*_test.py', '**/tests/**', '**/test/**']
+    pattern-either:
+      - pattern: bleach.clean(...)
+      - pattern: html.escape(...)
+      - pattern: markupsafe.escape(...)
+
+  - id: bpm-fact-sanitizer-java
+    languages: [java]
+    severity: INFO
+    message: 'sanitizer|java|html'
+    metadata:
+      fact: sanitizer
+      framework: java
+      provenance: written for RepoPulse from library documentation
+    paths:
+      exclude: ['**/src/test/**', '*Test.java', '*Tests.java']
+    pattern-either:
+      - pattern: StringEscapeUtils.escapeHtml4(...)
+      - pattern: HtmlUtils.htmlEscape(...)
+      - pattern: Encode.forHtml(...)
+      - pattern: ESAPI.encoder().encodeForHTML(...)
+
+  - id: bpm-fact-sanitizer-go
+    languages: [go]
+    severity: INFO
+    message: 'sanitizer|go|html'
+    metadata:
+      fact: sanitizer
+      framework: go
+      provenance: written for RepoPulse from library documentation
+    paths:
+      exclude: ['*_test.go']
+    pattern-either:
+      - pattern: html.EscapeString(...)
+      - pattern: template.HTMLEscapeString(...)
+
+  # ---- Sinks --------------------------------------------------------------
+  - id: bpm-fact-sink-sql-js
+    languages: [javascript, typescript]
+    severity: INFO
+    message: 'sink|javascript|sql'
+    metadata:
+      fact: sink
+      framework: javascript
+      provenance: written for RepoPulse from library documentation
+    paths:
+      exclude: ['*.test.*', '*.spec.*', '**/test/**', '**/tests/**', '**/__tests__/**']
+    patterns:
+      - pattern-either:
+          - pattern: $DB.query($Q, ...)
+          - pattern: $DB.raw($Q, ...)
+          - pattern: $DB.$queryRawUnsafe($Q, ...)
+      - metavariable-regex:
+          metavariable: $DB
+          regex: (?i).*(db|pool|conn|connection|client|knex|sequelize|prisma)
+
+  - id: bpm-fact-sink-cmd-js
+    languages: [javascript, typescript]
+    severity: INFO
+    message: 'sink|javascript|command'
+    metadata:
+      fact: sink
+      framework: javascript
+      provenance: written for RepoPulse from library documentation
+    paths:
+      exclude: ['*.test.*', '*.spec.*', '**/test/**', '**/tests/**', '**/__tests__/**']
+    pattern-either:
+      - pattern: child_process.exec(...)
+      - pattern: child_process.execSync(...)
+      - pattern: require("child_process").exec(...)
+
+  - id: bpm-fact-sink-sql-python
+    languages: [python]
+    severity: INFO
+    message: 'sink|python|sql'
+    metadata:
+      fact: sink
+      framework: python
+      provenance: written for RepoPulse from library documentation
+    paths:
+      exclude: ['test_*.py', '*_test.py', '**/tests/**', '**/test/**']
+    patterns:
+      - pattern-either:
+          - pattern: $C.execute($Q, ...)
+          - pattern: $C.executemany($Q, ...)
+          - pattern: $M.objects.raw($Q, ...)
+      - pattern-not: $C.execute("...", ...)
+
+  - id: bpm-fact-sink-cmd-python
+    languages: [python]
+    severity: INFO
+    message: 'sink|python|command'
+    metadata:
+      fact: sink
+      framework: python
+      provenance: written for RepoPulse from library documentation
+    paths:
+      exclude: ['test_*.py', '*_test.py', '**/tests/**', '**/test/**']
+    pattern-either:
+      - pattern: os.system(...)
+      - pattern: os.popen(...)
+      - pattern: subprocess.$F(..., shell=True, ...)
+
+  - id: bpm-fact-sink-sql-java
+    languages: [java]
+    severity: INFO
+    message: 'sink|java|sql'
+    metadata:
+      fact: sink
+      framework: java
+      provenance: written for RepoPulse from library documentation
+    paths:
+      exclude: ['**/src/test/**', '*Test.java', '*Tests.java']
+    patterns:
+      - pattern-either:
+          - pattern: (java.sql.Statement $S).executeQuery($Q)
+          - pattern: (java.sql.Statement $S).execute($Q)
+          - pattern: (java.sql.Statement $S).executeUpdate($Q)
+          - pattern: $S.createNativeQuery($Q, ...)
+          - pattern: $S.executeQuery($Q)
+      - pattern-not: $S.executeQuery("...")
+
+  - id: bpm-fact-sink-cmd-java
+    languages: [java]
+    severity: INFO
+    message: 'sink|java|command'
+    metadata:
+      fact: sink
+      framework: java
+      provenance: written for RepoPulse from library documentation
+    paths:
+      exclude: ['**/src/test/**', '*Test.java', '*Tests.java']
+    pattern-either:
+      - pattern: Runtime.getRuntime().exec(...)
+      - pattern: new ProcessBuilder(...)
+
+  - id: bpm-fact-sink-sql-go
+    languages: [go]
+    severity: INFO
+    message: 'sink|go|sql'
+    metadata:
+      fact: sink
+      framework: go
+      provenance: written for RepoPulse from library documentation
+    paths:
+      exclude: ['*_test.go']
+    patterns:
+      - pattern-either:
+          - pattern: $DB.Query($Q, ...)
+          - pattern: $DB.QueryRow($Q, ...)
+          - pattern: $DB.Exec($Q, ...)
+          - pattern: $DB.QueryContext($CTX, $Q, ...)
+          - pattern: $DB.ExecContext($CTX, $Q, ...)
+      - metavariable-regex:
+          metavariable: $DB
+          regex: (?i).*(db|tx|conn|pool|stmt)
+
+  - id: bpm-fact-sink-cmd-go
+    languages: [go]
+    severity: INFO
+    message: 'sink|go|command'
+    metadata:
+      fact: sink
+      framework: go
+      provenance: written for RepoPulse from library documentation
+    paths:
+      exclude: ['*_test.go']
+    pattern-either:
+      - pattern: exec.Command(...)
+      - pattern: exec.CommandContext(...)

@@ -44,7 +44,11 @@ export function rulePrecisionRows(args: {
       { judged: e.judged, real: e.real, false: e.false, precision: e.precision, live },
     ]),
   );
-  const ids = new Set([...args.shipped, ...bench.keys(), ...lab.keys()]);
+  // W22-01: the fact pack's rules record facts about files and raise no
+  // finding, so there is no precision to publish for them.
+  const ids = new Set(
+    [...args.shipped, ...bench.keys(), ...lab.keys()].filter((id) => !id.startsWith('bpm-fact-')),
+  );
   return [...ids].sort().map((ruleId) => {
     const b = bench.get(ruleId);
     return {

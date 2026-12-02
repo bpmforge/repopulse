@@ -123,6 +123,17 @@ export {
   saveCodeIndex,
   storedCodeIndex,
 } from './index/code-index-store.js';
+export {
+  extractFacts,
+  factsFrom,
+  factsOf,
+  factsPackVersion,
+  refreshCodeFacts,
+  FACT_KINDS,
+  FACTS_RULEPACK_DIR,
+  FACTS_RULEPACK_FILE,
+} from './index/facts.js';
+export type { CodeFact, FactKind, FactsRun } from './index/facts.js';
 export * from './eval/index.js';
 export * from './rules/triage-clusters.js';
 export * from './rules/judge-record.js';
