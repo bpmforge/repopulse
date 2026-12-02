@@ -28,7 +28,7 @@ export interface ReadyFix {
   repo: { id: number; name: string };
   commit_sha: string;
   model_id: string | null;
-  drafted_by: 'auto' | 'person';
+  drafted_by: 'auto' | 'person' | 'agent';
   finished_at: string | null;
   /** W30-23: how far the fix was proven, in words. */
   proof?: ProofView;
@@ -107,6 +107,13 @@ export function ReadyFixes({
                 data-testid={`ready-fix-auto-${f.finding_id}`}
               >
                 drafted after the scan
+              </span>
+            ) : f.drafted_by === 'agent' ? (
+              <span
+                className="text-xs text-fg-muted"
+                data-testid={`ready-fix-agent-${f.finding_id}`}
+              >
+                submitted by a coding agent
               </span>
             ) : null}
           </li>

@@ -224,6 +224,8 @@ export async function pickFixTargets(
           eq(read.verifiedPatches.workspaceId, workspaceId),
           eq(read.verifiedPatches.findingId, r.id),
           eq(read.verifiedPatches.commitSha, t.commitSha),
+          // W30-03: an agent's submitted fix is its own row.
+          eq(read.verifiedPatches.source, 'repopulse'),
         ),
       )
       .limit(1);

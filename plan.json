@@ -829,31 +829,6 @@
       ]
     },
     {
-      "id": "W30-03",
-      "title": "MCP verify_fix: prove a patch an agent wrote by rescanning it",
-      "phase": 30,
-      "module": "security",
-      "stories": [],
-      "write_scope": [
-        "apps/api/src/routes/mcp",
-        "packages/security/src/patches",
-        "plan.json"
-      ],
-      "depends_on": [
-        "W30-01"
-      ],
-      "acceptance": [
-        "verify_fix takes a finding id and a patch and answers proven, not proven or new findings introduced, using the same rescan the verified-fix path uses",
-        "A proven patch is recorded against the finding as submitted from outside, never as drafted by Repo Pulse",
-        "Nothing is applied to any repository (D9a)"
-      ],
-      "points": 5,
-      "status": "todo",
-      "notes": [
-        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only."
-      ]
-    },
-    {
       "id": "W30-04",
       "title": "MCP package_check: is this package real, safe and current",
       "phase": 30,

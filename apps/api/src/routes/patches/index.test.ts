@@ -357,6 +357,35 @@ describeIfLiveInfra('verified-patch routes (W18-19)', () => {
     expect(patch).not.toHaveProperty('reason');
   });
 
+  it('W30-03: a fix a coding agent submitted is shown as the agent’s, and never blocks a draft', async () => {
+    // Repo Pulse's own attempt failed; the agent's was proven by the re-scan.
+    await setRow({ status: 'failed', reasonCode: 'model_busy' });
+    await setRow({
+      source: 'agent',
+      status: 'verified',
+      proofLevel: 'rule_cleared',
+      diff: '--- a/src/run.js\n+++ b/src/run.js\n',
+      modelId: null,
+    });
+    const get = await app.inject({
+      method: 'GET',
+      url: `/findings/${findingId}/patch`,
+      headers: as('member'),
+    });
+    expect(get.json().patch).toMatchObject({ status: 'verified', source: 'agent', model_id: null });
+    const ready = await app.inject({ method: 'GET', url: '/patches/ready', headers: as('member') });
+    expect(ready.json().items).toEqual([expect.objectContaining({ drafted_by: 'agent' })]);
+    // A draft request finds Repo Pulse's own (failed) row, not the agent's.
+    const post = await app.inject({
+      method: 'POST',
+      url: `/findings/${findingId}/patch`,
+      headers: as('member'),
+      payload: { retry: true },
+    });
+    expect(post.statusCode).toBe(202);
+    expect(post.json().patch).toMatchObject({ status: 'pending', source: 'repopulse' });
+  });
+
   it('a REJECTED patch discloses nothing to a member, and its reason to an admin', async () => {
     await setRow({
       status: 'rejected',

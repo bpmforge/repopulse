@@ -14437,6 +14437,41 @@
         "Confirmed by Brad 2026-12-01 (\"do all recommended\"): the MCP server goes ahead as a pull API.",
         "2026-12-02 done: POST /api/v1/mcp (MCP Streamable HTTP, stateless JSON, @modelcontextprotocol/sdk 1.32.2, protocol 2025-11-25) with findings, verified_patch, repo_rules, risk_context. Auth: new read-only token scope mcp:read from Settings > CI tokens (migration 0076); the token can call only /mcp (route walk), every query is workspace and repo_ids filtered, reads only Postgres. Criterion 5: run end to end with Claude Code 2.1.334 against the demo stack (DEMO_MODE, cloud) on 2026-12-02; all four tools answered. Gate: lint, typecheck clean; 6159 passed, 2 known cloud-only ops failures, 150 skipped."
       ]
+    },
+    {
+      "id": "W30-03",
+      "title": "MCP verify_fix: prove a patch an agent wrote by rescanning it",
+      "phase": 30,
+      "module": "security",
+      "stories": [],
+      "write_scope": [
+        "apps/api/src/routes/mcp",
+        "packages/security/src/patches",
+        "plan.json",
+        "packages/shared/drizzle",
+        "packages/shared/src/db/schema/read/verified-patches.ts",
+        "apps/api/src/workers/mcp-check-processor.ts",
+        "apps/api/src/workers/ai-fix.ts",
+        "apps/api/src/routes/patches",
+        "apps/web/src/widgets/findings",
+        "docs/API_DESIGN.md",
+        "docs/CI_INTEGRATION.md"
+      ],
+      "depends_on": [
+        "W30-01"
+      ],
+      "acceptance": [
+        "verify_fix takes a finding id and a patch and answers proven, not proven or new findings introduced, using the same rescan the verified-fix path uses",
+        "A proven patch is recorded against the finding as submitted from outside, never as drafted by Repo Pulse",
+        "Nothing is applied to any repository (D9a)"
+      ],
+      "points": 5,
+      "status": "done",
+      "notes": [
+        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only.",
+        "2026-12-02 claimed and built: MCP verify_fix -> mcp.check queue (kind verify_fix) -> runVerifyFixJob: upserts a verified_patches row with source='agent' (migration 0077: source column, unique now per source), runs runPatchDraft with submittedDiff and no gateway (same shape check, guard, parse check, before/after re-scan; no model, prompt_version null). Repo Pulse's own POST/ai-fix rows filter source='repopulse'; the drawer shows Repo Pulse's verified fix first, else an agent-proven one ('Submitted by a coding agent; proven by Repo Pulse's re-scan'); /patches/ready drafted_by 'agent'. Forge read only (tested with a throwing proxy).",
+        "2026-12-02 done. Gate: lint, typecheck clean; 6175 passed, 2 known cloud-only ops failures, 150 skipped."
+      ]
     }
   ]
 }

@@ -94,6 +94,9 @@ export function patchView(row: PatchRow, file: string, isAdmin: boolean) {
     id: row.id,
     status: row.status as 'pending' | 'verified' | 'rejected' | 'failed',
     commit_sha: row.commitSha,
+    // W30-03: who wrote the diff. 'agent' = a coding agent submitted it over
+    // MCP; Repo Pulse only re-scanned it.
+    source: (row.source === 'agent' ? 'agent' : 'repopulse') as 'repopulse' | 'agent',
     tier: row.tier,
     created_at: row.createdAt.toISOString(),
     finished_at: row.finishedAt?.toISOString() ?? null,
@@ -178,6 +181,28 @@ export default async function patchRoutes(
           eq(read.verifiedPatches.workspaceId, workspaceId),
           eq(read.verifiedPatches.findingId, findingId),
           eq(read.verifiedPatches.commitSha, commitSha),
+          // W30-03: Repo Pulse's own attempt. A fix a coding agent submitted
+          // lives in its own row (source 'agent') and never blocks or answers
+          // a request to draft one.
+          eq(read.verifiedPatches.source, 'repopulse'),
+        ),
+      )
+      .limit(1);
+    return row ?? null;
+  }
+
+  /** W30-03: a fix a coding agent submitted that the re-scan proved, if any. */
+  async function agentProvenFor(workspaceId: number, findingId: number, commitSha: string) {
+    const [row] = await db
+      .select()
+      .from(read.verifiedPatches)
+      .where(
+        and(
+          eq(read.verifiedPatches.workspaceId, workspaceId),
+          eq(read.verifiedPatches.findingId, findingId),
+          eq(read.verifiedPatches.commitSha, commitSha),
+          eq(read.verifiedPatches.source, 'agent'),
+          eq(read.verifiedPatches.status, 'verified'),
         ),
       )
       .limit(1);
@@ -199,7 +224,13 @@ export default async function patchRoutes(
       return reply.send({ eligible: false, reason: target.reason, patch: null });
     }
 
-    const row = await rowFor(workspaceId, id, target.commitSha);
+    const own = await rowFor(workspaceId, id, target.commitSha);
+    // W30-03: Repo Pulse's own proven fix first; else one a coding agent
+    // submitted and the re-scan proved; else Repo Pulse's attempt, if any.
+    const row =
+      own?.status === 'verified'
+        ? own
+        : ((await agentProvenFor(workspaceId, id, target.commitSha)) ?? own);
     // W20-06 (UX_TODO AI-12): which connection drafts the fix and whether the
     // file leaves the network, said BEFORE the button is pressed. The `patch`
     // role can be routed to a hosted vendor, and the drawer used to say only
@@ -445,6 +476,7 @@ export default async function patchRoutes(
         modelId: read.verifiedPatches.modelId,
         proofLevel: read.verifiedPatches.proofLevel,
         requestedBy: read.verifiedPatches.requestedBy,
+        source: read.verifiedPatches.source,
         finishedAt: read.verifiedPatches.finishedAt,
         title: read.findings.title,
         file: read.findings.file,
@@ -505,8 +537,9 @@ export default async function patchRoutes(
         commit_sha: r.commitSha,
         model_id: r.modelId,
         proof: proofView(proofLevelOf({ status: 'verified', proofLevel: r.proofLevel })!),
-        // No person asked: the after-judge step drafted it (W22-09).
-        drafted_by: r.requestedBy === null ? 'auto' : 'person',
+        // No person asked: the after-judge step drafted it (W22-09). W30-03:
+        // 'agent' = a coding agent wrote it over MCP; Repo Pulse re-scanned it.
+        drafted_by: r.source === 'agent' ? 'agent' : r.requestedBy === null ? 'auto' : 'person',
         finished_at: r.finishedAt?.toISOString() ?? null,
       });
     }

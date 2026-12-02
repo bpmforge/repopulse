@@ -49,6 +49,8 @@ export interface PatchView {
   id: number;
   status: 'pending' | 'verified' | 'rejected' | 'failed';
   commit_sha: string;
+  /** W30-03: 'agent' = a coding agent wrote the diff; Repo Pulse re-scanned it. */
+  source?: 'repopulse' | 'agent';
   tier: number;
   created_at: string;
   finished_at: string | null;
@@ -341,7 +343,13 @@ export function VerifiedFix({ findingId }: { findingId: number }) {
           copyButton={false}
         />
         <p className="text-sm text-fg-muted" data-testid="verified-fix-apply">
-          {patch.model_id ? <>Drafted by {patch.model_id}. </> : null}
+          {patch.source === 'agent' ? (
+            <span data-testid="verified-fix-agent">
+              Submitted by a coding agent; proven by Repo Pulse&apos;s re-scan.{' '}
+            </span>
+          ) : patch.model_id ? (
+            <>Drafted by {patch.model_id}. </>
+          ) : null}
           Apply it from the repository root with{' '}
           <code className="font-mono">
             git apply {patch.filename ?? `finding-${findingId}.patch`}

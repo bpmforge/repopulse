@@ -13,7 +13,7 @@ import {
 } from '@repopulse/shared';
 import { buildApp } from '../../app.js';
 import { mintCiToken } from '../../lib/ci-token.js';
-import { checkDiffTool } from './tools.js';
+import { checkDiffTool, verifyFixTool } from './tools.js';
 
 // The read-only MCP endpoint (W30-01). Exercised as a coding agent would call
 // it: JSON-RPC over POST with a bearer token, no session and no CSRF header.
@@ -297,7 +297,7 @@ describeIfLiveInfra('MCP endpoint (W30-01)', () => {
     await db.$client.end();
   });
 
-  it('initialises over Streamable HTTP and lists exactly the four read tools', async () => {
+  it('initialises over Streamable HTTP and lists exactly its tools', async () => {
     const init = await rpc('initialize', {
       protocolVersion: '2025-11-25',
       capabilities: {},
@@ -323,8 +323,16 @@ describeIfLiveInfra('MCP endpoint (W30-01)', () => {
       'repo_rules',
       'risk_context',
       'verified_patch',
+      // W30-03: records the agent's attempt in Repo Pulse, changes nothing else.
+      'verify_fix',
     ]);
-    for (const t of tools) expect(t.annotations).toMatchObject({ readOnlyHint: true });
+    for (const t of tools) {
+      expect(t.annotations).toMatchObject(
+        t.name === 'verify_fix'
+          ? { readOnlyHint: false, destructiveHint: false, openWorldHint: false }
+          : { readOnlyHint: true },
+      );
+    }
   });
 
   it('findings: by file, by commit, and the riskiest overall; shadow rules only on request', async () => {
@@ -436,6 +444,44 @@ describeIfLiveInfra('MCP endpoint (W30-01)', () => {
       throw new Error('Job wait mcp.check timed out before finishing');
     });
     expect(slow).toMatchObject({ ok: false, reason: expect.stringMatching(/two minutes/) });
+  });
+
+  // W30-03: the route side of verify_fix. The re-scan and the row it writes
+  // are covered in packages/security (verify-fix-job).
+  it('verify_fix asks the worker for a finding the token can read, and marks the answer as the agent’s', async () => {
+    const asked: unknown[] = [];
+    const scope = { workspaceId, repoIds: [repoA] };
+    const ok = await verifyFixTool(
+      db,
+      scope,
+      { finding_id: ids['sql']!, diff: 'd' },
+      async (job) => {
+        asked.push(job);
+        return { ok: true, verdict: 'proven', proof: { level: 'rule_cleared' } };
+      },
+    );
+    expect(asked).toEqual([{ kind: 'verify_fix', workspaceId, findingId: ids['sql'], diff: 'd' }]);
+    expect(ok).toEqual({
+      ok: true,
+      data: { verdict: 'proven', proof: { level: 'rule_cleared' }, submitted_by: 'agent' },
+    });
+    const never = async () => {
+      throw new Error('must not be asked');
+    };
+    expect(
+      await verifyFixTool(db, scope, { finding_id: ids['in_b']!, diff: 'd' }, never),
+    ).toMatchObject({
+      ok: false,
+      reason: expect.stringMatching(/No finding/),
+    });
+    expect(
+      await verifyFixTool(
+        db,
+        scope,
+        { finding_id: ids['sql']!, diff: 'x'.repeat(256 * 1024 + 1) },
+        never,
+      ),
+    ).toMatchObject({ ok: false, reason: expect.stringMatching(/256 KB/) });
   });
 
   it('reads only the token’s repositories and workspace: others answer as absent', async () => {

@@ -14,6 +14,7 @@ import {
   repoRulesTool,
   riskContextTool,
   verifiedPatchTool,
+  verifyFixTool,
   type McpScope,
   type ToolAnswer,
 } from './tools.js';
@@ -30,7 +31,9 @@ import {
 //     nothing else: no session cookie, and that token can call this route only.
 //   - Every query is filtered to the token's workspace and its repositories.
 //   - It reads only our database: no forge call and no model call (C1).
-//   - Nothing writes: no repository, comment or status (D9a), and no row here.
+//   - Nothing writes to a repository, comment or status (D9a). The one row
+//     written is verify_fix's record of an agent's attempt (W30-03), and the
+//     worker writes it, never this route.
 //
 // TRANSPORT. MCP Streamable HTTP in stateless mode (protocol 2025-11-25 and
 // the versions the SDK negotiates down to): one server per request, plain JSON
@@ -159,6 +162,36 @@ export function mcpServerFor(
         annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
       },
       async (args) => answer(await checkDiffTool(db, scope, args, runCheck)),
+    );
+
+    server.registerTool(
+      'verify_fix',
+      {
+        title: 'Prove a fix you wrote',
+        description:
+          "Re-scans a fix you wrote for one finding, the same way Repo Pulse proves its own fixes: the patch is applied to the commit the finding was found at, and the finding's rule is re-run on the original and the patched file. Answers proven (the finding clears and nothing new fires), not_proven, or new_findings_introduced, with the reason. The attempt is recorded on the finding as submitted by a coding agent. Nothing is applied to any repository; apply a proven patch yourself.",
+        inputSchema: {
+          finding_id: z
+            .number()
+            .int()
+            .positive()
+            .describe('The finding id from the findings tool.'),
+          diff: z
+            .string()
+            .min(1)
+            .describe(
+              'A unified diff that fixes this finding, against the file at the scanned commit, up to 256 KB.',
+            ),
+        },
+        // It records the attempt in Repo Pulse; it changes nothing outside it.
+        annotations: {
+          readOnlyHint: false,
+          destructiveHint: false,
+          idempotentHint: true,
+          openWorldHint: false,
+        },
+      },
+      async (args) => answer(await verifyFixTool(db, scope, args, runCheck)),
     );
   }
 

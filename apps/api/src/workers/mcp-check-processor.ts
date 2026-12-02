@@ -1,7 +1,14 @@
 import type { Job } from 'bullmq';
 import type { Database } from '@repopulse/shared';
 import type { ForgeProvider } from '@repopulse/forge';
-import { runCheckDiffJob, type CheckDiffJobResult } from '@repopulse/security';
+import {
+  runCheckDiffJob,
+  runVerifyFixJob,
+  type CheckDiffJobResult,
+  type VerifyFixJobResult,
+} from '@repopulse/security';
+import { and, eq } from 'drizzle-orm';
+import { read } from '@repopulse/shared';
 
 // mcp.check processor (W30-02).
 //
@@ -19,7 +26,15 @@ export interface CheckDiffJobData {
   baseCommit?: string;
 }
 
-export type McpCheckJobData = CheckDiffJobData;
+/** W30-03: re-scan a fix a coding agent wrote for one finding. */
+export interface VerifyFixJobData {
+  kind: 'verify_fix';
+  workspaceId: number;
+  findingId: number;
+  diff: string;
+}
+
+export type McpCheckJobData = CheckDiffJobData | VerifyFixJobData;
 
 export interface McpCheckProcessorDeps {
   db: Database;
@@ -29,12 +44,41 @@ export interface McpCheckProcessorDeps {
   ) => Promise<{ provider: ForgeProvider; repoFullName: string } | null>;
   /** Injectable for tests. */
   checkDiff?: typeof runCheckDiffJob;
+  verifyFix?: typeof runVerifyFixJob;
 }
 
 export function mcpCheckProcessor(deps: McpCheckProcessorDeps) {
   const check = deps.checkDiff ?? runCheckDiffJob;
-  return async function process(job: Job<McpCheckJobData>): Promise<CheckDiffJobResult> {
+  const verify = deps.verifyFix ?? runVerifyFixJob;
+  return async function process(
+    job: Job<McpCheckJobData>,
+  ): Promise<CheckDiffJobResult | VerifyFixJobResult> {
     const d = job.data;
+    if (d.kind === 'verify_fix') {
+      // The finding's repository, in this workspace (Law 5).
+      const [f] = await deps.db
+        .select({ repoId: read.findings.repoId })
+        .from(read.findings)
+        .where(and(eq(read.findings.id, d.findingId), eq(read.findings.workspaceId, d.workspaceId)))
+        .limit(1);
+      if (!f) return { ok: false, reason: `No finding ${d.findingId}.` };
+      let forge: Awaited<ReturnType<McpCheckProcessorDeps['forgeFor']>>;
+      try {
+        forge = await deps.forgeFor(d.workspaceId, f.repoId);
+      } catch (err) {
+        return {
+          ok: false,
+          reason: `The repository's connection could not be used: ${err instanceof Error ? err.message : String(err)}`,
+        };
+      }
+      return verify({
+        db: deps.db,
+        workspaceId: d.workspaceId,
+        findingId: d.findingId,
+        diff: d.diff,
+        forge,
+      });
+    }
     let forge: Awaited<ReturnType<McpCheckProcessorDeps['forgeFor']>>;
     try {
       forge = await deps.forgeFor(d.workspaceId, d.repoId);

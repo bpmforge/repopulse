@@ -505,6 +505,13 @@
       "when": 1794800011000,
       "tag": "0076_ci_token_mcp_scope",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1794800012000,
+      "tag": "0077_patch_source",
+      "breakpoints": true
     }
   ]
 }

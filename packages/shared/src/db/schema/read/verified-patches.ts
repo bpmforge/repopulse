@@ -79,6 +79,12 @@ export const verifiedPatches = pgTable(
      * rule_cleared, second_check or ci_tests. NULL on a patch not kept.
      */
     proofLevel: text('proof_level'),
+    /**
+     * W30-03: who wrote the diff. 'repopulse' = Repo Pulse's own model;
+     * 'agent' = a coding agent submitted it through MCP verify_fix and Repo
+     * Pulse only re-scanned it.
+     */
+    source: text('source').notNull().default('repopulse'),
     verificationRuns: jsonb('verification_runs').$type<Record<string, unknown>[]>(),
     requestedBy: bigint('requested_by', { mode: 'number' }).references(() => users.id, {
       onDelete: 'set null',
@@ -87,11 +93,13 @@ export const verifiedPatches = pgTable(
     finishedAt: timestamp('finished_at', { withTimezone: true }),
   },
   (t) => [
-    unique('verified_patches_workspace_finding_commit_key').on(
+    unique('verified_patches_workspace_finding_commit_source_key').on(
       t.workspaceId,
       t.findingId,
       t.commitSha,
+      t.source,
     ),
+    check('verified_patches_source_check', sql`${t.source} in ('repopulse', 'agent')`),
     // The daily drafting cap counts a workspace's requests by time.
     index('verified_patches_workspace_created_idx').on(t.workspaceId, t.createdAt),
     check(

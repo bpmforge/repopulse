@@ -635,3 +635,65 @@ export async function checkDiffTool(
   delete data['ok'];
   return { ok: true, data };
 }
+
+/**
+ * verify_fix (W30-03): a fix a coding agent wrote, proven or not by the same
+ * re-scan Repo Pulse's own fixes go through. The finding must be one the token
+ * can read. The attempt is kept against the finding as submitted by an agent;
+ * nothing is applied to any repository (D9a).
+ */
+export async function verifyFixTool(
+  db: Database,
+  scope: McpScope,
+  args: { finding_id: number; diff: string },
+  runCheck: (job: {
+    kind: 'verify_fix';
+    workspaceId: number;
+    findingId: number;
+    diff: string;
+  }) => Promise<unknown>,
+): Promise<ToolAnswer> {
+  if (Buffer.byteLength(args.diff, 'utf8') > VERIFY_FIX_MAX_BYTES) {
+    return {
+      ok: false,
+      reason: 'The patch is larger than 256 KB; send the change for this one finding only.',
+    };
+  }
+  const [finding] = await db
+    .select({ id: read.findings.id })
+    .from(read.findings)
+    .where(
+      and(
+        eq(read.findings.workspaceId, scope.workspaceId),
+        eq(read.findings.id, args.finding_id),
+        inArray(read.findings.repoId, [...scope.repoIds]),
+      ),
+    )
+    .limit(1);
+  if (!finding)
+    return { ok: false, reason: `No finding ${args.finding_id} that this token can read.` };
+  let result: unknown;
+  try {
+    result = await runCheck({
+      kind: 'verify_fix',
+      workspaceId: scope.workspaceId,
+      findingId: finding.id,
+      diff: args.diff,
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    return {
+      ok: false,
+      reason: /timed out|timeout/i.test(message)
+        ? 'The re-scan took longer than two minutes, so there is no answer. Ask again.'
+        : 'The re-scan could not run: the Repo Pulse worker did not answer.',
+    };
+  }
+  const r = result as { ok: boolean; reason?: string } & Record<string, unknown>;
+  if (!r.ok) return { ok: false, reason: r.reason ?? 'The re-scan could not run.' };
+  const data: Record<string, unknown> = { ...r, submitted_by: 'agent' };
+  delete data['ok'];
+  return { ok: true, data };
+}
+
+const VERIFY_FIX_MAX_BYTES = 256 * 1024;

@@ -50,6 +50,12 @@ export interface PatchDraftDeps {
    * `patch_draft`; W22-09's after-judge drafting passes `ai-fix`.
    */
   initiator?: string;
+  /**
+   * W30-03: a diff a coding agent wrote (MCP verify_fix). No model is asked:
+   * this diff goes through the same shape check, guards and before/after
+   * re-scan a drafted one does. The row must be an `agent` row.
+   */
+  submittedDiff?: string;
 }
 
 export interface PatchDraftResult {
@@ -155,7 +161,15 @@ export async function runPatchDraft(deps: PatchDraftDeps): Promise<PatchDraftRes
   const target = await resolvePatchTarget(db, deps.workspaceId, row.findingId);
   if (!target.ok) return finish({ status: 'failed', code: target.code, reason: target.reason });
 
-  if (!deps.gateway) {
+  const submitted = deps.submittedDiff;
+  if (submitted !== undefined && row.source !== 'agent') {
+    return finish({
+      status: 'failed',
+      code: 'wrong_source',
+      reason: 'A submitted diff is only checked on a row recorded as submitted from outside.',
+    });
+  }
+  if (submitted === undefined && !deps.gateway) {
     return finish({
       status: 'failed',
       code: 'no_gateway',
@@ -171,6 +185,13 @@ export async function runPatchDraft(deps: PatchDraftDeps): Promise<PatchDraftRes
     });
   }
   const gateway = deps.gateway;
+  const draft = async (
+    prompt: Parameters<AnalysisGateway['complete']>[0],
+    opts: Parameters<AnalysisGateway['complete']>[1],
+  ) =>
+    submitted !== undefined
+      ? { text: submitted, model: null, tokensIn: null, tokensOut: null }
+      : gateway!.complete(prompt, opts);
   const runners = deps.runners ?? productionRunners();
 
   try {
@@ -179,7 +200,7 @@ export async function runPatchDraft(deps: PatchDraftDeps): Promise<PatchDraftRes
       { repoId: row.repoId, commitSha: row.commitSha, file: target.file },
       async (view) => {
         const prompt = buildPatchPrompt(target, view.source);
-        const completion = await gateway.complete(prompt, {
+        const completion = await draft(prompt, {
           tier: row.tier === 3 ? 'T3' : 'T2',
           maxTokens: 45_000,
           temperature: 0,
@@ -201,7 +222,8 @@ export async function runPatchDraft(deps: PatchDraftDeps): Promise<PatchDraftRes
         });
         const drafted = {
           modelId: completion.model,
-          promptVersion: PATCH_PROMPT_VERSION,
+          // W30-03: an agent's diff had no prompt and no model of ours.
+          promptVersion: submitted !== undefined ? null : PATCH_PROMPT_VERSION,
           tokensIn: completion.tokensIn,
           tokensOut: completion.tokensOut,
         };
@@ -210,7 +232,7 @@ export async function runPatchDraft(deps: PatchDraftDeps): Promise<PatchDraftRes
         // rule would remove or weaken error handling, the model says so
         // instead of drafting. That is a verdict like a rejected draft (the
         // after-judge loop does not ask again); there is no diff to keep.
-        const noSafeFix = extractNoSafeFix(completion.text);
+        const noSafeFix = submitted !== undefined ? null : extractNoSafeFix(completion.text);
         if (noSafeFix !== null) {
           return finish(
             {
