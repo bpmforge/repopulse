@@ -180,8 +180,22 @@ export function mcpServerFor(
           diff: z
             .string()
             .min(1)
+            .optional()
             .describe(
               'A unified diff that fixes this finding, against the file at the scanned commit, up to 256 KB.',
+            ),
+          test_result: z
+            .object({
+              before: z.enum(['pass', 'fail']).describe('The shipped test on the original code.'),
+              after: z.enum(['pass', 'fail']).describe('The shipped test with the fix applied.'),
+              commit_sha: z
+                .string()
+                .regex(/^[0-9a-fA-F]{7,64}$/)
+                .describe('The commit you ran the test on.'),
+            })
+            .optional()
+            .describe(
+              "Instead of a diff: your own run of the test that shipped with this finding's kept fix. Fails before and passes after raises the fix to the top level of proof. Repo Pulse runs no tests.",
             ),
         },
         // It records the attempt in Repo Pulse; it changes nothing outside it.
@@ -269,7 +283,7 @@ export default async function mcpRoutes(
       }
       const server = mcpServerFor(
         db,
-        { workspaceId: request.workspace.id, repoIds: token.repoIds },
+        { workspaceId: request.workspace.id, repoIds: token.repoIds, tokenId: token.id },
         runCheck,
       );
       // No sessionIdGenerator: stateless, no session id is issued or required.

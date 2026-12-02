@@ -10,7 +10,14 @@ import {
   security,
   type Database,
 } from '@repopulse/shared';
-import { SCANNER_DEFAULTS, isEnabled, listScanners, resolvePatchTarget } from '@repopulse/security';
+import {
+  SCANNER_DEFAULTS,
+  isEnabled,
+  keptFixId,
+  listScanners,
+  reportTestResult,
+  resolvePatchTarget,
+} from '@repopulse/security';
 import { prFindings, severityLabel } from '../pulls/new-findings.js';
 
 // The four read tools of the MCP endpoint (W30-01).
@@ -26,6 +33,8 @@ export interface McpScope {
   workspaceId: number;
   /** The repositories the token may read. */
   repoIds: readonly number[];
+  /** W30-25: the token's id, named on a test result it reports. */
+  tokenId?: number;
 }
 
 /** A tool answer: either the data, or a plain-language reason it has none. */
@@ -645,7 +654,12 @@ export async function checkDiffTool(
 export async function verifyFixTool(
   db: Database,
   scope: McpScope,
-  args: { finding_id: number; diff: string },
+  args: {
+    finding_id: number;
+    diff?: string | undefined;
+    test_result?:
+      { before: 'pass' | 'fail'; after: 'pass' | 'fail'; commit_sha: string } | undefined;
+  },
   runCheck: (job: {
     kind: 'verify_fix';
     workspaceId: number;
@@ -653,7 +667,10 @@ export async function verifyFixTool(
     diff: string;
   }) => Promise<unknown>,
 ): Promise<ToolAnswer> {
-  if (Buffer.byteLength(args.diff, 'utf8') > VERIFY_FIX_MAX_BYTES) {
+  if (args.diff === undefined && args.test_result === undefined) {
+    return { ok: false, reason: 'Send a diff to prove, or a test_result for a kept fix.' };
+  }
+  if (args.diff !== undefined && Buffer.byteLength(args.diff, 'utf8') > VERIFY_FIX_MAX_BYTES) {
     return {
       ok: false,
       reason: 'The patch is larger than 256 KB; send the change for this one finding only.',
@@ -672,13 +689,47 @@ export async function verifyFixTool(
     .limit(1);
   if (!finding)
     return { ok: false, reason: `No finding ${args.finding_id} that this token can read.` };
+  // W30-25: the customer's run of the test shipped with a kept fix. Repo Pulse
+  // runs nothing (N-2); it records what the agent's own run reported.
+  if (args.test_result !== undefined) {
+    const t = args.test_result;
+    const target = await resolvePatchTarget(db, scope.workspaceId, finding.id);
+    if (!target.ok) return { ok: false, reason: target.reason };
+    const patchId = await keptFixId(db, scope.workspaceId, finding.id, target.commitSha);
+    if (patchId === null) {
+      return { ok: false, reason: 'This finding has no kept fix to report a test result for.' };
+    }
+    const reported = await reportTestResult(db, {
+      workspaceId: scope.workspaceId,
+      patchId,
+      before: t.before,
+      after: t.after,
+      commitSha: t.commit_sha.toLowerCase(),
+      reportedBy: scope.tokenId !== undefined ? `mcp_token:${scope.tokenId}` : 'mcp',
+      via: 'mcp',
+    });
+    if (!reported.ok) return { ok: false, reason: reported.reason };
+    return {
+      ok: true,
+      data: {
+        finding_id: finding.id,
+        test_result: { counts: reported.record.counts, reason: reported.record.reason },
+        proof: {
+          level: reported.proofLevel,
+          label: PROOF_LEVEL_LABEL[reported.proofLevel],
+          sentence: PROOF_LEVEL_SENTENCE[reported.proofLevel],
+        },
+      },
+    };
+  }
+  const diff = args.diff!;
   let result: unknown;
   try {
     result = await runCheck({
       kind: 'verify_fix',
       workspaceId: scope.workspaceId,
       findingId: finding.id,
-      diff: args.diff,
+      diff,
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);

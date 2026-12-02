@@ -10,3 +10,4 @@ export * from './runners.js';
 export * from './target.js';
 export * from './run.js';
 export * from './second-check.js';
+export * from './fix-test.js';

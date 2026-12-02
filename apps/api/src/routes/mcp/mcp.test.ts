@@ -486,6 +486,29 @@ describeIfLiveInfra('MCP endpoint (W30-01)', () => {
     ).toMatchObject({ ok: false, reason: expect.stringMatching(/256 KB/) });
   });
 
+  // W30-25: verify_fix also takes the agent's own run of a shipped test.
+  it('verify_fix takes a test result instead of a diff, and never asks the worker for it', async () => {
+    const scope = { workspaceId, repoIds: [repoA], tokenId: 3 };
+    const never = async () => {
+      throw new Error('must not be asked');
+    };
+    expect(await verifyFixTool(db, scope, { finding_id: ids['sql']! }, never)).toMatchObject({
+      ok: false,
+      reason: expect.stringMatching(/diff to prove, or a test_result/),
+    });
+    const r = await verifyFixTool(
+      db,
+      scope,
+      {
+        finding_id: ids['sql']!,
+        test_result: { before: 'fail', after: 'pass', commit_sha: 'abc1234' },
+      },
+      never,
+    );
+    // No kept fix for this finding: said so, and nothing recorded.
+    expect(r).toMatchObject({ ok: false });
+  });
+
   // W30-04: the route side of package_check; the verdict is covered in
   // packages/security (package-check).
   it('package_check asks the worker and passes an incomplete answer on as such', async () => {

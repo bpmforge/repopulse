@@ -845,6 +845,8 @@ describeIfLiveInfra('CI pull: PR findings API + read-only CI token (W18-18)', ()
       'GET /api/v1/cli/repopulse.mjs',
       // W30-31: the proven fix `repopulse fix apply` reads (GET, read-only).
       'GET /api/v1/findings/:id/fix',
+      // W30-25: the one token POST records a test result in RepoPulse only.
+      'POST /api/v1/findings/:id/fix/test-result',
     ]);
     const walked = routes().filter(
       (r) =>

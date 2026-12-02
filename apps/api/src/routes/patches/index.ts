@@ -12,7 +12,7 @@ import {
   type ProofLevel,
 } from '@repopulse/shared';
 import { QUEUE, createQueue, createRedisConnection, type QueueName } from '@repopulse/ingest';
-import { resolvePatchTarget, secondCheckCounts } from '@repopulse/security';
+import { reportTestResult, resolvePatchTarget, secondCheckCounts } from '@repopulse/security';
 import { sendProblem } from '../../lib/problem.js';
 import { passEgress } from '../../lib/ai-pass-egress.js';
 import { aiPauseState, refuseWhenAiPaused } from '../../lib/ai-pause.js';
@@ -94,6 +94,33 @@ export function secondCheckView(raw: Record<string, unknown> | null) {
   };
 }
 
+/** W30-25: the test shipped with a fix and its reported run, or null. */
+export function testView(row: {
+  testPath: string | null;
+  testDiff: string | null;
+  testResult: Record<string, unknown> | null;
+}) {
+  if (row.testPath === null || row.testDiff === null) return null;
+  const r = row.testResult;
+  return {
+    path: row.testPath,
+    diff: row.testDiff,
+    result:
+      r && (r.before === 'pass' || r.before === 'fail')
+        ? {
+            before: r.before as 'pass' | 'fail',
+            after: r.after as 'pass' | 'fail',
+            commit_sha: String(r.commit_sha ?? ''),
+            reported_by: String(r.reported_by ?? ''),
+            via: String(r.via ?? ''),
+            reported_at: String(r.reported_at ?? ''),
+            counts: r.counts === true,
+            reason: String(r.reason ?? ''),
+          }
+        : null,
+  };
+}
+
 /** The file name a downloaded patch gets: the finding's file, made safe for a filename. */
 function patchFilename(file: string, findingId: number): string {
   const base = file.split('/').pop() ?? 'fix';
@@ -133,6 +160,8 @@ export function patchView(row: PatchRow, file: string, isAdmin: boolean) {
       // W30-24: the second check, with its reason, so a fix held at the first
       // level says why. Null on a fix kept before the check existed.
       second_check: secondCheckView(row.secondCheck),
+      // W30-25: the test shipped with the fix, and the customer's run of it.
+      test: testView(row),
       verification: {
         // The re-scan, in summary: which rule sets ran on the original and the
         // patched file. Enough for "re-scanned with what?" without the noise.
@@ -517,6 +546,76 @@ export default async function patchRoutes(
         proof: proofView(proofLevelOf(row) ?? 'rule_cleared'),
         filename: patchFilename(target.file, id),
         diff: row.diff,
+        // W30-25: the test to run in your CI, never run by Repo Pulse.
+        test: testView(row),
+      });
+    },
+  );
+
+  /**
+   * POST /findings/:id/fix/test-result — the customer's own run of the test
+   * shipped with a kept fix (W30-25), from `repopulse fix report` or a
+   * session. Body {before:'pass'|'fail', after:'pass'|'fail', commit_sha}.
+   * Fails before and passes after raises the fix to the top proof level
+   * (ci_tests), recorded with who reported it and for which commit; any other
+   * pair is recorded with why it does not count. Repo Pulse runs nothing
+   * (N-2) and writes nothing to a repository (D9a).
+   */
+  app.post<{
+    Params: { id: string };
+    Body: { before?: unknown; after?: unknown; commit_sha?: unknown } | undefined;
+  }>(
+    '/findings/:id/fix/test-result',
+    { config: { ciToken: { scope: 'pr_findings:read' as const, testReport: true as const } } },
+    async (request, reply) => {
+      const workspaceId = request.workspace?.id;
+      if (workspaceId === undefined) return fail(request, reply, 401, 'No active session');
+      const id = Number(request.params.id);
+      if (!Number.isInteger(id) || id <= 0) return fail(request, reply, 400, 'Invalid finding id');
+      const body = request.body ?? {};
+      const outcome = (v: unknown) => (v === 'pass' || v === 'fail' ? v : null);
+      const before = outcome(body.before);
+      const after = outcome(body.after);
+      const sha = typeof body.commit_sha === 'string' ? body.commit_sha.trim() : '';
+      if (!before || !after || !/^[0-9a-f]{7,64}$/i.test(sha)) {
+        return fail(
+          request,
+          reply,
+          400,
+          'Invalid test result',
+          'Send before and after as pass or fail, and commit_sha as the commit you ran the test on.',
+        );
+      }
+      const target = await resolvePatchTarget(db, workspaceId, id);
+      if (
+        (!target.ok && target.status === 404) ||
+        (target.ok && request.ciToken && !request.ciToken.repoIds.includes(target.repoId))
+      ) {
+        return fail(request, reply, 404, 'No such finding');
+      }
+      if (!target.ok) return fail(request, reply, 409, 'No fix for this finding', target.reason);
+      const own = await rowFor(workspaceId, id, target.commitSha);
+      const row =
+        own?.status === 'verified' ? own : await agentProvenFor(workspaceId, id, target.commitSha);
+      if (!row) return fail(request, reply, 404, 'No proven fix');
+      const userId = request.session?.get('userId');
+      const result = await reportTestResult(db, {
+        workspaceId,
+        patchId: row.id,
+        before,
+        after,
+        commitSha: sha.toLowerCase(),
+        reportedBy: request.ciToken
+          ? `ci_token:${request.ciToken.id}`
+          : `user:${userId ?? 'unknown'}`,
+        via: request.ciToken ? 'cli' : 'api',
+      });
+      if (!result.ok) return fail(request, reply, result.status, 'Not recorded', result.reason);
+      return reply.send({
+        finding_id: id,
+        proof: proofView(result.proofLevel),
+        counts: result.record.counts,
+        reason: result.record.reason,
       });
     },
   );

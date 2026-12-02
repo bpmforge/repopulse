@@ -147,8 +147,10 @@ describe('D9a: RepoPulse holds no forge write scope (W18-18)', () => {
     }
   });
 
-  it('the CLI only ever makes GET requests to RepoPulse', () => {
+  it('the CLI reads with GET, and its one POST records a test result in RepoPulse', () => {
     const cli = read('tools/repopulse-cli/repopulse.mjs');
-    expect([...cli.matchAll(/method:\s*'([A-Z]+)'/g)].map((m) => m[1])).toEqual(['GET']);
+    expect([...cli.matchAll(/method:\s*'([A-Z]+)'/g)].map((m) => m[1])).toEqual(['GET', 'POST']);
+    // W30-25: `fix report`, to RepoPulse's own endpoint; never a forge.
+    expect(cli).toContain('/api/v1/findings/${config.finding}/fix/test-result');
   });
 });

@@ -478,8 +478,12 @@ describe('the shipped file', () => {
     for (const s of specifiers) expect(s).toMatch(/^node:/);
   });
 
-  it('makes only GET requests (D9a: nothing in the CI pull model writes)', () => {
+  it('reads with GET; its one POST records a test result in RepoPulse (D9a: nothing writes to a repository)', () => {
     const methods = [...source.matchAll(/method:\s*'([A-Z]+)'/g)].map((m) => m[1]);
-    expect(methods).toEqual(['GET']);
+    expect(methods).toEqual(['GET', 'POST']);
+    // W30-25: the POST is fix report, to the test-result endpoint and no other.
+    expect([...source.matchAll(/\/api\/v1\/[^`'"]*/g)].map((m) => m[0])).toContain(
+      '/api/v1/findings/${config.finding}/fix/test-result',
+    );
   });
 });

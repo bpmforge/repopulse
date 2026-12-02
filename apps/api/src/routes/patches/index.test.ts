@@ -161,7 +161,10 @@ describeIfLiveInfra('verified-patch routes (W18-19)', () => {
       // W30-31: a CI token's repository list, as the /api/v1 guard sets it.
       const ciRepos = request.headers['x-test-ci-repos'];
       if (typeof ciRepos === 'string') {
-        (request as { ciToken?: unknown }).ciToken = { repoIds: ciRepos.split(',').map(Number) };
+        (request as { ciToken?: unknown }).ciToken = {
+          id: 7,
+          repoIds: ciRepos.split(',').map(Number),
+        };
       }
       (request as { session?: { get: (k: string) => unknown } }).session = {
         get: (k: string) => (k === 'userId' ? userId : undefined),
@@ -418,9 +421,63 @@ describeIfLiveInfra('verified-patch routes (W18-19)', () => {
       proof: expect.objectContaining({ level: 'rule_cleared', label: 'Rule no longer matches' }),
       filename: `repopulse-finding-${findingId}-run.js.patch`,
       diff: '--- a/src/run.js\n+++ b/src/run.js\n',
+      test: null,
     });
     // A token for another repository: absent, not forbidden.
     expect((await fix(String(repoId + 100000))).statusCode).toBe(404);
+  });
+
+  it('W30-25: ships the test with the fix, and records the CI run a token reports', async () => {
+    const report = (payload: Record<string, unknown>, repos = String(repoId)) =>
+      app.inject({
+        method: 'POST',
+        url: `/findings/${findingId}/fix/test-result`,
+        headers: { ...as('member'), 'x-test-ci-repos': repos },
+        payload,
+      });
+    const GOOD = { before: 'fail', after: 'pass', commit_sha: 'ABCDEF1234567' };
+    // No kept fix yet.
+    expect((await report(GOOD)).statusCode).toBe(404);
+    await setRow({
+      status: 'verified',
+      proofLevel: 'rule_cleared',
+      diff: '--- a/src/run.js\n+++ b/src/run.js\n',
+      testPath: 'src/run.repopulse-fix.test.js',
+      testDiff: '--- /dev/null\n+++ b/src/run.repopulse-fix.test.js\n@@ -0,0 +1,1 @@\n+t\n',
+    });
+    const fix = await app.inject({
+      method: 'GET',
+      url: `/findings/${findingId}/fix`,
+      headers: { ...as('member'), 'x-test-ci-repos': String(repoId) },
+    });
+    expect(fix.json().test).toEqual({
+      path: 'src/run.repopulse-fix.test.js',
+      diff: expect.stringContaining('+++ b/src/run.repopulse-fix.test.js'),
+      result: null,
+    });
+    expect((await report({ ...GOOD, before: 'ok' })).statusCode).toBe(400);
+    expect((await report({ ...GOOD, commit_sha: 'main' })).statusCode).toBe(400);
+    expect((await report(GOOD, String(repoId + 100000))).statusCode).toBe(404);
+    const ok = await report(GOOD);
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json()).toMatchObject({
+      counts: true,
+      proof: { level: 'ci_tests', label: 'Tests pass in your CI' },
+    });
+    const drawer = await app.inject({
+      method: 'GET',
+      url: `/findings/${findingId}/patch`,
+      headers: as('member'),
+    });
+    expect(drawer.json().patch.proof.level).toBe('ci_tests');
+    expect(drawer.json().patch.test.result).toMatchObject({
+      before: 'fail',
+      after: 'pass',
+      commit_sha: 'abcdef1234567',
+      reported_by: 'ci_token:7',
+      via: 'cli',
+      counts: true,
+    });
   });
 
   it('a REJECTED patch discloses nothing to a member, and its reason to an admin', async () => {

@@ -966,45 +966,6 @@
       ]
     },
     {
-      "id": "W30-25",
-      "title": "A test ships with the patch, and the customer's run of it reports back",
-      "phase": 30,
-      "module": "security",
-      "stories": [],
-      "write_scope": [
-        "packages/security/src/patches",
-        "apps/api/src/routes/patches",
-        "apps/api/src/routes/mcp",
-        "docs/CI_INTEGRATION.md",
-        "plan.json",
-        "packages/shared/drizzle",
-        "packages/shared/src/db/schema/read",
-        "packages/shared/src/proof-level.ts",
-        "apps/api/src/lib/ci-token.ts",
-        "apps/api/src/plugins/api-v1.ts",
-        "tools/repopulse-cli",
-        "apps/web/src/widgets/findings/VerifiedFix.tsx",
-        "apps/web/src/widgets/findings/VerifiedFix.test.tsx",
-        "docs/API_DESIGN.md"
-      ],
-      "depends_on": [
-        "W30-23",
-        "W30-03"
-      ],
-      "acceptance": [
-        "For languages with a supported test layout, the fix includes a small test meant to fail before the patch and pass after",
-        "Repo Pulse does not run it (N-2); repopulse check and the MCP verify_fix tool accept the before and after results from the customer's own run",
-        "A reported pass raises the fix to the top proof level, recorded with who reported it and for which commit",
-        "Nothing is written to a repository (D9a)"
-      ],
-      "points": 8,
-      "status": "in_progress",
-      "notes": [
-        "Filed 2026-12-01 from the product review Part 3 and Brad's decisions that day (\"do all recommended\", then \"yes\" to the judge skip). Not started; tickets only.",
-        "2026-12-02 claimed."
-      ]
-    },
-    {
       "id": "W30-26",
       "title": "Measure the fixer on known vulnerable and fixed pairs",
       "phase": 30,

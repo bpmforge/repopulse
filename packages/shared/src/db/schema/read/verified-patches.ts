@@ -89,6 +89,17 @@ export const verifiedPatches = pgTable(
      */
     secondCheck: jsonb('second_check').$type<Record<string, unknown>>(),
     /**
+     * W30-25 (migration 0081): the test shipped with the fix, as a new-file
+     * diff at `test_path`. Never run by Repo Pulse (N-2).
+     */
+    testPath: text('test_path'),
+    testDiff: text('test_diff'),
+    /**
+     * W30-25: the customer's own run of that test, reported back: {before,
+     * after, commit_sha, reported_by, via, reported_at, counts, reason}.
+     */
+    testResult: jsonb('test_result').$type<Record<string, unknown>>(),
+    /**
      * W30-03: who wrote the diff. 'repopulse' = Repo Pulse's own model;
      * 'agent' = a coding agent submitted it through MCP verify_fix and Repo
      * Pulse only re-scanned it.

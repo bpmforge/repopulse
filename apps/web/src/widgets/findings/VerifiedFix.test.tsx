@@ -220,6 +220,48 @@ describe('VerifiedFix', () => {
     );
   });
 
+  it('W30-25: shows the shipped test, that Repo Pulse has not run it, and the CI report', () => {
+    const test = {
+      path: 'src/run.repopulse-fix.test.js',
+      diff: '--- /dev/null\n+++ b/src/run.repopulse-fix.test.js\n@@ -0,0 +1,1 @@\n+test()\n',
+      result: null,
+    };
+    respond({ eligible: true, patch: { ...base, status: 'verified', diff: DIFF, test } });
+    const { unmount } = render(<VerifiedFix findingId={5} />);
+    expect(screen.getByTestId('verified-fix-test').textContent).toContain(
+      'src/run.repopulse-fix.test.js',
+    );
+    expect(screen.getByTestId('verified-fix-test-result').textContent).toMatch(
+      /Repo Pulse does not run it/,
+    );
+    unmount();
+    respond({
+      eligible: true,
+      patch: {
+        ...base,
+        status: 'verified',
+        diff: DIFF,
+        test: {
+          ...test,
+          result: {
+            before: 'fail',
+            after: 'pass',
+            commit_sha: 'abcdef1234',
+            reported_by: 'ci_token:7',
+            via: 'cli',
+            reported_at: '2026-12-02T00:00:00Z',
+            counts: true,
+            reason: 'The test failed without the fix and passed with it, in your CI.',
+          },
+        },
+      },
+    });
+    render(<VerifiedFix findingId={5} />);
+    expect(screen.getByTestId('verified-fix-test-result').textContent).toContain(
+      'at commit abcdef1: failed without the fix, passed with it.',
+    );
+  });
+
   it('says when no model is set up to draft fixes', () => {
     respond({
       eligible: true,

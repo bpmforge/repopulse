@@ -133,7 +133,9 @@ export default async function apiV1(app: FastifyInstance, opts: ApiV1Options): P
       request.method === 'GET' ||
       request.method === 'HEAD' ||
       // W30-01: a read-only RPC route (MCP) whose calls all arrive as POSTs.
-      (request.method === 'POST' && wanted?.rpcRead === true);
+      (request.method === 'POST' && wanted?.rpcRead === true) ||
+      // W30-25: a test result for a kept fix, recorded in Repo Pulse only.
+      (request.method === 'POST' && wanted?.testReport === true);
     if (!wanted || wanted.scope !== resolved.scope || !readMethod) {
       sendProblem(request, reply, 403, 'This token cannot call this endpoint', {
         detail:

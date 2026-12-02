@@ -14811,6 +14811,49 @@
         "2026-12-02 claimed.",
         "2026-12-02 done. patches/second-check.ts runs after a verified re-scan: (1) rules: other rules with the target's CWE (rule metadata, now carried on RuleHit) still matching within 15 lines on the patched file -> disagrees by rules, no model asked; (2) a second model, never the drafter (verifier.patchAsk picks another connection via chooseVerifierHost, drafter found by model name; unknown drafter -> nobody asked; same model answering -> not counted), refute-first prompt, a yes counts only with a quoted line that is in the patched file. Agreement -> proof_level second_check; disagreement keeps rule_cleared with the reason and evidence; the patch is never rejected or deleted. Record on verified_patches.second_check (migration 0080), shown in the fix drawer and /admin/patches, with second_checks counts by checker and by drafter model. Wired for person-requested drafts (patch-processor, own ledger on the monthly cap) and after-judge drafts (ai-fix, counted in the run's calls). Gate: lint, typecheck clean; tests 6334 passed, 3 failed (the 2 cloud-only deploy tests and the pre-existing bpm-inj-path-java fixture FP), 93 skipped. Real-model agreement numbers need a Mac run with two connections."
       ]
+    },
+    {
+      "id": "W30-25",
+      "title": "A test ships with the patch, and the customer's run of it reports back",
+      "phase": 30,
+      "module": "security",
+      "stories": [],
+      "write_scope": [
+        "packages/security/src/patches",
+        "apps/api/src/routes/patches",
+        "apps/api/src/routes/mcp",
+        "docs/CI_INTEGRATION.md",
+        "plan.json",
+        "packages/shared/drizzle",
+        "packages/shared/src/db/schema/read",
+        "packages/shared/src/proof-level.ts",
+        "apps/api/src/lib/ci-token.ts",
+        "apps/api/src/plugins/api-v1.ts",
+        "tools/repopulse-cli",
+        "apps/web/src/widgets/findings/VerifiedFix.tsx",
+        "apps/web/src/widgets/findings/VerifiedFix.test.tsx",
+        "docs/API_DESIGN.md",
+        "apps/api/src/routes/pulls/pulls.test.ts",
+        "apps/api/test/security/no-forge-write-scope.test.ts",
+        "apps/api/src/routes/mcp/mcp.test.ts"
+      ],
+      "depends_on": [
+        "W30-23",
+        "W30-03"
+      ],
+      "acceptance": [
+        "For languages with a supported test layout, the fix includes a small test meant to fail before the patch and pass after",
+        "Repo Pulse does not run it (N-2); repopulse check and the MCP verify_fix tool accept the before and after results from the customer's own run",
+        "A reported pass raises the fix to the top proof level, recorded with who reported it and for which commit",
+        "Nothing is written to a repository (D9a)"
+      ],
+      "points": 8,
+      "status": "done",
+      "notes": [
+        "Filed 2026-12-01 from the product review Part 3 and Brad's decisions that day (\"do all recommended\", then \"yes\" to the judge skip). Not started; tickets only.",
+        "2026-12-02 claimed.",
+        "2026-12-02 done. Patch prompt v3 asks, for JS/TS/Python/Go files, for one test at a fixed new path beside the file (x.repopulse-fix.test.ts, test_x_repopulse_fix.py, x_repopulse_fix_test.go) that fails before and passes after; patches/fix-test.ts keeps it only at that path, non-empty, <=16 KB, as a new-file diff (verified_patches.test_path/test_diff, migration 0081). Never run by Repo Pulse (N-2). Results come back from the customer: POST /findings/:id/fix/test-result {before, after, commit_sha} with the pr_findings:read token (route flag testReport, the one token POST; route walk and CLI tests updated) or a session; `repopulse fix report FINDING --before --after --sha` in the CLI; MCP verify_fix takes test_result instead of a diff. Fail-before/pass-after sets ci_tests with reporter and commit; any other pair is recorded with why it does not count and returns the level to what the re-scan/second check earned. fix apply adds the test as a new file only (never over an existing one). Drawer shows the test, 'Repo Pulse has not run it', and the reported result. Note: the ticket named `repopulse check`; the report is a `fix` subcommand beside `fix apply`. Gate: lint, typecheck clean; tests 6351 passed, 3 failed (the 2 cloud-only deploy tests and the pre-existing bpm-inj-path-java fixture FP), 93 skipped."
+      ]
     }
   ]
 }

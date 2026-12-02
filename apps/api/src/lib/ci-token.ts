@@ -109,7 +109,16 @@ declare module 'fastify' {
      * protocol carries every call in a POST body (MCP's JSON-RPC). Without it
      * a token may call GET and HEAD only.
      */
-    ciToken?: { scope: CiTokenScope; rpcRead?: true };
+    ciToken?: {
+      scope: CiTokenScope;
+      rpcRead?: true;
+      /**
+       * `testReport` (W30-25): a POST that records the customer's own test
+       * result on a kept fix, in Repo Pulse's database only. It writes nothing
+       * to a repository or forge; it is the one token write, named per route.
+       */
+      testReport?: true;
+    };
   }
   interface FastifyRequest {
     /** Set only when the request authenticated with a CI token instead of a session. */

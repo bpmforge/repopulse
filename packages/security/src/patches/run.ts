@@ -18,6 +18,7 @@ import {
   type SecondCheckAsk,
   type SecondCheckResult,
 } from './second-check.js';
+import { extractTest } from './fix-test.js';
 import { productionRunners } from './runners.js';
 import { resolvePatchTarget } from './target.js';
 import { safeJoin, verifyPatch, type FileRuleRunner } from './verify.js';
@@ -273,6 +274,7 @@ export async function runPatchDraft(deps: PatchDraftDeps): Promise<PatchDraftRes
           );
         }
 
+        const test = submitted !== undefined ? null : extractTest(completion.text, target.file);
         const verdict = await verifyPatch({
           target: {
             dedupKey: row.targetDedupKey,
@@ -338,6 +340,11 @@ export async function runPatchDraft(deps: PatchDraftDeps): Promise<PatchDraftRes
             // W30-24: raised to second_check only when the second check agrees.
             proofLevel: second?.proofLevel ?? null,
             secondCheck: (second?.record ?? null) as Record<string, unknown> | null,
+            // W30-25: the test the model wrote beside its fix, kept as a
+            // new-file diff for the customer's CI. Never run here (N-2).
+            ...(verdict.status === 'verified' && test?.ok
+              ? { testPath: test.path, testDiff: test.diff }
+              : {}),
           },
         );
       },

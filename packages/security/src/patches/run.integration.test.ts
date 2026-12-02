@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { runPatchDraft } from './run.js';
 import { secondCheckCounts } from './second-check.js';
+import { reportTestResult } from './fix-test.js';
 import { hitDedupKey, type FileRuleRunner, type RuleHit } from './verify.js';
 
 // The patch-drafting job end to end against Postgres (W18-19): a stubbed model,
@@ -368,6 +369,93 @@ describeIfLiveInfra('runPatchDraft (W18-19)', () => {
       agrees: 1,
       disagrees: 1,
     });
+  });
+
+  // W30-25: the shipped test, and the customer's report of it.
+  it('keeps the test beside a kept fix; a reported fail-then-pass raises it to ci_tests', async () => {
+    const TEST = { path: 'src/run.repopulse-fix.test.js', content: "test('no eval', () => {});\n" };
+    const withTest = JSON.stringify({ ...JSON.parse(FIX), test: TEST });
+    const id = await pending();
+    await runPatchDraft({
+      db,
+      workspaceId,
+      patchId: id,
+      gateway: stubGateway(withTest, []),
+      forge: { provider: readOnlyForge([]), repoFullName: 'acme/patches' },
+      runners: [runner],
+      root,
+    });
+    const row = await rowOf(id);
+    expect(row.status).toBe('verified');
+    expect(row.testPath).toBe(TEST.path);
+    expect(row.testDiff).toContain('+++ b/src/run.repopulse-fix.test.js');
+    expect(row.testResult).toBeNull();
+
+    // Passed before too: recorded, not counted.
+    const weak = await reportTestResult(db, {
+      workspaceId,
+      patchId: id,
+      before: 'pass',
+      after: 'pass',
+      commitSha: 'c'.repeat(40),
+      reportedBy: 'ci_token:1',
+      via: 'cli',
+    });
+    expect(weak).toMatchObject({ ok: true, proofLevel: 'rule_cleared', record: { counts: false } });
+    const good = await reportTestResult(db, {
+      workspaceId,
+      patchId: id,
+      before: 'fail',
+      after: 'pass',
+      commitSha: 'c'.repeat(40),
+      reportedBy: 'ci_token:1',
+      via: 'cli',
+    });
+    expect(good).toMatchObject({ ok: true, proofLevel: 'ci_tests' });
+    const after = await rowOf(id);
+    expect(after.proofLevel).toBe('ci_tests');
+    expect(after.testResult).toMatchObject({
+      before: 'fail',
+      after: 'pass',
+      commit_sha: 'c'.repeat(40),
+      reported_by: 'ci_token:1',
+      counts: true,
+    });
+    // A later failing run takes it back down to what the re-scan earned.
+    const broke = await reportTestResult(db, {
+      workspaceId,
+      patchId: id,
+      before: 'fail',
+      after: 'fail',
+      commitSha: 'd'.repeat(40),
+      reportedBy: 'ci_token:1',
+      via: 'cli',
+    });
+    expect(broke).toMatchObject({ ok: true, proofLevel: 'rule_cleared' });
+  });
+
+  it('refuses a test result for a fix that shipped without a test', async () => {
+    const id = await pending();
+    await runPatchDraft({
+      db,
+      workspaceId,
+      patchId: id,
+      gateway: stubGateway(FIX, []),
+      forge: { provider: readOnlyForge([]), repoFullName: 'acme/patches' },
+      runners: [runner],
+      root,
+    });
+    expect(
+      await reportTestResult(db, {
+        workspaceId,
+        patchId: id,
+        before: 'fail',
+        after: 'pass',
+        commitSha: 'c'.repeat(40),
+        reportedBy: 'x',
+        via: 'api',
+      }),
+    ).toMatchObject({ ok: false, status: 409 });
   });
 
   it('with no second model, a kept fix stays at the first level and says why', async () => {

@@ -425,3 +425,33 @@ jobs:
 Repo Pulse's server still holds no write scope: the token it hands out is
 read-only, the route is a GET, and the forge is never called
 (`apps/api/test/security/no-forge-write-scope.test.ts`).
+
+## 9. The test that ships with a fix: `repopulse fix report` (W30-25)
+
+For JavaScript, TypeScript, Python and Go files, Repo Pulse asks the model
+that drafts a fix for one small test beside it, at a fixed new path next to
+the file (`src/db.repopulse-fix.test.ts`, `app/test_views_repopulse_fix.py`,
+`cmd/main_repopulse_fix_test.go`). The test should fail on the original code
+and pass with the fix. **Repo Pulse never runs it** (N-2: it runs no customer
+code), and writes nothing to your repository (D9a).
+
+`repopulse fix apply` adds the test as a new file beside the fix (never over
+an existing file). Run it in your own CI twice, without the fix and with it,
+then report the two results:
+
+```bash
+node repopulse.mjs fix report 1234 --before fail --after pass --sha "$(git rev-parse HEAD)"
+```
+
+`--before` and `--after` take `pass` or `fail`; `--sha` is the commit you ran
+it on. Fails before and passes after raises the fix to the top level of proof,
+**Tests pass in your CI**, recorded with the token that reported it and the
+commit. Any other pair is recorded with why it does not count (a test that
+passes without the fix does not show the problem), and a later report that does
+not count takes the level back down. This is the one request the CLI makes that
+records anything, and it records only in Repo Pulse: `POST
+/api/v1/findings/:id/fix/test-result` with `{before, after, commit_sha}`,
+callable with the same `pr_findings:read` token.
+
+A coding agent reports the same through MCP: `verify_fix` with
+`test_result: {before, after, commit_sha}` instead of a diff.

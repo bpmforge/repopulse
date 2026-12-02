@@ -178,6 +178,93 @@ describe('repopulse fix apply', () => {
   });
 });
 
+// W30-25: a test ships with the fix; the customer's CI runs it and reports.
+describe('the shipped test', () => {
+  const TEST = "const { run } = require('./run.js');\ntest('no eval', () => {});\n";
+  const TEST_DIFF = [
+    '--- /dev/null',
+    '+++ b/src/run.repopulse-fix.test.js',
+    '@@ -0,0 +1,2 @@',
+    ...TEST.trimEnd()
+      .split('\n')
+      .map((l) => `+${l}`),
+    '',
+  ].join('\n');
+
+  it('fix apply adds the test as a new file and says how to report it, committing nothing', async () => {
+    const { dir, sha } = repo();
+    const h = harness(
+      dir,
+      fixFor(sha, { test: { path: 'src/run.repopulse-fix.test.js', diff: TEST_DIFF } }),
+    );
+    expect(await main(['fix', 'apply', '42'], ENV, h.io)).toBe(EXIT.PASS);
+    expect(readFileSync(path.join(dir, 'src/run.repopulse-fix.test.js'), 'utf8')).toBe(TEST);
+    expect(h.out()).toMatch(/Repo Pulse has not run it/);
+    expect(h.out()).toContain('repopulse fix report 42 --before fail --after pass');
+    expect(h.gitCalls.map((c) => c[0])).not.toContain('commit');
+  });
+
+  it('does not add a test that would overwrite a file or leave the repository', async () => {
+    const { dir, sha } = repo();
+    const h = harness(
+      dir,
+      fixFor(sha, {
+        test: {
+          path: 'src/run.js',
+          diff: TEST_DIFF.replace('src/run.repopulse-fix.test.js', 'src/run.js'),
+        },
+      }),
+    );
+    expect(await main(['fix', 'apply', '42'], ENV, h.io)).toBe(EXIT.PASS);
+    expect(h.err()).toMatch(/shipped test was not added: src\/run\.js already exists/);
+    expect(readFileSync(path.join(dir, 'src/run.js'), 'utf8')).toContain('JSON.parse');
+  });
+
+  it('fix report posts the two results and the commit, and prints the answer', async () => {
+    const { dir } = repo();
+    const h = harness(dir, {
+      counts: true,
+      reason: 'The test failed without the fix and passed with it, in your CI.',
+      proof: { level: 'ci_tests', label: 'Tests pass in your CI' },
+    });
+    const bodies: string[] = [];
+    const fetchImpl = h.io.fetch;
+    h.io.fetch = (async (url: URL | string, init?: RequestInit) => {
+      bodies.push(String(init?.body));
+      return fetchImpl(url, init);
+    }) as typeof fetch;
+    expect(
+      await main(
+        ['fix', 'report', '42', '--before', 'fail', '--after', 'pass', '--sha', 'abc1234'],
+        ENV,
+        h.io,
+      ),
+    ).toBe(EXIT.PASS);
+    expect(h.requests).toEqual([
+      { url: 'https://rp.example.test/api/v1/findings/42/fix/test-result', method: 'POST' },
+    ]);
+    expect(JSON.parse(bodies[0]!)).toEqual({
+      before: 'fail',
+      after: 'pass',
+      commit_sha: 'abc1234',
+    });
+    expect(h.out()).toMatch(/Proof: Tests pass in your CI/);
+    expect(h.gitCalls).toEqual([]);
+  });
+
+  it('fix report refuses anything but pass or fail, and needs the commit', () => {
+    expect(() =>
+      parseArgs(
+        ['fix', 'report', '42', '--before', 'ok', '--after', 'pass', '--sha', 'abc1234'],
+        ENV,
+      ),
+    ).toThrow(/--before must be pass or fail/);
+    expect(() =>
+      parseArgs(['fix', 'report', '42', '--before', 'fail', '--after', 'pass'], ENV),
+    ).toThrow(/--sha/);
+  });
+});
+
 describe('diffTargets', () => {
   it('names the files a diff writes', () => {
     expect(diffTargets(DIFF)).toEqual(['src/run.js']);
@@ -194,5 +281,11 @@ describe('the shipped file', () => {
     const gitArgs = [...source.matchAll(/io\.git\(\s*\[\s*'([a-z-]+)'/g)].map((m) => m[1]);
     expect(new Set(gitArgs)).toEqual(new Set(['rev-parse', 'cat-file', 'show', 'apply']));
     expect(source).not.toMatch(/\/pulls['"`]/);
+    // W30-25: the one POST is the test-result report.
+    expect([...source.matchAll(/method: '([A-Z]+)'/g)].map((m) => m[1]).sort()).toEqual([
+      'GET',
+      'POST',
+    ]);
+    expect(source).toContain('/fix/test-result');
   });
 });

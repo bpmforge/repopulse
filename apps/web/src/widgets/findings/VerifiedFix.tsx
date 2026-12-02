@@ -62,6 +62,8 @@ export interface PatchView {
   proof?: ProofView;
   /** W30-24: the second, independent check; null when none ran. */
   second_check?: SecondCheckView | null;
+  /** W30-25: the test shipped with the fix, and the customer's run of it. */
+  test?: FixTestView | null;
   /** Present only for an admin. */
   reason?: string | null;
   reason_code?: string | null;
@@ -75,6 +77,31 @@ export interface SecondCheckView {
   checker_model: string | null;
   reason: string;
   evidence: { line: number | null; quote: string } | null;
+}
+
+/** Mirrors testView in apps/api/src/routes/patches/index.ts. */
+export interface FixTestView {
+  path: string;
+  diff: string;
+  result: {
+    before: 'pass' | 'fail';
+    after: 'pass' | 'fail';
+    commit_sha: string;
+    reported_by: string;
+    via: string;
+    reported_at: string;
+    counts: boolean;
+    reason: string;
+  } | null;
+}
+
+/** W30-25: what the customer's CI reported, in one line. */
+export function testResultLine(t: FixTestView): string {
+  if (!t.result) {
+    return 'Not run yet. Repo Pulse does not run it: run it in your CI without the fix and with it, then report both results with repopulse fix report.';
+  }
+  const r = t.result;
+  return `Reported from your CI at commit ${r.commit_sha.slice(0, 7)}: ${r.before === 'fail' ? 'failed' : 'passed'} without the fix, ${r.after === 'pass' ? 'passed' : 'failed'} with it. ${r.reason}`;
 }
 
 /** W30-24: the second check in one line a reader can act on. */
@@ -386,6 +413,29 @@ export function VerifiedFix({ findingId }: { findingId: number }) {
           storageKey={DIFF_VIEW_KEY}
           copyButton={false}
         />
+        {patch.test && (
+          <details className="flex flex-col gap-2" data-testid="verified-fix-test">
+            <summary className="min-h-10 cursor-pointer text-sm font-medium">
+              A test ships with this fix: <span className="font-mono">{patch.test.path}</span>
+            </summary>
+            <p
+              className={
+                patch.test.result && !patch.test.result.counts
+                  ? 'text-sm font-medium text-warn'
+                  : 'text-sm text-fg-muted'
+              }
+              data-testid="verified-fix-test-result"
+            >
+              {testResultLine(patch.test)}
+            </p>
+            <DiffView
+              diff={patch.test.diff}
+              testId="verified-fix-test-diff"
+              storageKey={DIFF_VIEW_KEY}
+              copyButton={false}
+            />
+          </details>
+        )}
         <p className="text-sm text-fg-muted" data-testid="verified-fix-apply">
           {patch.source === 'agent' ? (
             <span data-testid="verified-fix-agent">
