@@ -830,35 +830,6 @@
       ]
     },
     {
-      "id": "W30-07",
-      "title": "Rule pack in shadow for AI applications and agent config files",
-      "phase": 30,
-      "module": "security",
-      "stories": [],
-      "write_scope": [
-        "packages/security/rulepacks/semgrep",
-        "packages/security/fixtures/benchmark",
-        "docs/design/SECURITY_SUITE.md",
-        "plan.json",
-        "packages/security/fixtures/ai-apps",
-        "packages/security/src/scanners/semgrep/ai-apps-pack.test.ts"
-      ],
-      "depends_on": [
-        "W30-05"
-      ],
-      "acceptance": [
-        "Deterministic rules cover untrusted text reaching a prompt, model output reaching a shell, query or file path, unrestricted tool use, and suspicious instructions in agent skill and MCP config files",
-        "Every rule's licence and source is in the ledger, and the pack enters in shadow",
-        "Labelled cases are added to the benchmark and precision and recall are reported"
-      ],
-      "points": 8,
-      "status": "in_progress",
-      "notes": [
-        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only.",
-        "2026-12-02 claimed. Fixtures go in packages/security/fixtures/ai-apps (beside the other packs' fixture trees) with a pack test beside llm-output-pack.test.ts; write scope widened for those two."
-      ]
-    },
-    {
       "id": "W30-10",
       "title": "One model call reviews a small pull request",
       "phase": 30,

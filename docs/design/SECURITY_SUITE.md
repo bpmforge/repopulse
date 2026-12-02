@@ -459,6 +459,48 @@ labels such as `w9-06-…` (false) and 1 `stripe-access-token` on a planted fixt
 Cost: 10.2 s → 26.7 s for those lines (~44 µs a line), so a 5,000-line diff pays about
 0.2 s more. Hits on the walkthrough repos per rule are still to be counted on the Mac.
 
+### 3.3b AI applications and agent files (W30-07, 2026-12-02)
+
+`rulepacks/semgrep/bpm-baseline.ai-apps.v1.yaml`, run by the `semgrep` scanner with the
+rest of the directory. Twelve rules, every one **written for RepoPulse** (Apache-2.0, the
+repository's licence; `metadata.provenance` on each rule says so) and every one a
+**candidate**: shadow until promoted on measured precision (§8.2). Nothing is copied or
+adapted from the Semgrep registry or another rule set, so nothing enters `LEDGER.json`;
+this table is the ledger entry for first-party rules.
+
+| Rule | Catches | Kind | Source, licence |
+|---|---|---|---|
+| `bpm-ai-untrusted-system-prompt` (JS/TS), `-py` | Request input (Express, Next.js, Flask, Django) written into a system message, `system:`, Responses/Assistants `instructions`, an Agents SDK agent, a LangChain `SystemMessage` | taint | W30-07, ours, Apache-2.0 |
+| `bpm-ai-agent-permissions-bypassed` (JS/TS), `-py` | Claude Agent SDK / CLI with permission prompts bypassed; LangChain `allow_dangerous_code` / `allow_dangerous_requests` | pattern | W30-07, ours, Apache-2.0 |
+| `bpm-ai-agent-settings-bypass` | A checked-in `.claude/settings*.json` defaulting to `bypassPermissions` | regex | W30-07, ours, Apache-2.0 |
+| `bpm-ai-agent-file-override` | "ignore all previous instructions" and its variants | regex | W30-07, ours, Apache-2.0 |
+| `bpm-ai-agent-file-conceal` | "do not tell the user", "without informing the user", "hide this from the user" | regex | W30-07, ours, Apache-2.0 |
+| `bpm-ai-agent-file-remote-exec` | `curl`/`wget` piped to a shell, PowerShell `iex (iwr …)` | regex | W30-07, ours, Apache-2.0 |
+| `bpm-ai-agent-file-exfil` | A network command on the same line as SSH keys, cloud credentials, `.netrc`, `printenv`, a `.env` dump | regex | W30-07, ours, Apache-2.0 |
+| `bpm-ai-agent-file-hidden-unicode` | Bidi controls, zero-width space, word joiner, Unicode tag characters (emoji joiners and flag tags allowed) | regex | W30-07, ours, Apache-2.0 |
+| `bpm-ai-mcp-tool-poisoning` (JS/TS), `-py` | An MCP tool description (`server.tool`, `registerTool`, FastMCP decorator or docstring) that gives the model orders, asks for secrets or carries an `<IMPORTANT>` block | pattern + regex | W30-07, ours, Apache-2.0 |
+
+**Agent files are read by name only**: `SKILL.md`, `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`,
+`.cursorrules`, `.windsurfrules`, `.cursor/rules/*`, `.github/copilot-instructions.md`,
+`.github/instructions/*.md`, `.mcp.json`, `mcp.json`, `claude_desktop_config.json`. The
+same phrases in any other document (this one, a blog post about prompt injection) are not
+findings.
+
+**Model output reaching a shell, a query or a file path** is the companion pack,
+`bpm-baseline.llm-output.v1.yaml` (W18-09): taint from SDK responses to exec, SQL, markup,
+paths and unvalidated `JSON.parse`. This pack does not repeat it; its test checks the
+companion is still in the directory.
+
+**Measured** (rule-fixtures benchmark suite, trees `ai-apps/triggering` and `ai-apps/clean`,
+semgrep 1.187.0, 2026-12-02): 29 labelled findings, 29 found, 0 false positives, and 14
+labelled near-misses (user text in the user turn, a lookup in a constant table, an order's
+`instructions` field, `acceptEdits` settings, a bearer-token header to the forge, emoji
+joiners, Persian text) all silent: **precision 100%, recall 100%** for every rule. A scan of
+Repo Pulse's own 984 source and doc files raised nothing. These are the authors' own cases;
+the promotion bar (20 findings, 30 days, <20% false positives) is what says whether they hold
+on real repositories. The benchmark trees set `dotfiles: true` in `suite.json` so the
+engine sees `.claude/` and `.mcp.json`; other trees still skip dot-files.
+
 ## 4. Scheduling & triggers (FR-SEC-9)
 
 | Trigger | Scanners (enabled repos) | Queue / idempotency key |

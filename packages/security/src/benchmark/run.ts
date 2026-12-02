@@ -39,7 +39,9 @@ export function validateLabels(suites: readonly Suite[]): void {
   for (const suite of suites) {
     if (!suite.prepared) continue;
     const dot = suite.manifest.lane === 'adapters';
-    const files = new Map(suite.trees.map((t) => [t.id, new Set(treeFiles(t.dir, dot))]));
+    const files = new Map(
+      suite.trees.map((t) => [t.id, new Set(treeFiles(t.dir, dot || t.dotfiles === true))]),
+    );
     for (const l of suite.labels) {
       if (!files.get(l.tree)?.has(l.file)) {
         throw new Error(

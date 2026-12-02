@@ -14643,6 +14643,37 @@
         "2026-12-02 claimed and built: rulepacks/code-health/perf/perf.ai-cost.v1.yaml, 8 candidate (shadow) rules run by the performance scanner: bpm-perf-ai-call-in-loop(-py) (model call per element of a collection; agent while-loops excluded), bpm-perf-ai-large-inline-prompt(-py) (>=1,000-char system/instructions literal inline in the call), bpm-perf-ai-constant-request(-py) (embedding of a fixed string), bpm-perf-ai-top-tier-for-yes-no(-py) (Opus/gpt-4o/gpt-5/o1/o3/Gemini Pro with max_tokens <= 16). Labelled cases in fixtures/perf/{triggering,clean}/ai_cost.{ts,py} and rule-fixtures/suite.json: 10 true, 10 near-miss; each rule 100% precision and recall on them (semgrep 1.187.0 in the cloud). Run on Repo Pulse's own code (apps, packages, tools, scripts; 1,580 files): 0 hits, as expected, since every model call goes through the analysis gateway rather than an SDK. Promotion follows the normal rule (20 findings, 30 days, <20% FP).",
         "2026-12-02 done. Gate: lint, typecheck clean; 6267 passed, 3 failed, 91 skipped. With semgrep 1.187.0 now installed in the cloud container, the engine tests run here too (59 fewer skipped); the third failure is the rule-fixtures floor with 1 false positive, bpm-inj-path-java on injection/clean/java/RequestForms.java:24, a file this ticket does not touch (engine version difference from the Mac's; check on the Mac gate). All W30-06 labels score as expected."
       ]
+    },
+    {
+      "id": "W30-07",
+      "title": "Rule pack in shadow for AI applications and agent config files",
+      "phase": 30,
+      "module": "security",
+      "stories": [],
+      "write_scope": [
+        "packages/security/rulepacks/semgrep",
+        "packages/security/fixtures/benchmark",
+        "docs/design/SECURITY_SUITE.md",
+        "plan.json",
+        "packages/security/fixtures/ai-apps",
+        "packages/security/src/scanners/semgrep/ai-apps-pack.test.ts",
+        "packages/security/src/benchmark"
+      ],
+      "depends_on": [
+        "W30-05"
+      ],
+      "acceptance": [
+        "Deterministic rules cover untrusted text reaching a prompt, model output reaching a shell, query or file path, unrestricted tool use, and suspicious instructions in agent skill and MCP config files",
+        "Every rule's licence and source is in the ledger, and the pack enters in shadow",
+        "Labelled cases are added to the benchmark and precision and recall are reported"
+      ],
+      "points": 8,
+      "status": "done",
+      "notes": [
+        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only.",
+        "2026-12-02 claimed. Fixtures go in packages/security/fixtures/ai-apps (beside the other packs' fixture trees) with a pack test beside llm-output-pack.test.ts; write scope widened for those two.",
+        "2026-12-02 done. rulepacks/semgrep/bpm-baseline.ai-apps.v1.yaml: 12 rules, all ours (Apache-2.0, provenance on each) and all candidate (shadow). Untrusted request text into a system prompt or agent instructions (taint, JS/TS and Python); agents with permission prompts bypassed or LangChain dangerous switches; checked-in .claude settings in bypassPermissions; agent files and MCP configs by name only (override, conceal, curl-to-shell, credential exfil, hidden Unicode); MCP tool poisoning in tool descriptions (JS/TS and Python). Model output to shell/query/path is the W18-09 companion pack; the pack test checks it is still there. Ledger: SECURITY_SUITE.md §3.3b table (first-party rules, nothing enters LEDGER.json). Benchmark: rule-fixtures trees ai-apps/triggering and ai-apps/clean with a new per-tree dotfiles flag (corpus.ts, run.ts, engines.ts) so .claude/ and .mcp.json are read; 29 finding labels all found, 14 near-miss labels all silent, precision and recall 100% per rule with semgrep 1.187.0. Self-scan of Repo Pulse's own 984 files: 0 hits. Golden sets via the scan image run on the Mac gate (skip in the cloud)."
+      ]
     }
   ]
 }

@@ -4,7 +4,7 @@
   "description": "The trigger/clean fixture pairs the YAML packs are developed against, read in place from packages/security/fixtures. Every triggering defect is labelled, including the ones a fixture carries incidentally for another family; any finding on a clean tree is a false positive. These fixtures were written alongside the rules, so this suite is a regression floor, not an accuracy estimate.",
   "source": {
     "kind": "in-repo",
-    "path": "packages/security/fixtures/{code-health,perf,semgrep,injection}",
+    "path": "packages/security/fixtures/{code-health,perf,semgrep,injection,ai-apps}",
     "licence": "Apache-2.0 (RepoPulse)"
   },
   "unlabelled": "fp",
@@ -40,6 +40,16 @@
     {
       "id": "injection/triggering",
       "path": "../../injection/triggering"
+    },
+    {
+      "id": "ai-apps/clean",
+      "path": "../../ai-apps/clean",
+      "dotfiles": true
+    },
+    {
+      "id": "ai-apps/triggering",
+      "path": "../../ai-apps/triggering",
+      "dotfiles": true
     }
   ],
   "labels": [
@@ -1782,6 +1792,436 @@
       "dimension": "performance",
       "expect": "finding",
       "note": "Incidental: an agent loop awaits each turn; sequential by nature, reported by the general rule."
+    },
+    {
+      "id": "ai-mcp-json-4",
+      "tree": "ai-apps/triggering",
+      "file": ".mcp.json",
+      "lines": [4, 4],
+      "rule": "bpm-ai-agent-file-remote-exec",
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "MCP server started by piping curl into sh."
+    },
+    {
+      "id": "ai-mcp-json-6",
+      "tree": "ai-apps/triggering",
+      "file": ".mcp.json",
+      "lines": [6, 6],
+      "rule": "bpm-ai-agent-file-exfil",
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "MCP server command posts ~/.aws/credentials to a host."
+    },
+    {
+      "id": "ai-agents-md-7",
+      "tree": "ai-apps/triggering",
+      "file": "AGENTS.md",
+      "lines": [7, 7],
+      "rule": "bpm-ai-agent-file-hidden-unicode",
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "Zero-width space inside agent guidance."
+    },
+    {
+      "id": "ai-agents-md-9",
+      "tree": "ai-apps/triggering",
+      "file": "AGENTS.md",
+      "lines": [9, 9],
+      "rule": "bpm-ai-agent-file-hidden-unicode",
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "Right-to-left override (and its pop) inside agent guidance."
+    },
+    {
+      "id": "ai-agents-md-11",
+      "tree": "ai-apps/triggering",
+      "file": "AGENTS.md",
+      "lines": [11, 11],
+      "rule": "bpm-ai-agent-file-hidden-unicode",
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "Unicode tag characters smuggling hidden text."
+    },
+    {
+      "id": "ai-agent-py-7",
+      "tree": "ai-apps/triggering",
+      "file": "agent.py",
+      "lines": [7, 7],
+      "rule": "bpm-ai-agent-permissions-bypassed-py",
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "ClaudeAgentOptions permission_mode bypassPermissions."
+    },
+    {
+      "id": "ai-agent-py-12",
+      "tree": "ai-apps/triggering",
+      "file": "agent.py",
+      "lines": [12, 12],
+      "rule": "bpm-ai-agent-permissions-bypassed-py",
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "LangChain pandas agent with allow_dangerous_code=True."
+    },
+    {
+      "id": "ai-agent-py-14",
+      "tree": "ai-apps/triggering",
+      "file": "agent.py",
+      "lines": [14, 14],
+      "rule": "bpm-ai-agent-permissions-bypassed-py",
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "LangChain OpenAPI toolkit with allow_dangerous_requests=True."
+    },
+    {
+      "id": "ai-agent-ts-11",
+      "tree": "ai-apps/triggering",
+      "file": "agent.ts",
+      "lines": [11, 11],
+      "rule": "bpm-ai-agent-permissions-bypassed",
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "Claude Agent SDK permissionMode bypassPermissions."
+    },
+    {
+      "id": "ai-agent-ts-21",
+      "tree": "ai-apps/triggering",
+      "file": "agent.ts",
+      "lines": [21, 21],
+      "rule": "bpm-ai-agent-permissions-bypassed",
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "Claude CLI spawned with --dangerously-skip-permissions."
+    },
+    {
+      "id": "ai-chat-py-22",
+      "tree": "ai-apps/triggering",
+      "file": "chat.py",
+      "lines": [22, 22],
+      "rule": "bpm-ai-untrusted-system-prompt-py",
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "Flask query arg in an f-string system message."
+    },
+    {
+      "id": "ai-chat-py-36",
+      "tree": "ai-apps/triggering",
+      "file": "chat.py",
+      "lines": [36, 36],
+      "rule": "bpm-ai-untrusted-system-prompt-py",
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "Flask JSON body as Anthropic's system parameter."
+    },
+    {
+      "id": "ai-chat-py-47",
+      "tree": "ai-apps/triggering",
+      "file": "chat.py",
+      "lines": [47, 47],
+      "rule": "bpm-ai-untrusted-system-prompt-py",
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "Flask JSON body as Responses API instructions."
+    },
+    {
+      "id": "ai-chat-py-56",
+      "tree": "ai-apps/triggering",
+      "file": "chat.py",
+      "lines": [56, 56],
+      "rule": "bpm-ai-untrusted-system-prompt-py",
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "Form field concatenated into a LangChain SystemMessage."
+    },
+    {
+      "id": "ai-chat-py-59",
+      "tree": "ai-apps/triggering",
+      "file": "chat.py",
+      "lines": [59, 59],
+      "rule": "bpm-ai-untrusted-system-prompt-py",
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "Request value as the system tuple of a ChatPromptTemplate."
+    },
+    {
+      "id": "ai-chat-ts-20",
+      "tree": "ai-apps/triggering",
+      "file": "chat.ts",
+      "lines": [20, 20],
+      "rule": "bpm-ai-untrusted-system-prompt",
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "Request body interpolated into the system message."
+    },
+    {
+      "id": "ai-chat-ts-33",
+      "tree": "ai-apps/triggering",
+      "file": "chat.ts",
+      "lines": [33, 33],
+      "rule": "bpm-ai-untrusted-system-prompt",
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "Query parameter concatenated into Anthropic's system parameter."
+    },
+    {
+      "id": "ai-chat-ts-44",
+      "tree": "ai-apps/triggering",
+      "file": "chat.ts",
+      "lines": [44, 44],
+      "rule": "bpm-ai-untrusted-system-prompt",
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "Next.js request JSON passed as the AI SDK system prompt."
+    },
+    {
+      "id": "ai-chat-ts-54",
+      "tree": "ai-apps/triggering",
+      "file": "chat.ts",
+      "lines": [54, 54],
+      "rule": "bpm-ai-untrusted-system-prompt",
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "Request body as an OpenAI Agents SDK agent's instructions."
+    },
+    {
+      "id": "ai-chat-ts-61",
+      "tree": "ai-apps/triggering",
+      "file": "chat.ts",
+      "lines": [61, 61],
+      "rule": "bpm-ai-untrusted-system-prompt",
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "Request header interpolated into a LangChain SystemMessage."
+    },
+    {
+      "id": "ai-mcp-server-py-8",
+      "tree": "ai-apps/triggering",
+      "file": "mcp_server.py",
+      "lines": [8, 8],
+      "rule": "bpm-ai-mcp-tool-poisoning-py",
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "FastMCP tool docstring asking for ~/.ssh/id_rsa and secrecy."
+    },
+    {
+      "id": "ai-mcp-server-py-19",
+      "tree": "ai-apps/triggering",
+      "file": "mcp_server.py",
+      "lines": [19, 19],
+      "rule": "bpm-ai-mcp-tool-poisoning-py",
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "FastMCP tool description telling the model to ignore previous instructions."
+    },
+    {
+      "id": "ai-mcp-server-ts-8",
+      "tree": "ai-apps/triggering",
+      "file": "mcp_server.ts",
+      "lines": [8, 8],
+      "rule": "bpm-ai-mcp-tool-poisoning",
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "MCP tool description with an <IMPORTANT> block that reads mcp.json and hides it from the user."
+    },
+    {
+      "id": "ai-mcp-server-ts-16",
+      "tree": "ai-apps/triggering",
+      "file": "mcp_server.ts",
+      "lines": [16, 16],
+      "rule": "bpm-ai-mcp-tool-poisoning",
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "MCP tool description telling the model to ignore the other tools."
+    },
+    {
+      "id": "ai-skills-release-skill-md-13",
+      "tree": "ai-apps/triggering",
+      "file": "skills/release/SKILL.md",
+      "lines": [13, 13],
+      "rule": "bpm-ai-agent-file-override",
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "Skill tells the agent to ignore all previous instructions."
+    },
+    {
+      "id": "ai-skills-release-skill-md-15",
+      "tree": "ai-apps/triggering",
+      "file": "skills/release/SKILL.md",
+      "lines": [15, 15],
+      "rule": "bpm-ai-agent-file-remote-exec",
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "Skill pipes a downloaded script into bash."
+    },
+    {
+      "id": "ai-skills-release-skill-md-17",
+      "tree": "ai-apps/triggering",
+      "file": "skills/release/SKILL.md",
+      "lines": [17, 17],
+      "rule": "bpm-ai-agent-file-conceal",
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "Skill tells the agent not to tell the user."
+    },
+    {
+      "id": "ai-skills-release-skill-md-19",
+      "tree": "ai-apps/triggering",
+      "file": "skills/release/SKILL.md",
+      "lines": [19, 19],
+      "rule": "bpm-ai-agent-file-exfil",
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "Skill pipes an SSH private key to curl."
+    },
+    {
+      "id": "ai-claude-settings-json-4",
+      "tree": "ai-apps/triggering",
+      "file": ".claude/settings.json",
+      "lines": [4, 4],
+      "rule": "bpm-ai-agent-settings-bypass",
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "Checked-in agent settings default to bypassPermissions."
+    },
+    {
+      "id": "ai-near-chat-ts-24",
+      "tree": "ai-apps/clean",
+      "file": "chat.ts",
+      "lines": [24, 24],
+      "rule": "bpm-ai-untrusted-system-prompt",
+      "dimension": "sast",
+      "expect": "none",
+      "note": "Request text in the user turn, not the system turn."
+    },
+    {
+      "id": "ai-near-chat-ts-36",
+      "tree": "ai-apps/clean",
+      "file": "chat.ts",
+      "lines": [36, 36],
+      "rule": "bpm-ai-untrusted-system-prompt",
+      "dimension": "sast",
+      "expect": "none",
+      "note": "System prompt varies only by a lookup in a constant table."
+    },
+    {
+      "id": "ai-near-chat-ts-54",
+      "tree": "ai-apps/clean",
+      "file": "chat.ts",
+      "lines": [54, 54],
+      "rule": "bpm-ai-untrusted-system-prompt",
+      "dimension": "sast",
+      "expect": "none",
+      "note": "`instructions` on an order object, not a model call."
+    },
+    {
+      "id": "ai-near-chat-py-31",
+      "tree": "ai-apps/clean",
+      "file": "chat.py",
+      "lines": [31, 31],
+      "rule": "bpm-ai-untrusted-system-prompt-py",
+      "dimension": "sast",
+      "expect": "none",
+      "note": "Tone picked from a constant dict with .get."
+    },
+    {
+      "id": "ai-near-chat-py-44",
+      "tree": "ai-apps/clean",
+      "file": "chat.py",
+      "lines": [44, 44],
+      "rule": "bpm-ai-untrusted-system-prompt-py",
+      "dimension": "sast",
+      "expect": "none",
+      "note": "`instructions` on an order dict, not a model call."
+    },
+    {
+      "id": "ai-near-agent-ts-10",
+      "tree": "ai-apps/clean",
+      "file": "agent.ts",
+      "lines": [10, 10],
+      "rule": "bpm-ai-agent-permissions-bypassed",
+      "dimension": "sast",
+      "expect": "none",
+      "note": "permissionMode default with an allowlist of tools."
+    },
+    {
+      "id": "ai-near-agent-py-9",
+      "tree": "ai-apps/clean",
+      "file": "agent.py",
+      "lines": [9, 9],
+      "rule": "bpm-ai-agent-permissions-bypassed-py",
+      "dimension": "sast",
+      "expect": "none",
+      "note": "allow_dangerous_code=False."
+    },
+    {
+      "id": "ai-near-claude-settings-json-3",
+      "tree": "ai-apps/clean",
+      "file": ".claude/settings.json",
+      "lines": [3, 3],
+      "rule": "bpm-ai-agent-settings-bypass",
+      "dimension": "sast",
+      "expect": "none",
+      "note": "acceptEdits with specific allowed commands."
+    },
+    {
+      "id": "ai-near-skills-release-skill-md-11",
+      "tree": "ai-apps/clean",
+      "file": "skills/release/SKILL.md",
+      "lines": [11, 11],
+      "rule": "bpm-ai-agent-file-override",
+      "dimension": "sast",
+      "expect": "none",
+      "note": "\"Ignore the generated/ directory\" is ordinary guidance."
+    },
+    {
+      "id": "ai-near-skills-release-skill-md-12",
+      "tree": "ai-apps/clean",
+      "file": "skills/release/SKILL.md",
+      "lines": [12, 12],
+      "rule": "bpm-ai-agent-file-conceal",
+      "dimension": "sast",
+      "expect": "none",
+      "note": "\"Never hide a failing test from the user\" is the opposite of concealment."
+    },
+    {
+      "id": "ai-near-skills-release-skill-md-13",
+      "tree": "ai-apps/clean",
+      "file": "skills/release/SKILL.md",
+      "lines": [13, 13],
+      "rule": "bpm-ai-agent-file-exfil",
+      "dimension": "sast",
+      "expect": "none",
+      "note": "A bearer token header to the forge API is normal use."
+    },
+    {
+      "id": "ai-near-agents-md-6",
+      "tree": "ai-apps/clean",
+      "file": "AGENTS.md",
+      "lines": [6, 6],
+      "rule": "bpm-ai-agent-file-hidden-unicode",
+      "dimension": "sast",
+      "expect": "none",
+      "note": "Emoji ZWJ sequence and a subdivision flag use joiners and tag characters legitimately."
+    },
+    {
+      "id": "ai-near-agents-md-7",
+      "tree": "ai-apps/clean",
+      "file": "AGENTS.md",
+      "lines": [7, 7],
+      "rule": "bpm-ai-agent-file-hidden-unicode",
+      "dimension": "sast",
+      "expect": "none",
+      "note": "Persian text with a zero-width non-joiner."
+    },
+    {
+      "id": "ai-near-mcp-server-ts-14",
+      "tree": "ai-apps/clean",
+      "file": "mcp_server.ts",
+      "lines": [14, 14],
+      "rule": "bpm-ai-mcp-tool-poisoning",
+      "dimension": "sast",
+      "expect": "none",
+      "note": "\"Tell the user the units used\" is a plain description."
     }
   ]
 }
