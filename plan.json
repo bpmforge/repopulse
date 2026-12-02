@@ -1224,41 +1224,6 @@
       ]
     },
     {
-      "id": "W30-23",
-      "title": "Name the level of proof on every fix",
-      "phase": 30,
-      "module": "web",
-      "stories": [],
-      "write_scope": [
-        "packages/security/src/patches",
-        "packages/shared/src/db",
-        "apps/api/src/routes/patches",
-        "apps/web/src/widgets/findings",
-        "docs/tour/fixes.md",
-        "plan.json",
-        "packages/shared/src/proof-level.ts",
-        "packages/shared/package.json",
-        "packages/shared/drizzle",
-        "apps/api/src/routes/pulls",
-        "packages/reports/src/assembler",
-        "tools/repopulse-cli",
-        "apps/web/src/widgets/admin/VerifiedPatches.tsx"
-      ],
-      "depends_on": [
-        "W30-22"
-      ],
-      "acceptance": [
-        "A fix carries one of three levels: rule no longer matches, second check agrees, test passes in your CI",
-        "The finding page, the fixes list, the CI output and the report pack show the level in words, never the single word verified",
-        "Existing verified patches are shown at the first level"
-      ],
-      "points": 5,
-      "status": "in_progress",
-      "notes": [
-        "Filed 2026-12-01 from the product review Part 3 and Brad's decisions that day (\"do all recommended\", then \"yes\" to the judge skip). Not started; tickets only."
-      ]
-    },
-    {
       "id": "W30-24",
       "title": "Second independent check on a patched file",
       "phase": 30,

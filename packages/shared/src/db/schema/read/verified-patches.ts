@@ -74,6 +74,11 @@ export const verifiedPatches = pgTable(
      * drive "when did this scanner last run on this repo", and a one-file
      * verification run must not read as the repository's last full scan.
      */
+    /**
+     * W30-23: how much a kept fix has been proven (shared/proof-level.ts):
+     * rule_cleared, second_check or ci_tests. NULL on a patch not kept.
+     */
+    proofLevel: text('proof_level'),
     verificationRuns: jsonb('verification_runs').$type<Record<string, unknown>[]>(),
     requestedBy: bigint('requested_by', { mode: 'number' }).references(() => users.id, {
       onDelete: 'set null',
@@ -94,5 +99,9 @@ export const verifiedPatches = pgTable(
       sql`${t.status} in ('pending', 'verified', 'rejected', 'failed')`,
     ),
     check('verified_patches_tier_check', sql`${t.tier} in (2, 3)`),
+    check(
+      'verified_patches_proof_level_check',
+      sql`${t.proofLevel} is null or ${t.proofLevel} in ('rule_cleared', 'second_check', 'ci_tests')`,
+    ),
   ],
 );

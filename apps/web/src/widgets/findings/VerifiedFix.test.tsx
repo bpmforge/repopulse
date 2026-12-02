@@ -66,7 +66,11 @@ describe('VerifiedFix', () => {
     Object.assign(navigator, { clipboard: { writeText } });
     render(<VerifiedFix findingId={5} />);
 
-    expect(screen.getByText('Verified fix')).toBeTruthy();
+    // W30-23: the level of proof in words (none sent: the first level).
+    expect(screen.getByTestId('verified-fix-badge')).toHaveTextContent(
+      'Fix: rule no longer matches',
+    );
+    expect(screen.queryByText(/^verified/i)).toBeNull();
     const note = screen.getByTestId('verified-fix-note').textContent ?? '';
     expect(note).toContain('Re-scanned');
     expect(note).toContain('abcdef1');
@@ -233,6 +237,30 @@ describe('VerifiedFix', () => {
     );
     const region = within(screen.getByTestId('verified-fix-diff')).getByRole('region');
     expect(region.getAttribute('tabindex')).toBe('0');
+  });
+
+  // W30-23: a fix that passed the user's CI says so instead of "not tested".
+  it('names a higher level of proof, and drops "not tested" once CI tests passed', () => {
+    respond({
+      eligible: true,
+      patch: {
+        ...base,
+        status: 'verified',
+        diff: DIFF,
+        filename: 'x.patch',
+        proof: {
+          level: 'ci_tests',
+          label: 'Tests pass in your CI',
+          sentence: 'The rule no longer matches the patched file, and your own tests passed.',
+        },
+      },
+    });
+    render(<VerifiedFix findingId={5} />);
+    expect(screen.getByTestId('verified-fix-badge')).toHaveTextContent(
+      'Fix: tests pass in your ci',
+    );
+    expect(screen.getByTestId('verified-fix-limits')).toHaveTextContent(/your own tests passed/);
+    expect(screen.getByTestId('verified-fix-limits')).not.toHaveTextContent(/Not tested/);
   });
 
   // W20-11 (UX_TODO AI-66): an admin can see the diff that failed, collapsed.

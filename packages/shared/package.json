@@ -11,7 +11,8 @@
     "./url-state": "./src/urlState.ts",
     "./dimensions": "./src/dimensions.ts",
     "./health-band": "./src/healthBand.ts",
-    "./code-kind": "./src/code-kind.ts"
+    "./code-kind": "./src/code-kind.ts",
+    "./proof-level": "./src/proof-level.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

@@ -253,16 +253,16 @@ function Suggestion({
       <p className="text-sm text-fg-muted" data-testid="ai-patch">
         {s.patch.status === 'verified' && s.patch.diff ? (
           <>
-            A patch was proposed and verified by re-scanning. See{' '}
+            A patch was proposed, re-scanned and kept. See{' '}
             <button
               type="button"
               className={JUMP_LINK}
               data-testid="ai-jump-verified-fix"
               onClick={() => jumpTo('finding-verified-fix')}
             >
-              Verified fix
-            </button>
-            .
+              Suggested change
+            </button>{' '}
+            for how far it was proven.
           </>
         ) : s.patch.status === 'not_attempted' || !s.patch.status ? (
           'No patch was proposed or proven for this suggestion.'

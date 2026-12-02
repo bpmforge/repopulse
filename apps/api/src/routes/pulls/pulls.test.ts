@@ -604,6 +604,7 @@ describeIfLiveInfra('CI pull: PR findings API + read-only CI token (W18-18)', ()
         'experimental',
         'file',
         'first_seen_at',
+        'fix',
         'found_by',
         'id',
         'introduced_by_pr',
@@ -632,6 +633,40 @@ describeIfLiveInfra('CI pull: PR findings API + read-only CI token (W18-18)', ()
     expect(first.found_by).toMatchObject({ kind: expect.stringMatching(/scanner|model|imported/) });
     if ((first.found_by as { kind: string }).kind === 'scanner') {
       expect(first.found_by).toMatchObject({ scanner: first.scanner_key });
+    }
+    expect(first.fix).toBeNull();
+  });
+
+  // W30-23: a ready fix reaches CI named by its level of proof, in words.
+  it('names a ready fix by its level of proof, never the bare word verified', async () => {
+    const before = (await get(findingsUrl(repoA), { token })).json() as {
+      items: { id: number }[];
+    };
+    const target = before.items[0]!.id;
+    const [patch] = await db
+      .insert(read.verifiedPatches)
+      .values({
+        workspaceId,
+        repoId: repoA,
+        findingId: target,
+        commitSha: 'w30-23-ci',
+        targetDedupKey: 'w30-23-ci-key',
+        status: 'verified',
+        proofLevel: 'rule_cleared',
+      })
+      .returning();
+    try {
+      const after = (await get(findingsUrl(repoA), { token })).json() as {
+        items: { id: number; fix: unknown }[];
+      };
+      expect(after.items.find((i) => i.id === target)!.fix).toEqual({
+        proof_level: 'rule_cleared',
+        proof: 'Rule no longer matches',
+        commit_sha: 'w30-23-ci',
+      });
+      expect(after.items.filter((i) => i.fix !== null)).toHaveLength(1);
+    } finally {
+      await db.delete(read.verifiedPatches).where(eq(read.verifiedPatches.id, patch!.id));
     }
   });
 

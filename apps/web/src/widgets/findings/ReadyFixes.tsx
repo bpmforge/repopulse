@@ -1,4 +1,5 @@
 import { ErrorNote } from '../../components/index.js';
+import { proofOf, type ProofView } from './VerifiedFix.js';
 import { useApiQuery } from '../../api/useApiQuery.js';
 import { FindingSeverityBadge } from './FindingSeverity.js';
 
@@ -29,6 +30,8 @@ export interface ReadyFix {
   model_id: string | null;
   drafted_by: 'auto' | 'person';
   finished_at: string | null;
+  /** W30-23: how far the fix was proven, in words. */
+  proof?: ProofView;
 }
 
 export interface ReadyFixesResponse {
@@ -66,9 +69,10 @@ export function ReadyFixes({
         Fixes ready to apply ({items.length})
       </h2>
       <p className="mt-1 text-sm text-fg-muted">
-        Each fix was applied to the scanned commit and re-scanned: the finding cleared and nothing
-        new fired. Open one to copy or download the patch and apply it with your own tools; Repo
-        Pulse does not change your repository.
+        Each fix was applied to the scanned commit and re-scanned, and each says how far it was
+        proven: &ldquo;rule no longer matches&rdquo; means the finding cleared and nothing new
+        fired, with no build or tests run. Open one to copy or download the patch and apply it with
+        your own tools; Repo Pulse does not change your repository.
       </p>
       <ul className="mt-2 divide-y divide-border">
         {items.map((f) => (
@@ -87,6 +91,13 @@ export function ReadyFixes({
               {f.line_start !== null ? `:${f.line_start}` : ''}
             </span>
             <span className="text-xs text-fg-muted">{f.repo.name}</span>
+            <span
+              className="text-xs text-fg"
+              data-testid={`ready-fix-proof-${f.finding_id}`}
+              data-proof-level={proofOf(f).level}
+            >
+              Fix: {proofOf(f).label.toLowerCase()}
+            </span>
             {f.verify_status === 'confirmed' ? (
               <span className="text-xs text-fg-muted">AI-confirmed</span>
             ) : null}

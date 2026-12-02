@@ -1,5 +1,27 @@
-import { and, desc, eq, gte, inArray, isNotNull, isNull, lt, max, ne, or, sql, type SQL } from 'drizzle-orm';
-import { facts, read, security, type Database } from '@repopulse/shared';
+import {
+  and,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  max,
+  ne,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
+import {
+  PROOF_LEVEL_LABEL,
+  facts,
+  proofLevelOf,
+  read,
+  security,
+  type Database,
+  type ProofLevel,
+} from '@repopulse/shared';
 import {
   BUILTIN_SCANNERS,
   PR_CONDITIONAL_SCANNERS,
@@ -85,6 +107,12 @@ export interface PrFindingItem {
   last_seen_at: string;
   /** W21-01: the same attribution GET /findings gives, for the same label. */
   found_by: FoundBy;
+  /**
+   * W30-23: a fix ready for this finding, with its level of proof in words
+   * (never the bare word "verified"); null when there is none. The patch
+   * itself is read in Repo Pulse, never written to the pull request.
+   */
+  fix: { proof_level: ProofLevel; proof: string; commit_sha: string } | null;
 }
 
 export interface PrFindingsResult {
@@ -367,6 +395,38 @@ export async function prFindings(
 
   const page = rows.slice(0, q.limit);
   const last = page.at(-1);
+  // W30-23: the newest kept fix per finding on this page (workspace-filtered).
+  const fixes = new Map<number, NonNullable<PrFindingItem['fix']>>();
+  if (page.length > 0) {
+    const patches = await db
+      .select({
+        findingId: read.verifiedPatches.findingId,
+        status: read.verifiedPatches.status,
+        proofLevel: read.verifiedPatches.proofLevel,
+        commitSha: read.verifiedPatches.commitSha,
+      })
+      .from(read.verifiedPatches)
+      .where(
+        and(
+          eq(read.verifiedPatches.workspaceId, q.workspaceId),
+          eq(read.verifiedPatches.status, 'verified'),
+          inArray(
+            read.verifiedPatches.findingId,
+            page.map((r) => r.id),
+          ),
+        ),
+      )
+      .orderBy(desc(read.verifiedPatches.id));
+    for (const p of patches) {
+      const level = proofLevelOf(p);
+      if (level === null || fixes.has(p.findingId)) continue;
+      fixes.set(p.findingId, {
+        proof_level: level,
+        proof: PROOF_LEVEL_LABEL[level],
+        commit_sha: p.commitSha,
+      });
+    }
+  }
   return {
     pull: {
       number: pr.number,
@@ -409,6 +469,7 @@ export async function prFindings(
         first_seen_at: r.firstSeenAt.toISOString(),
         last_seen_at: r.lastSeenAt.toISOString(),
         found_by: foundByOf(r),
+        fix: fixes.get(r.id) ?? null,
       };
     }),
     next_cursor: rows.length > q.limit && last ? encodePrCursor(last) : null,

@@ -1,4 +1,9 @@
 import { useState } from 'react';
+import {
+  PROOF_LEVEL_LABEL,
+  PROOF_LEVEL_SENTENCE,
+  type ProofLevel,
+} from '@repopulse/shared/proof-level';
 import { ErrorNote } from '../../components/index.js';
 import { DiffView } from '../../components/code/index.js';
 import { useApiMutation, useApiQuery, queryKeyFor } from '../../api/useApiQuery.js';
@@ -22,6 +27,24 @@ import { pausedLine, type AiPause } from './aiContracts.js';
 // whether the file leaves the network. The `patch` role can be routed to a
 // hosted vendor; "your configured model" did not say so.
 
+/** W30-23: how far a fix was proven, in words (the server's shared/proof-level.ts). */
+export interface ProofView {
+  level: ProofLevel;
+  label: string;
+  sentence: string;
+}
+
+/** A kept fix's proof; the first level when an older server sent none. */
+export function proofOf(p: { proof?: ProofView | null }): ProofView {
+  return (
+    p.proof ?? {
+      level: 'rule_cleared',
+      label: PROOF_LEVEL_LABEL.rule_cleared,
+      sentence: PROOF_LEVEL_SENTENCE.rule_cleared,
+    }
+  );
+}
+
 export interface PatchView {
   id: number;
   status: 'pending' | 'verified' | 'rejected' | 'failed';
@@ -33,6 +56,8 @@ export interface PatchView {
   filename?: string;
   model_id?: string | null;
   verification?: { rule_sets: string[]; runs: number };
+  /** W30-23: present on a kept fix. */
+  proof?: ProofView;
   /** Present only for an admin. */
   reason?: string | null;
   reason_code?: string | null;
@@ -235,6 +260,7 @@ export function VerifiedFix({ findingId }: { findingId: number }) {
   if (patch?.status === 'verified' && patch.diff) {
     const diff = patch.diff;
     const ruleSets = (patch.verification?.rule_sets ?? []).map((k) => RULE_SET_LABEL[k] ?? k);
+    const proof = proofOf(patch);
     const copy = () => {
       const clipboard = navigator.clipboard;
       if (!clipboard) {
@@ -255,9 +281,11 @@ export function VerifiedFix({ findingId }: { findingId: number }) {
               <span
                 className="inline-flex items-center gap-1 rounded-sm bg-ok/15 px-2 py-1 text-xs font-medium text-ok"
                 data-testid="verified-fix-badge"
+                data-proof-level={proof.level}
               >
                 <span aria-hidden="true">✓</span>
-                <span>Verified fix</span>
+                {/* W30-23: the level of proof, never the bare word "verified". */}
+                <span>Fix: {proof.label.toLowerCase()}</span>
               </span>
             </div>
             <p className="text-sm text-fg-muted" data-testid="verified-fix-note">
@@ -293,10 +321,16 @@ export function VerifiedFix({ findingId }: { findingId: number }) {
         </div>
         {/* W20-11 (UX_TODO AI-45): "verified" proves the rules stop firing on
             this file, nothing more; said next to the diff, where it is read. */}
-        <p className="text-sm text-fg" data-testid="verified-fix-limits">
-          <strong>Not tested:</strong> the code was not built and no tests were run, so this change
-          may alter behaviour. Run your tests before merging it.
-        </p>
+        {proof.level === 'ci_tests' ? (
+          <p className="text-sm text-fg" data-testid="verified-fix-limits">
+            {proof.sentence}
+          </p>
+        ) : (
+          <p className="text-sm text-fg" data-testid="verified-fix-limits">
+            <strong>Not tested:</strong> the code was not built and no tests were run, so this
+            change may alter behaviour. Run your tests before merging it.
+          </p>
+        )}
         {/* W26-02: the shared diff view, so a reader picks unified, split or
             the raw patch, with changed words marked; the choice is kept per
             browser. Its scrolling body is a focusable region (W20-11, AI-46). */}

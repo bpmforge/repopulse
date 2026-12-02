@@ -1,5 +1,12 @@
 import { and, desc, eq, gte, inArray, isNotNull, lte, sql } from 'drizzle-orm';
-import { core, read, security, type Database } from '@repopulse/shared';
+import {
+  PROOF_LEVEL_LABEL,
+  core,
+  proofLevelOf,
+  read,
+  security,
+  type Database,
+} from '@repopulse/shared';
 import { SECURITY_DIMENSIONS } from '@repopulse/insights';
 import type { ReportSection } from '../types/index.js';
 import type { ChainAppendixEntry, ScannerPosture } from '../types/security-posture.js';
@@ -97,6 +104,37 @@ export async function securityPostureSections(
       ),
     );
 
+  // W30-23: a fix ready for a finding, named by its level of proof. Only
+  // fixes finished by the snapshot informed this report.
+  const fixOf = new Map<number, string>();
+  if (findings.length > 0) {
+    const patches = await db
+      .select({
+        findingId: read.verifiedPatches.findingId,
+        status: read.verifiedPatches.status,
+        proofLevel: read.verifiedPatches.proofLevel,
+      })
+      .from(read.verifiedPatches)
+      .where(
+        and(
+          eq(read.verifiedPatches.workspaceId, params.workspaceId),
+          eq(read.verifiedPatches.status, 'verified'),
+          inArray(
+            read.verifiedPatches.findingId,
+            findings.map((f) => f.id),
+          ),
+          lte(read.verifiedPatches.finishedAt, params.snapshotAt),
+        ),
+      )
+      .orderBy(desc(read.verifiedPatches.id));
+    for (const p of patches) {
+      const level = proofLevelOf(p);
+      if (level !== null && !fixOf.has(p.findingId)) {
+        fixOf.set(p.findingId, `fix ready: ${PROOF_LEVEL_LABEL[level].toLowerCase()}`);
+      }
+    }
+  }
+
   sections.push(
     findings.length > 0
       ? {
@@ -115,6 +153,7 @@ export async function securityPostureSections(
             'Rule',
             'Age',
             'Verification',
+            'Fix',
           ],
           findingIdColumn: 0,
           rows: findings
@@ -138,6 +177,8 @@ export async function securityPostureSections(
               // and one a second model confirmed are different claims, and a
               // security document that flattens them overstates its case.
               f.verifyStatus,
+              // W30-23: the level of proof in words, never "verified" alone.
+              fixOf.get(f.id) ?? 'none',
             ]),
         }
       : {

@@ -30,4 +30,4 @@ When the code no longer has the problem, the next scan resolves the finding on i
 
 ---
 
-Next tour: [Review and apply verified fixes](fixes.md) · [All tours](README.md)
+Next tour: [Review and apply fixes](fixes.md) · [All tours](README.md)

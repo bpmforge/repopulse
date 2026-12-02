@@ -286,6 +286,24 @@ describe('toMarkdown', () => {
     expect(md).not.toMatch(/grade|score/i);
   });
 
+  // W30-23: a ready fix is named by its level of proof, never "verified" alone.
+  it('names a ready fix by its level of proof, in words', () => {
+    const r = result([
+      finding({
+        id: 42,
+        fix: { proof_level: 'rule_cleared', proof: 'Rule no longer matches', commit_sha: 'abc' },
+      }),
+    ]);
+    const md = toMarkdown(r, evaluate(r, config()), config());
+    expect(md).toContain(
+      `**Fix ready in RepoPulse** (rule no longer matches): [copy the patch](${config().server}/findings?finding=42).`,
+    );
+    expect(md).not.toMatch(/verified/i);
+    const sarif = toSarif(r, config());
+    const props = (sarif.runs[0]!.results[0] as { properties: Record<string, unknown> }).properties;
+    expect(props['fixReady']).toBe('Rule no longer matches');
+  });
+
   // W20-08 (UX_TODO FND-50): every row links back to its finding, and the
   // comment says how a wrong finding stops failing the build.
   it('links each finding to RepoPulse and says how to clear a false positive', () => {

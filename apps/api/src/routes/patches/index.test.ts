@@ -350,6 +350,9 @@ describeIfLiveInfra('verified-patch routes (W18-19)', () => {
     expect(patch.diff).toContain('+++ b/src/run.js');
     expect(patch.filename).toBe(`repopulse-finding-${findingId}-run.js.patch`);
     expect(patch.verification).toEqual({ rule_sets: ['semgrep_pack'], runs: 2 });
+    // W30-23: a fix stored before the level existed reads at the first level.
+    expect(patch.proof).toMatchObject({ level: 'rule_cleared', label: 'Rule no longer matches' });
+    expect(patch.proof.sentence).toMatch(/no tests were run/);
     // The reason is an admin's; a member does not get it even for a good patch.
     expect(patch).not.toHaveProperty('reason');
   });
@@ -529,6 +532,13 @@ describeIfLiveInfra('verified-patch routes (W18-19)', () => {
     expect(body.items[0]!.finding.title).toEqual(expect.any(String));
     expect(body.items[0]!.finding.file).toEqual(expect.any(String));
     expect(body.items[0]!.repo.id).toEqual(expect.any(Number));
+    // W30-23: a rejected attempt has no level of proof; a kept one names it.
+    expect((body.items[0] as { proof?: unknown }).proof).toBeNull();
+    await setRow({ status: 'verified', proofLevel: 'second_check', commitSha: 'c'.repeat(40) });
+    const kept = (
+      await app.inject({ method: 'GET', url: '/admin/patches', headers: as('admin') })
+    ).json() as { items: { proof: { label: string } | null }[] };
+    expect(kept.items[0]!.proof?.label).toBe('Second check agrees');
   });
   // W20-11 (UX_TODO AI-65): a member sees why a draft could not be made when
   // the reason is not sensitive, and nothing more.
@@ -605,6 +615,8 @@ describeIfLiveInfra('verified-patch routes (W18-19)', () => {
           commit_sha: SHA,
           drafted_by: 'auto',
           repo: { id: repoId, name: 'patches' },
+          // W30-23: the level of proof in words.
+          proof: expect.objectContaining({ level: 'rule_cleared' }),
         }),
       ]);
       expect((await ready(`?repo_id=${repoId}`)).json().items).toHaveLength(1);

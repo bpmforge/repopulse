@@ -1,7 +1,16 @@
 import { and, desc, eq, gte, inArray, isNotNull, lt, sql } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Queue } from 'bullmq';
-import { auditLog, core, read, type Database } from '@repopulse/shared';
+import {
+  PROOF_LEVEL_LABEL,
+  PROOF_LEVEL_SENTENCE,
+  auditLog,
+  core,
+  proofLevelOf,
+  read,
+  type Database,
+  type ProofLevel,
+} from '@repopulse/shared';
 import { QUEUE, createQueue, createRedisConnection, type QueueName } from '@repopulse/ingest';
 import { resolvePatchTarget } from '@repopulse/security';
 import { sendProblem } from '../../lib/problem.js';
@@ -58,6 +67,15 @@ function fail(
 
 type PatchRow = typeof read.verifiedPatches.$inferSelect;
 
+/**
+ * W30-23: a kept fix's level of proof, in words. Every surface that shows a
+ * fix carries this rather than the single word "verified", which claimed
+ * more than the re-scan checked.
+ */
+export function proofView(level: ProofLevel) {
+  return { level, label: PROOF_LEVEL_LABEL[level], sentence: PROOF_LEVEL_SENTENCE[level] };
+}
+
 /** The file name a downloaded patch gets: the finding's file, made safe for a filename. */
 function patchFilename(file: string, findingId: number): string {
   const base = file.split('/').pop() ?? 'fix';
@@ -90,6 +108,7 @@ export function patchView(row: PatchRow, file: string, isAdmin: boolean) {
       diff: row.diff,
       filename: patchFilename(file, row.findingId),
       model_id: row.modelId,
+      proof: proofView(proofLevelOf(row) ?? 'rule_cleared'),
       verification: {
         // The re-scan, in summary: which rule sets ran on the original and the
         // patched file. Enough for "re-scanned with what?" without the noise.
@@ -424,6 +443,7 @@ export default async function patchRoutes(
         findingId: read.verifiedPatches.findingId,
         commitSha: read.verifiedPatches.commitSha,
         modelId: read.verifiedPatches.modelId,
+        proofLevel: read.verifiedPatches.proofLevel,
         requestedBy: read.verifiedPatches.requestedBy,
         finishedAt: read.verifiedPatches.finishedAt,
         title: read.findings.title,
@@ -484,6 +504,7 @@ export default async function patchRoutes(
         repo: { id: r.repoId, name: r.repoName ?? `repository ${r.repoId}` },
         commit_sha: r.commitSha,
         model_id: r.modelId,
+        proof: proofView(proofLevelOf({ status: 'verified', proofLevel: r.proofLevel })!),
         // No person asked: the after-judge step drafted it (W22-09).
         drafted_by: r.requestedBy === null ? 'auto' : 'person',
         finished_at: r.finishedAt?.toISOString() ?? null,
@@ -533,6 +554,7 @@ export default async function patchRoutes(
         id: read.verifiedPatches.id,
         findingId: read.verifiedPatches.findingId,
         status: read.verifiedPatches.status,
+        proofLevel: read.verifiedPatches.proofLevel,
         reasonCode: read.verifiedPatches.reasonCode,
         reason: read.verifiedPatches.reason,
         modelId: read.verifiedPatches.modelId,
@@ -614,6 +636,10 @@ export default async function patchRoutes(
         id: r.id,
         finding_id: r.findingId,
         status: r.status,
+        proof: (() => {
+          const level = proofLevelOf(r);
+          return level === null ? null : proofView(level);
+        })(),
         reason_code: r.reasonCode,
         reason: r.reason,
         model_id: r.modelId,

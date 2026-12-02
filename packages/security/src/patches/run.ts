@@ -267,6 +267,8 @@ export async function runPatchDraft(deps: PatchDraftDeps): Promise<PatchDraftRes
             ...drafted,
             diff: applied.canonicalDiff,
             verificationRuns: verdict.runs as unknown as Record<string, unknown>[],
+            // W30-23: what the re-scan proves, named; never a bare "verified".
+            proofLevel: verdict.status === 'verified' ? 'rule_cleared' : null,
           },
         );
       },

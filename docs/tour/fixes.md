@@ -1,6 +1,14 @@
-# Review and apply verified fixes
+# Review and apply fixes
 
 A model drafts the patch; RepoPulse applies it to the scanned commit and re-runs every rule. You only see it if the finding clears and nothing new appears. Patches that fail are refused, with the reason, and nothing is ever written to your repository.
+
+Each fix names how far it was proven, in words, never as a bare "verified" (W30-23):
+
+- **Rule no longer matches**: the rule was re-run on the patched file and no longer fires, and no new finding appeared. The code was not built and no tests were run. Every fix has at least this level, including those made before the levels existed.
+- **Second check agrees**: a second, independent check also finds the problem gone.
+- **Tests pass in your CI**: your own tests passed with the fix applied.
+
+The finding page, the fixes list, the CI comment and the security posture report all show the level. The screenshots below were taken before the levels were added, so they still show the older "Verified fix" badge.
 
 **For:** Developer, Security engineer, Engineering lead · **6 steps** · [All tours](README.md)
 
@@ -8,7 +16,7 @@ A model drafts the patch; RepoPulse applies it to the scanned commit and re-runs
 
 ## 1. Fixes ready to apply
 
-The findings list opens with the fixes that passed: here 2, one in saleor and one in gin (`context.go:1196`, an error thrown away), each AI-confirmed. Open one to read its patch.
+The findings list opens with the fixes that passed: here 2, one in saleor and one in gin (`context.go:1196`, an error thrown away), each AI-confirmed. Each row now names its level of proof, for example "Fix: rule no longer matches". Open one to read its patch.
 
 ![Fixes ready to apply](images/fixes-01-ready.webp)
 
@@ -32,7 +40,7 @@ The **Suggested change** card says what was re-run (security, logging, performan
 
 ## 5. See every attempt, not just the wins
 
-**Settings → Verified fixes** keeps a log of every draft: here 2 verified and 1 rejected, filterable by outcome, model and repository, each with the reason it passed or failed.
+**Settings → Verified fixes** keeps a log of every draft: here 2 kept and 1 rejected, filterable by outcome, model and repository. A kept one names its level of proof, and a rejected one gives the reason it failed.
 
 ![See every attempt, not just the wins](images/fixes-05-log.webp)
 

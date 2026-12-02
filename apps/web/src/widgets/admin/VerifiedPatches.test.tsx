@@ -73,6 +73,8 @@ describe('VerifiedPatches (W18-29)', () => {
     expect(screen.getByTestId('patch-reason-2')).toHaveTextContent('raised a new logging finding');
     expect(screen.queryByTestId('patch-reason-1')).toBeNull();
     expect(screen.getByTestId('patch-1')).toHaveTextContent('payments · src/a.ts · Tier 2');
+    // W30-23: a kept fix names its level of proof (the first, when none was sent).
+    expect(screen.getByTestId('patch-1')).toHaveTextContent('kept: rule no longer matches');
   });
 
   it('empty: nobody has asked for a fix yet, and how one is asked for', () => {

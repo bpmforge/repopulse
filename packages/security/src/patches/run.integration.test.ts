@@ -276,6 +276,8 @@ describeIfLiveInfra('runPatchDraft (W18-19)', () => {
     expect(row.status).toBe('verified');
     expect(row.diff).toContain('+  return JSON.parse(cmd);');
     expect(row.modelId).toBe('stub-model@1');
+    // W30-23: a re-scanned fix is recorded at the first level of proof.
+    expect(row.proofLevel).toBe('rule_cleared');
     // W30-22: the parse check, then one run per state.
     expect(row.verificationRuns).toHaveLength(3);
     expect(row.verificationRuns![0]).toMatchObject({
@@ -306,6 +308,7 @@ describeIfLiveInfra('runPatchDraft (W18-19)', () => {
     expect(result.status).toBe('rejected');
     const row = await rowOf(id);
     expect(row.status).toBe('rejected');
+    expect(row.proofLevel).toBeNull();
     expect(row.reasonCode).toBe('new_finding');
     expect(row.reason).toContain('bpm-inner-html');
   });

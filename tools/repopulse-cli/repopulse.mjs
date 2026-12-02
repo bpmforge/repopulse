@@ -53,6 +53,8 @@ export const SEVERITIES = /** @type {const} */ (['info', 'low', 'medium', 'high'
  * @property {string} status
  * @property {boolean} introduced_by_pr
  * @property {boolean} seen_at_head
+ * @property {{ proof_level: string, proof: string, commit_sha: string } | null} [fix]
+ *   W30-23: a fix ready in Repo Pulse, with its level of proof in words.
  */
 
 /**
@@ -450,6 +452,7 @@ export function toSarif(result, config) {
               dimension: f.dimension,
               experimental: f.experimental,
               suggestedFix: f.suggested_fix,
+              ...(f.fix ? { fixReady: f.fix.proof } : {}),
             },
           };
           // A repository-level finding (a vulnerable dependency) has no file;
@@ -568,6 +571,13 @@ export function toMarkdown(result, verdict, config) {
     lines.push(fenced(f.evidence));
     lines.push('');
     if (f.suggested_fix) lines.push(`**Suggested fix:** ${f.suggested_fix.replace(/\r?\n/g, ' ')}`);
+    // W30-23: a fix is named by how far it was proven, never "verified" alone.
+    if (f.fix) {
+      lines.push('');
+      lines.push(
+        `**Fix ready in RepoPulse** (${cell(f.fix.proof.toLowerCase())}): [copy the patch](${findingUrl(config, f.id)}).`,
+      );
+    }
     lines.push('</details>');
   }
   lines.push('');

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PROOF_LEVEL_LABEL } from '@repopulse/shared/proof-level';
 import { Link } from '@tanstack/react-router';
 import { WidgetFrame, frameState } from '../../components/index.js';
 import { useApiQuery } from '../../api/useApiQuery.js';
@@ -18,6 +19,8 @@ export interface PatchAttempt {
   id: number;
   finding_id: number;
   status: 'pending' | 'verified' | 'rejected' | 'failed';
+  /** W30-23: a kept fix's level of proof, in words; null otherwise. */
+  proof?: { level: string; label: string; sentence: string } | null;
   reason_code: string | null;
   reason: string | null;
   model_id: string | null;
@@ -44,7 +47,8 @@ interface Gateway {
 }
 
 const STATUS_WORD: Record<PatchAttempt['status'], string> = {
-  verified: 'verified',
+  // W30-23: a row adds its level of proof; never "verified" alone.
+  verified: 'kept',
   rejected: 'rejected',
   failed: 'failed to run',
   pending: 'in progress',
@@ -227,7 +231,9 @@ export function VerifiedPatches() {
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
                     <span className="text-xs whitespace-nowrap text-fg-muted">
                       <span aria-hidden="true">{STATUS_MARK[p.status]} </span>
-                      {STATUS_WORD[p.status]}
+                      {p.status === 'verified'
+                        ? `kept: ${(p.proof?.label ?? PROOF_LEVEL_LABEL.rule_cleared).toLowerCase()}`
+                        : STATUS_WORD[p.status]}
                     </span>
                     <Link
                       to="/findings"
