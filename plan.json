@@ -975,7 +975,14 @@
         "packages/security/src/patches",
         "apps/api/src/workers/ai-fix.ts",
         "apps/api/src/workers/second-model.ts",
-        "plan.json"
+        "plan.json",
+        "apps/api/src/workers/patch-processor.ts",
+        "apps/api/src/workers/index.ts",
+        "apps/api/src/routes/patches",
+        "packages/shared/drizzle",
+        "packages/shared/src/db/schema/read",
+        "packages/shared/src/proof-level.ts",
+        "docs/API_DESIGN.md"
       ],
       "depends_on": [
         "W30-23"
@@ -987,9 +994,10 @@
         "Agreement and disagreement counts are recorded per model"
       ],
       "points": 8,
-      "status": "todo",
+      "status": "in_progress",
       "notes": [
-        "Filed 2026-12-01 from the product review Part 3 and Brad's decisions that day (\"do all recommended\", then \"yes\" to the judge skip). Not started; tickets only."
+        "Filed 2026-12-01 from the product review Part 3 and Brad's decisions that day (\"do all recommended\", then \"yes\" to the judge skip). Not started; tickets only.",
+        "2026-12-02 claimed."
       ]
     },
     {
