@@ -85,6 +85,32 @@ candidate (tested). A person reads the kept rules in the pull request that adds 
 Seven hand-written pairs whose weakness is plain are an easy test; the real first batch
 is on public CVE pairs, picked and fetched on the Mac.
 
+## Measuring wide (W30-29)
+
+`rule-lab:measure --server <lab install> --results <runner results.json> --cli <model>`
+reads every shadow hit the Lab install holds for the repositories a runner pass scanned
+(`GET /findings?experimental=only`, per rule and repository) and puts each to the
+product's AI judge, one hit per call, up to `--max-per-rule` (default 30, an even spread).
+The hit's code is the context the install stored at scan time; nothing is fetched from a
+forge. Real, false and unsure are counted per rule, with the judge's calls and tokens.
+
+It writes three files:
+
+- `packages/security/src/rules/lab-measured.data.ts`: the judged counts. A rule with at
+  least 20 hits judged real or false, under 20% false (the install's own promotion bar),
+  **starts live on a new install** (shadow.ts, as the starter set does); every other rule
+  starts in shadow.
+- `docs/benchmarks/rule-lab.md`: the table, with calls and tokens.
+- `docs/benchmarks/rule-precision.md`: every rule the packs ship with its benchmark
+  precision and its Lab precision side by side, never blended, or "not measured".
+  Published with each rulepack release (`rule-lab:measure --render-only` regenerates it
+  from the committed data after `bench`).
+
+**A Lab result decides the starting state only** (Brad, 2026-12-01). After that the install
+decides: an admin's registry row wins, and a rule live by Lab evidence is flagged for
+demotion on that install once it has 20 findings there with 20% or more marked false, the
+same gate it was let in by (a tighter line than the 50% for any other live rule).
+
 ## The install
 
 A bpmforge install that holds no customer data: its own workspace, its own read-only

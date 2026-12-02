@@ -4,6 +4,7 @@ import { RULE_STATUSES, type RuleStatus } from './schema.js';
 import { isHandCheckedRule } from './hand-checked.js';
 import { isStarterRule } from './starter-set.js';
 import { isThirdPartyRule } from './third-party.js';
+import { isLabLiveRule } from './lab-measured.js';
 
 // Shadow mode for rules that ship in a PACK FILE (W18-13, CODE_HEALTH_SUITE.md
 // §8.2).
@@ -27,7 +28,10 @@ const KNOWN = new Set<string>(RULE_STATUSES);
 
 /** Live by measured evidence: the starter set (W21-04) or the hand-check (W21-20). */
 function shipsLiveByEvidence(ruleId: string): boolean {
-  return isStarterRule(ruleId) || isHandCheckedRule(ruleId);
+  // W30-29: or its Rule Lab hits on public projects cleared the install's own
+  // promotion bar (lab-measured.ts). A starting state only: the registry row
+  // and the install's own demotion flag still decide after that.
+  return isStarterRule(ruleId) || isHandCheckedRule(ruleId) || isLabLiveRule(ruleId);
 }
 
 /**

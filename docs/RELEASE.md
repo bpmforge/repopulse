@@ -56,6 +56,8 @@ enforces it; the enforcing file is named so the step is never done from memory.
    `bench:fixer --cli haiku --checker-cli sonnet` (and once per other drafting model
    measured), and commit `docs/benchmarks/fixer.{json,md}` with the release. Its table is
    the published share of fixes reaching each proof level per language and model.
+   Then `rule-lab:measure --render-only` and commit `docs/benchmarks/rule-precision.md`: every
+   shipped rule with its benchmark and Rule Lab precision (W30-29), published with the release.
 5. **Bump the version** in the root and all ten workspace `package.json` files and in
    `README.md` (the bundle file names). Commit `chore(release): vX.Y.Z`.
 6. **Build the bundles** on a host with Podman: `deploy/bundle.sh --version=X.Y.Z` once per

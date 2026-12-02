@@ -158,6 +158,28 @@ describe('evidenceText (2026-10-27 walkthrough)', () => {
     expect(t.basis).toBe('6 of 6 marked real by hand on 2 public repositories · W21-20 hand-check');
   });
 
+  it("shows a Rule Lab rule's judged sample (W30-29)", () => {
+    const t = evidenceText(
+      {
+        lifecycleSource: 'rule lab',
+        benchmark: null,
+        starter: {
+          reason: 'live via Rule Lab evidence',
+          evidence: {
+            ruleId: 'bpm-lab-x',
+            tp: 23,
+            fp: 2,
+            precision: 0.92,
+            suites: [{ suite: 'Rule Lab (4 public repositories)', tp: 23, fp: 2 }],
+          },
+        },
+      },
+      SOURCE,
+    );
+    expect(t).toMatchObject({ value: '92%', measured: true, small: false });
+    expect(t.basis).toBe('23 of 25 judged real · Rule Lab (4 public repositories) · W30-29');
+  });
+
   it('falls back to the benchmark for every other rule', () => {
     const t = evidenceText({ lifecycleSource: 'rulepack', benchmark: null, starter: null }, SOURCE);
     expect(t).toMatchObject({ value: 'not measured yet', measured: false });

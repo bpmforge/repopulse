@@ -1063,7 +1063,8 @@
       "status": "in_progress",
       "notes": [
         "Filed 2026-12-01 from the product review Part 3 and Brad's decisions that day (\"do all recommended\", then \"yes\" to the judge skip). Not started; tickets only.",
-        "Claimed 2026-12-02 (build thread)."
+        "Claimed 2026-12-02 (build thread).",
+        "2026-12-02 built: rules/lab-measure.ts + rule-lab:measure (reads the Lab install's shadow hits per rule/repo through its API, judges each with the product's runTriage on the stored context, up to --max-per-rule spread, counts calls and tokens), rules/lab-measured.ts + generated lab-measured.data.ts (empty until the first run): a rule with >=20 judged real/false and under 20% false starts live on a new install (shadow.ts shipsLiveByEvidence); registry row still wins; rules route flags a Lab-live rule for demotion at >=20 findings with >=20% false on the install (labDemotionFlag); API rule-precision lifecycleSource 'rule lab' and the web evidence text. docs/benchmarks/rule-precision.md lists every shipped rule (1218) with benchmark and Lab precision apart, drift-tested, RELEASE.md step 4. Open: the first real measurement needs a Lab install with scanned repos (Mac). Gate: lint, typecheck clean; tests 6379 passed, 4 failed: the 3 known and config-doc on RULE_LAB_* env reads (now operator-named via --email-env/--password-env; config-doc 4 passed after)."
       ]
     }
   ]

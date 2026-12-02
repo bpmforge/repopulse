@@ -49,6 +49,7 @@ export * from './rules/schema.js';
 export * from './rules/lifecycle.js';
 export * from './rules/starter-set.js';
 export * from './rules/hand-checked.js';
+export * from './rules/lab-measured.js';
 export * from './rules/intake.js';
 export * from './rules/draft-run.js';
 export * from './scanners/code-health/adapters/types.js';

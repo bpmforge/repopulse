@@ -23,7 +23,8 @@
     "bench:fixer": "node --import tsx src/benchmark/fixer-cli.ts",
     "bench:prepare-fix-pairs": "node --import tsx src/benchmark/prepare-fix-pairs.ts",
     "rule-lab:draft": "node --import tsx src/rules/fix-draft-cli.ts",
-    "rule-lab:pairs-from-osv": "node --import tsx src/rules/advisory-pairs.ts"
+    "rule-lab:pairs-from-osv": "node --import tsx src/rules/advisory-pairs.ts",
+    "rule-lab:measure": "node --import tsx src/rules/lab-measure-cli.ts"
   },
   "dependencies": {
     "@repopulse/analysis": "workspace:*",

@@ -35,7 +35,8 @@ export interface RulePrecision {
     | 'observed shadow findings'
     | 'rulepack'
     | 'starter set'
-    | 'hand-checked';
+    | 'hand-checked'
+    | 'rule lab';
   /**
    * W21-04: live because the rule is in the starter set (precision measured on
    * independent benchmarks). W21-20: also set, same shape, for a hand-checked
@@ -243,6 +244,17 @@ export function evidenceText(
       basis: `${e.tp} of ${marked} marked real by hand on ${repos} public ${repos === 1 ? 'repository' : 'repositories'} · W21-20 hand-check`,
       measured: true,
       small: marked < SMALL_SAMPLE,
+    };
+  }
+  // W30-29: live by its Rule Lab sample, judged hits on public projects.
+  const lab = rule.lifecycleSource === 'rule lab' ? rule.starter?.evidence : undefined;
+  if (lab) {
+    const judged = lab.tp + lab.fp;
+    return {
+      value: pct(lab.precision),
+      basis: `${lab.tp} of ${judged} judged real · ${lab.suites[0]?.suite ?? 'Rule Lab'} · W30-29`,
+      measured: true,
+      small: judged < SMALL_SAMPLE,
     };
   }
   return benchmarkText(rule.benchmark, source);
