@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { joinPromptParts, type Dimension, type PromptParts } from '../gateway/types.js';
 import { estimateTokens, type DiffChunk } from './index.js';
+import { languageAddenda } from './language-checklists.js';
 
 // Prompt assembly (W6-02, ANALYSIS_TIERS.md §2/§4).
 //
@@ -86,8 +87,11 @@ export function buildPromptParts(params: {
   version?: string;
 }): PromptParts {
   const version = params.version ?? CHECKLIST_VERSION;
+  // W22-04: the language checklists for the chunk's files, after the security one.
+  const addenda = params.dimension === 'security' ? languageAddenda(params.chunk.paths) : '';
   const staticPart = [
     loadChecklist(params.dimension, version),
+    ...(addenda ? ['', addenda] : []),
     '',
     requiredJson(params.dimension),
   ].join('\n');

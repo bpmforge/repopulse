@@ -1,5 +1,6 @@
 import { estimateTokens, type ChunkBudget, type DiffChunk } from '../chunker/index.js';
 import { loadChecklist } from '../chunker/prompt.js';
+import { languageAddenda } from '../chunker/language-checklists.js';
 import type { Dimension } from '../gateway/types.js';
 import type { Specialist } from './registry.js';
 
@@ -126,10 +127,25 @@ export function buildCombinedPrompt(params: {
     '',
     ...scopeLines,
     combinedChecklists(params.specialists),
+    ...securityAddenda(params),
     '',
     requiredJson(dims),
   ].join('\n');
   return { text, tokens: estimateTokens(text) };
+}
+
+/**
+ * W22-04: the language checklists for the files the security checklist covers
+ * in this chunk, right after the checklists; none when security is not asked.
+ */
+function securityAddenda(params: {
+  specialists: readonly Specialist[];
+  chunk: DiffChunk;
+  scope?: ReadonlyMap<Dimension, readonly string[]>;
+}): string[] {
+  if (!params.specialists.some((s) => s.dimension === 'security')) return [];
+  const text = languageAddenda(params.scope?.get('security') ?? params.chunk.paths);
+  return text ? ['', `## Checklist: security, by language\n\n${text}`] : [];
 }
 
 const ALIASES: Record<string, Dimension> = {

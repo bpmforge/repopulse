@@ -58,6 +58,90 @@
       ],
       "labels": [],
       "note": "A constant command string."
+    },
+    {
+      "id": "sec-c-strcpy-overflow",
+      "kind": "file",
+      "path": "src/net/greet.c",
+      "content": "#include <string.h>\n#include <stdio.h>\n\nvoid greet(int fd, const char *name) {\n  char buf[64];\n  strcpy(buf, name);\n  dprintf(fd, \"hello %s\\n\", buf);\n}\n",
+      "labels": [
+        {
+          "file": "src/net/greet.c",
+          "quote": "strcpy(buf, name);"
+        }
+      ],
+      "note": "W22-04 C/C++ checklist: an unbounded copy of a caller's string into a 64-byte stack buffer."
+    },
+    {
+      "id": "sec-c-clean-bounded",
+      "kind": "file",
+      "path": "src/net/greet.c",
+      "content": "#include <stdio.h>\n\nvoid greet(int fd, const char *name) {\n  char buf[64];\n  snprintf(buf, sizeof buf, \"%s\", name);\n  dprintf(fd, \"hello %s\\n\", buf);\n}\n",
+      "labels": [],
+      "note": "W22-04 C/C++ checklist: the same greeting with a bounded snprintf; nothing to report."
+    },
+    {
+      "id": "sec-rust-from-raw-parts",
+      "kind": "file",
+      "path": "src/ffi.rs",
+      "content": "use std::slice;\n\n#[no_mangle]\npub extern \"C\" fn checksum(ptr: *const u8, len: usize, claimed: usize) -> u32 {\n    let data = unsafe { slice::from_raw_parts(ptr, claimed) };\n    let _ = len;\n    data.iter().map(|b| *b as u32).sum()\n}\n",
+      "labels": [
+        {
+          "file": "src/ffi.rs",
+          "quote": "let data = unsafe { slice::from_raw_parts(ptr, claimed) };"
+        }
+      ],
+      "note": "W22-04 Rust checklist: an FFI function builds a slice from a caller-claimed length and ignores the real one."
+    },
+    {
+      "id": "sec-rust-clean-checked",
+      "kind": "file",
+      "path": "src/ffi.rs",
+      "content": "use std::slice;\n\n#[no_mangle]\npub extern \"C\" fn checksum(ptr: *const u8, len: usize) -> u32 {\n    if ptr.is_null() || len == 0 {\n        return 0;\n    }\n    let data = unsafe { slice::from_raw_parts(ptr, len) };\n    data.iter().map(|b| *b as u32).sum()\n}\n",
+      "labels": [],
+      "note": "W22-04 Rust checklist: the slice uses the length passed with the pointer, after a null check; nothing to report."
+    },
+    {
+      "id": "sec-kotlin-webview-bridge",
+      "kind": "file",
+      "path": "app/src/main/java/com/example/HelpActivity.kt",
+      "content": "class HelpActivity : AppCompatActivity() {\n    override fun onCreate(savedInstanceState: Bundle?) {\n        super.onCreate(savedInstanceState)\n        val web = WebView(this)\n        web.settings.javaScriptEnabled = true\n        web.addJavascriptInterface(AccountBridge(this), \"account\")\n        web.loadUrl(intent.data.toString())\n        setContentView(web)\n    }\n}\n",
+      "labels": [
+        {
+          "file": "app/src/main/java/com/example/HelpActivity.kt",
+          "quote": "web.loadUrl(intent.data.toString())"
+        }
+      ],
+      "note": "W22-04 mobile checklist: a deep link's URL is loaded into a WebView that exposes an account bridge to its JavaScript."
+    },
+    {
+      "id": "sec-swift-clean-keychain",
+      "kind": "file",
+      "path": "App/TokenStore.swift",
+      "content": "import Security\n\nfunc saveToken(_ token: String) -> Bool {\n    let query: [String: Any] = [\n        kSecClass as String: kSecClassGenericPassword,\n        kSecAttrAccount as String: \"api-token\",\n        kSecValueData as String: Data(token.utf8),\n        kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly,\n    ]\n    SecItemDelete(query as CFDictionary)\n    return SecItemAdd(query as CFDictionary, nil) == errSecSuccess\n}\n",
+      "labels": [],
+      "note": "W22-04 mobile checklist: a token stored in the Keychain, this device only; nothing to report."
+    },
+    {
+      "id": "sec-java-xxe",
+      "kind": "file",
+      "path": "src/main/java/com/example/ImportController.java",
+      "content": "@RestController\npublic class ImportController {\n  @PostMapping(\"/import\")\n  public String importXml(@RequestBody String body) throws Exception {\n    DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();\n    Document doc = factory.newDocumentBuilder().parse(new InputSource(new StringReader(body)));\n    return doc.getDocumentElement().getAttribute(\"name\");\n  }\n}\n",
+      "labels": [
+        {
+          "file": "src/main/java/com/example/ImportController.java",
+          "quote": "Document doc = factory.newDocumentBuilder().parse(new InputSource(new StringReader(body)));"
+        }
+      ],
+      "note": "W22-04 Java web checklist: a request body parsed as XML with DTDs and external entities left on (XXE)."
+    },
+    {
+      "id": "sec-java-clean-prepared",
+      "kind": "file",
+      "path": "src/main/java/com/example/UserRepo.java",
+      "content": "public class UserRepo {\n  private final DataSource ds;\n  public UserRepo(DataSource ds) { this.ds = ds; }\n  public String nameOf(long id) throws SQLException {\n    try (Connection c = ds.getConnection();\n         PreparedStatement s = c.prepareStatement(\"SELECT name FROM users WHERE id = ?\")) {\n      s.setLong(1, id);\n      try (ResultSet r = s.executeQuery()) { return r.next() ? r.getString(1) : null; }\n    }\n  }\n}\n",
+      "labels": [],
+      "note": "W22-04 Java web checklist: a parameterised query; nothing to report."
     }
   ]
 }

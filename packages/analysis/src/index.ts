@@ -3,6 +3,7 @@ export * from './gateway/index.js';
 export * from './gateway/steps.js';
 export * from './scheduling/index.js';
 export * from './chunker/index.js';
+export * from './chunker/language-checklists.js';
 export * from './schema/finding.js';
 export * from './passes/verify.js';
 export * from './passes/second-model.js';
