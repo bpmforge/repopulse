@@ -353,6 +353,24 @@ and vectors need decision 4's follow-up.
   release pinned here), Rails and ASP.NET facts (W22-05 needs them), and index size, build time
   and fact counts on the six walkthrough repos (Mac).
 
+### W22-01 slice 3 (2026-12-02): Lodestone 0.2.0
+
+- **Lodestone** (bpmforge/lodestone#11, merged as ff0d3eb, version 0.2.0): Kotlin (`.kt`,
+  `.kts`) and Swift parse with their tree-sitter grammars; refs, calls and imports come from
+  the tree for all 14 grammars (go, rust, java, c_sharp, ruby, php, c, cpp, kotlin and swift
+  joined ts, tsx, js and py), so `isCrossFileGraphReliable` is true for each; a member call
+  records its receiver (`api.fetch()` -> `api`, `Helper::make()` -> `Helper`). A bodiless
+  C/C++ `struct X` is a type use, no longer a definition. 337 Lodestone tests.
+- **Vendored** as `vendor/lodestone/bpmforge-lodestone-0.2.0-ff0d3eb.tgz`;
+  `CODE_INDEX_EXTRACTOR` is `lodestone@0.2.0-ff0d3eb`, so stored maps rebuild on the next
+  scan. The map's own regex-tier special case for Kotlin and Swift is gone.
+- **Receivers stored**: `code_index_calls.receiver` (migration 0084, nullable, a name only);
+  `callersOf` returns it. W22-02 uses it to tell `repo.save()` from `cache.save()`.
+- **Left for W22-01:** the `v0.2.0` tag and GitHub release on bpmforge/lodestone (this cloud
+  session may not create tags or releases; the tarball is packed from the merge commit),
+  Rails and ASP.NET facts, and size, build time and fact counts on gin, axum, nowinandroid,
+  mastodon-ios and the six walkthrough repos (Mac: the cloud cannot download them).
+
 ## Build on what we own (added 2026-10-28)
 
 The owner asked that our own CPU tools be used and extended rather than rebuilt.

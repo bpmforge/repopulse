@@ -554,6 +554,13 @@
       "when": 1794800018000,
       "tag": "0083_code_facts",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1794800019000,
+      "tag": "0084_code_call_receiver",
+      "breakpoints": true
     }
   ]
 }

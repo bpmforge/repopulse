@@ -33,7 +33,7 @@
     "@repopulse/forge": "workspace:*",
     "zod": "^4.6.7",
     "@repopulse/insights": "workspace:*",
-    "@bpmforge/lodestone": "file:../../vendor/lodestone/bpmforge-lodestone-0.1.0-bd1e554.tgz",
+    "@bpmforge/lodestone": "file:../../vendor/lodestone/bpmforge-lodestone-0.2.0-ff0d3eb.tgz",
     "esbuild": "0.28.1"
   },
   "devDependencies": {

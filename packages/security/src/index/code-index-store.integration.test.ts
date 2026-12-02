@@ -33,7 +33,7 @@ function mapOf(tag: string, extra: Partial<CodeIndex> = {}): CodeIndex {
     ],
     defs: [{ path: `src/${tag}.ts`, symbol: 'helper', kind: 'function', startLine: 1, endLine: 3 }],
     refs: [{ path: `src/${tag}.ts`, symbol: 'helper', lines: [5, 7] }],
-    calls: [{ path: `src/${tag}.ts`, caller: 'run', callee: 'helper', line: 5 }],
+    calls: [{ path: `src/${tag}.ts`, caller: 'run', callee: 'helper', line: 5, receiver: 'svc' }],
     imports: [{ path: `src/${tag}.ts`, target: './util', line: 1 }],
     truncated: false,
     buildMs: 12,
@@ -119,7 +119,9 @@ describeIfDb('code map store (W22-01)', () => {
     await saveCodeIndex(db, { workspaceId: b, repoId: repo[b]!, commitSha: 'c1' }, mapOf('b'));
 
     const callers = await callersOf(db, { workspaceId: a, repoId: repo[a]! }, 'helper');
-    expect(callers).toEqual([{ path: 'src/a.ts', caller: 'run', callee: 'helper', line: 5 }]);
+    expect(callers).toEqual([
+      { path: 'src/a.ts', caller: 'run', callee: 'helper', line: 5, receiver: 'svc' },
+    ]);
     const defs = await definitionsOf(db, { workspaceId: a, repoId: repo[a]! }, 'helper');
     expect(defs.map((d) => d.path)).toEqual(['src/a.ts']);
 

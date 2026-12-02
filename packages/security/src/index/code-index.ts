@@ -16,10 +16,8 @@ import { SnapshotReader } from './snapshot.js';
 // vendor/lodestone). This module only walks the snapshot, filters and caps.
 
 /** Which Lodestone produced a map; bump with the vendored tarball. */
-export const CODE_INDEX_EXTRACTOR = 'lodestone@bd1e554';
+export const CODE_INDEX_EXTRACTOR = 'lodestone@0.2.0-ff0d3eb';
 
-/** Files Lodestone reads: its grammars, plus the regex tier for Kotlin and Swift. */
-const REGEX_TIER = /\.(kt|kts|swift)$/i;
 /** Generated or bundled files: indexing them adds names nobody wrote. */
 const GENERATED = /(\.min\.[cm]?js|\.bundle\.js|\.pb\.go|_pb2\.py|\.generated\.\w+|\.d\.ts)$/i;
 
@@ -61,6 +59,8 @@ export interface CodeIndexCall {
   caller: string;
   callee: string;
   line: number;
+  /** What a member call went through (`api.fetch()` -> `api`); null for a plain call. */
+  receiver: string | null;
 }
 
 export interface CodeIndexImport {
@@ -83,7 +83,7 @@ export interface CodeIndex {
 
 export function isIndexable(rel: string): boolean {
   if (GENERATED.test(rel)) return false;
-  return languageForPath(rel) !== undefined || REGEX_TIER.test(rel);
+  return languageForPath(rel) !== undefined;
 }
 
 function capped<T>(list: T[], cap: number): { list: T[]; cut: boolean } {
@@ -120,8 +120,7 @@ export async function buildCodeIndex(dir: string): Promise<CodeIndex> {
     files.push({
       path: rel,
       contentHash: createHash('sha256').update(text).digest('hex'),
-      language:
-        languageForPath(rel) ?? (REGEX_TIER.test(rel) ? rel.split('.').pop()!.toLowerCase() : null),
+      language: languageForPath(rel) ?? null,
       method: graph.method,
       lineCount: text.length === 0 ? 0 : text.split('\n').length,
     });
@@ -141,7 +140,13 @@ export async function buildCodeIndex(dir: string): Promise<CodeIndex> {
       row.lines.add(r.line);
     }
     for (const c of graph.calls)
-      rawCalls.push({ path: rel, caller: c.caller, callee: c.callee, line: c.line });
+      rawCalls.push({
+        path: rel,
+        caller: c.caller,
+        callee: c.callee,
+        line: c.line,
+        receiver: c.receiver ?? null,
+      });
     for (const i of graph.imports)
       imports.push({ path: rel, target: i.toPathOrModule, line: i.line });
   }

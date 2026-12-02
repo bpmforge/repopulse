@@ -42,6 +42,15 @@ beforeAll(() => {
     'app/models.py',
     'def load(path):\n    return open(path).read()\n\ndef main():\n    return load("x")\n',
   );
+  put(
+    'app/Repo.kt',
+    [
+      'interface Api { fun fetch(id: String): String }',
+      'class Repo(private val api: Api) {',
+      '    fun load(id: String) = api.fetch(id)',
+      '}',
+    ].join('\n'),
+  );
   put('dist/bundle.js', 'function bundled() {}\n');
   put('web/app.min.js', 'function minified(){}\n');
   put('README.md', 'Call `helper()` to add one.\n');
@@ -53,6 +62,7 @@ describe('the code map (W22-01)', () => {
     const index = await buildCodeIndex(dir);
     expect(index.extractor).toBe(CODE_INDEX_EXTRACTOR);
     expect(index.files.map((f) => f.path).sort()).toEqual([
+      'app/Repo.kt',
       'app/models.py',
       'src/main.ts',
       'src/util.ts',
@@ -84,8 +94,9 @@ describe('the code map (W22-01)', () => {
   it('keeps calls and references to names the repository defines, and drops the rest', async () => {
     const index = await buildCodeIndex(dir);
     const calls = index.calls.filter((c) => c.path === 'src/main.ts');
-    expect(calls).toContainEqual({ path: 'src/main.ts', caller: 'run', callee: 'helper', line: 3 });
-    expect(calls).toContainEqual({ path: 'src/main.ts', caller: 'run', callee: 'helper', line: 5 });
+    const plain = { path: 'src/main.ts', caller: 'run', callee: 'helper', receiver: null };
+    expect(calls).toContainEqual({ ...plain, line: 3 });
+    expect(calls).toContainEqual({ ...plain, line: 5 });
     // map, log, open, read: library calls, not edges in this repository's graph.
     expect(index.calls.map((c) => c.callee)).not.toContain('log');
     expect(index.calls.map((c) => c.callee)).not.toContain('open');
@@ -93,6 +104,25 @@ describe('the code map (W22-01)', () => {
     expect(helperRefs?.lines).toEqual(expect.arrayContaining([1, 3, 5]));
     expect(index.refs.map((r) => r.symbol)).not.toContain('items');
     expect(index.imports).toContainEqual({ path: 'src/main.ts', target: './util', line: 1 });
+  });
+
+  it('reads Kotlin with its grammar and keeps the receiver of a member call (Lodestone 0.2.0)', async () => {
+    const index = await buildCodeIndex(dir);
+    const kt = index.files.find((f) => f.path === 'app/Repo.kt')!;
+    expect(kt).toMatchObject({ language: 'kotlin', method: 'tree-sitter' });
+    expect(index.defs).toContainEqual(
+      expect.objectContaining({ path: 'app/Repo.kt', symbol: 'Repo', kind: 'class' }),
+    );
+    expect(index.calls).toContainEqual({
+      path: 'app/Repo.kt',
+      caller: 'load',
+      callee: 'fetch',
+      line: 3,
+      receiver: 'api',
+    });
+    // `Api` is used on line 2, away from its own definition: a cross-file-capable ref.
+    const apiRefs = index.refs.find((r) => r.path === 'app/Repo.kt' && r.symbol === 'Api');
+    expect(apiRefs?.lines).toContain(2);
   });
 
   it('holds no source text: every value is a name, a path, a number or a hash', async () => {

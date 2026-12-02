@@ -131,6 +131,8 @@ export const codeIndexCalls = pgTable(
     caller: text('caller').notNull(),
     callee: text('callee').notNull(),
     line: integer('line').notNull(),
+    /** What a member call went through (`api.fetch()` -> `api`); null for a plain call (0084). */
+    receiver: text('receiver'),
   },
   (t) => [
     index('code_index_calls_callee_idx').on(t.workspaceId, t.indexId, t.callee),
