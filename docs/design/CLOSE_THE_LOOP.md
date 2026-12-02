@@ -291,8 +291,15 @@ bar for rules with no public benchmark); every model call goes through the gatew
   or a failed read leaves the prompt exactly as before (a test pins it byte for byte).
 - **Wired** into every triage path: the AI judge's batches, the AI pass's triage step and a
   second opinion (`triageCandidatesWithMap` in `ai-pass-processor.ts`).
-- **Left for W22-02:** the Opengrep dataflow trace (slice 3), and the before/after accuracy
-  on the labelled eval set with a cloud model on the Mac (slice 4).
+- **Measuring it.** `bench:stages --evidence` gives the judge, per finding, the scan-time
+  packet and the code map built from the suite tree (`stages-evidence.ts`: `buildCodeIndex`,
+  the fact pack unless `--no-facts`, `capturePackets`, and `graphContextFromIndex`, the same
+  selection as the stored map). The report records what the judge was given and each judged
+  finding's verdict (`judge.byFinding`), so a run without and a run with, on the same
+  `--judge-max-per-suite` sample, compare finding by finding.
+- **Left for W22-02:** the Opengrep dataflow trace (slice 3: local Semgrep 1.187 OSS emits no
+  trace even with `--dataflow-traces`, so the JSON shape is checked on the Mac's opengrep
+  first), and the before/after numbers themselves (slice 4, Mac, cloud model).
 
 ### W22-06 first slice (2026-10-29): AI false-positive verdicts feed the rule tweaks
 

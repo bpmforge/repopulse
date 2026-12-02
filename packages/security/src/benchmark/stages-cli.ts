@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { benchGateway, benchModelFlags, flag } from './bench-gateway.js';
 import { prepareBenchmark } from './run.js';
+import { suiteEvidence } from './stages-evidence.js';
 import { gatewayStageModel } from './stages-model.js';
 import { renderStages, runStages } from './stages.js';
 
@@ -14,6 +15,9 @@ import { renderStages, runStages } from './stages.js';
 //       any OpenAI-compatible endpoint
 //   ... [--concurrency 4] [--judge-max-per-suite N] [--hunt-max-per-suite N]
 //       [--no-yaml] [--yaml-bin <path>] [--out <dir>] [--egress-log <file>]
+//       [--evidence [--no-facts]]   W22-02: give the judge the scan-time packet
+//       and the code map (and the fact pack, unless --no-facts), as a scan does;
+//       run once without and once with, same --judge-max-per-suite, to compare.
 //
 // Cloud models only for now (Brad, 2026-12-01: local-model evals dropped).
 // Writes docs/benchmarks/stages.{json,md}. Every call to a model off the
@@ -28,7 +32,7 @@ async function main(argv: string[]): Promise<number> {
   const flags = benchModelFlags(argv, out);
   if (!flags.cli && !(flags.baseUrl && flags.model)) {
     console.error(
-      'usage: bench:stages (--cli <model> | --base-url <url> --model <id> [--api-key-env NAME]) [--concurrency N] [--judge-max-per-suite N] [--hunt-max-per-suite N] [--no-yaml] [--yaml-bin P] [--out DIR] [--egress-log FILE]',
+      'usage: bench:stages (--cli <model> | --base-url <url> --model <id> [--api-key-env NAME]) [--concurrency N] [--judge-max-per-suite N] [--hunt-max-per-suite N] [--no-yaml] [--yaml-bin P] [--out DIR] [--egress-log FILE] [--evidence [--no-facts]]',
     );
     return 2;
   }
@@ -51,6 +55,14 @@ async function main(argv: string[]): Promise<number> {
       concurrency: flags.concurrency,
       ...(huntMax ? { huntMaxFiles: Number(huntMax) } : {}),
       ...(judgeMax ? { judgeMaxPerSuite: Number(judgeMax) } : {}),
+      ...(argv.includes('--evidence')
+        ? {
+            evidence: suiteEvidence({
+              facts: !argv.includes('--no-facts'),
+              log: (l) => console.error(l),
+            }),
+          }
+        : {}),
     },
   );
   mkdirSync(out, { recursive: true });

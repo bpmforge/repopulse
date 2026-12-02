@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildCodeIndex, CODE_INDEX_EXTRACTOR, isIndexable } from './code-index.js';
+import { graphContextFromIndex } from './graph-context.js';
 
 // W22-01: the code map keeps names, line spans, hashes and edges, never code
 // (decision 4). Built here on a small tree with Lodestone's real extractor.
@@ -123,6 +124,28 @@ describe('the code map (W22-01)', () => {
     // `Api` is used on line 2, away from its own definition: a cross-file-capable ref.
     const apiRefs = index.refs.find((r) => r.path === 'app/Repo.kt' && r.symbol === 'Api');
     expect(apiRefs?.lines).toContain(2);
+  });
+
+  it('gives the in-memory map the same view the stored one gives the judge (W22-02)', async () => {
+    const index = await buildCodeIndex(dir);
+    const g = await graphContextFromIndex(index, [], { file: 'src/util.ts', line: 2 });
+    expect(g).toMatchObject({
+      sameCommit: true,
+      method: 'tree-sitter',
+      enclosing: { symbol: 'helper', kind: 'function', startLine: 1, endLine: 3 },
+    });
+    expect(g!.callers).toMatchObject({ symbol: 'helper', total: 2, definitions: 1 });
+    expect(g!.callers!.crossFileGraphReliable).toBe(true);
+    expect(g!.callers!.shown.map((c) => `${c.path}:${c.line}:${c.caller}`)).toEqual([
+      'src/main.ts:3:run',
+      'src/main.ts:5:run',
+    ]);
+    const run = await graphContextFromIndex(index, [], { file: 'src/main.ts', line: 3 });
+    expect(run!.callees.map((c) => `${c.callee}@${c.line}->${c.defs[0]?.path}`)).toEqual([
+      'helper@3->src/util.ts',
+      'helper@5->src/util.ts',
+    ]);
+    expect(await graphContextFromIndex(index, [], { file: 'README.md', line: 1 })).toBeNull();
   });
 
   it('holds no source text: every value is a name, a path, a number or a hash', async () => {

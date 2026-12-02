@@ -13,6 +13,8 @@
 // counted, so a run with errors says so beside its numbers.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import type { GraphContext } from '../triage/graph.js';
+import type { ContextPacket } from '../triage/packet.js';
 import { treeFiles, type Suite } from './corpus.js';
 import {
   matchFindings,
@@ -36,10 +38,24 @@ export interface HuntFinding {
   cwe: number | null;
 }
 
+/**
+ * W22-02: the evidence a scan gives the judge beside the file: the scan-time
+ * packet and the code map's view. The benchmark builds both from the suite
+ * tree when asked (--evidence), so before/after is the same run twice.
+ */
+export interface JudgeEvidence {
+  packet: ContextPacket | null;
+  graph: GraphContext | null;
+}
+
 export interface StageModel {
   /** Display name, recorded with the numbers. */
   model: string;
-  judge(finding: BenchFinding, source: string): Promise<JudgeVerdict>;
+  judge(
+    finding: BenchFinding,
+    source: string,
+    evidence?: JudgeEvidence | null,
+  ): Promise<JudgeVerdict>;
   hunt(file: { path: string; content: string }): Promise<HuntFinding[]>;
 }
 
@@ -198,6 +214,10 @@ export interface StagesReport {
   rules: StageScores;
   judge: StageScores & {
     verdicts: Record<JudgeVerdict, number>;
+    /** W22-02: what the judge was given beside the file (null = the file alone). */
+    evidence: string | null;
+    /** Each judged finding's verdict (null = error), keyed suite/tree/file:line:rule, to compare runs. */
+    byFinding: Record<string, JudgeVerdict | null>;
     errors: number;
     /** Real findings (tp) the judge dropped, and false ones (fp) it dropped. */
     droppedTp: number;
@@ -289,6 +309,14 @@ export async function runStages(
     huntMaxFiles?: number;
     /** Most rule findings the judge reads per suite, sampled evenly. */
     judgeMaxPerSuite?: number;
+    /** W22-02: the packet and code map per finding; absent = the file alone. */
+    evidence?: {
+      label: string;
+      /** Built once for every finding the judge will read, same order. */
+      of: (
+        items: { finding: BenchFinding; treeDir: string }[],
+      ) => Promise<(JudgeEvidence | null)[]>;
+    };
   } = {},
 ): Promise<StagesReport> {
   const read = opts.read ?? ((abs: string) => readFileSync(abs, 'utf8'));
@@ -328,11 +356,21 @@ export async function runStages(
   };
   let judgeErrors = 0;
   const toJudge = judgeSample(findings, opts.judgeMaxPerSuite);
+  const dirOf = (f: BenchFinding) => treeDir.get(`${f.suite}/${f.tree}`)!;
+  const evidenceOf = new Map<BenchFinding, JudgeEvidence | null>();
+  if (opts.evidence) {
+    const list = findings.filter((f) => toJudge.has(f));
+    // Evidence is extra: a failure to build it judges each file alone.
+    const built = await opts.evidence
+      .of(list.map((finding) => ({ finding, treeDir: dirOf(finding) })))
+      .catch(() => list.map(() => null));
+    list.forEach((f, i) => evidenceOf.set(f, built[i] ?? null));
+  }
   const judged = await pool(findings, async (f) => {
     if (!toJudge.has(f)) return null;
     try {
-      const source = read(path.join(treeDir.get(`${f.suite}/${f.tree}`)!, f.file));
-      const v = await model.judge(f, source);
+      const source = read(path.join(dirOf(f), f.file));
+      const v = await model.judge(f, source, evidenceOf.get(f) ?? null);
       verdicts[v] += 1;
       return v;
     } catch (err) {
@@ -401,6 +439,14 @@ export async function runStages(
     judge: {
       ...scores(judgeOutcomes),
       verdicts,
+      evidence: opts.evidence?.label ?? null,
+      byFinding: Object.fromEntries(
+        findings.flatMap((f, i) =>
+          toJudge.has(f)
+            ? [[`${f.suite}/${f.tree}/${f.file}:${f.lineStart}:${f.ruleId}`, judged[i] ?? null]]
+            : [],
+        ),
+      ),
       errors: judgeErrors,
       droppedTp: dTp,
       droppedFp: dFp,
@@ -449,6 +495,8 @@ export function renderStages(r: StagesReport): string {
     row('Rules alone', r.rules.all),
     row('Rules + AI judge', r.judge.all),
     row('Rules + AI judge + AI hunt', r.hunt.all),
+    '',
+    `Judge evidence: ${r.judge.evidence ?? 'the file alone'}.`,
     '',
     `Judge verdicts: ${r.judge.verdicts.real} real, ${r.judge.verdicts.likely_false_positive} likely false, ${r.judge.verdicts.needs_human} needs a human; ${r.judge.errors} errors. It dropped ${r.judge.droppedFp} false and ${r.judge.droppedTp} real findings.`,
     ...(r.judge.sample.judged < r.judge.sample.of

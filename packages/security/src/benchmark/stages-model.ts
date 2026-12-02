@@ -5,7 +5,7 @@ import { runSpecialists, type AnalysisGateway, type SpecialistId } from '@repopu
 import { runTriage } from '../triage/run.js';
 import type { TriageCandidate } from '../triage/types.js';
 import type { BenchFinding } from './match.js';
-import type { HuntFinding, JudgeVerdict, StageModel } from './stages.js';
+import type { HuntFinding, JudgeEvidence, JudgeVerdict, StageModel } from './stages.js';
 
 /** The areas the hunt asks: the ones whose findings the corpus has labels for. */
 export const HUNT_SPECIALISTS: readonly SpecialistId[] = ['security', 'performance', 'ai_slop'];
@@ -13,7 +13,11 @@ export const HUNT_SPECIALISTS: readonly SpecialistId[] = ['security', 'performan
 const meta = { repoId: '0', prNumber: 0, initiator: 'bench-stages' };
 
 /** A benchmark rule finding as the judge's candidate, the shape a scan hands it. */
-export function benchTriageCandidate(f: BenchFinding, source: string): TriageCandidate {
+export function benchTriageCandidate(
+  f: BenchFinding,
+  source: string,
+  evidence?: JudgeEvidence | null,
+): TriageCandidate {
   const quote = source
     .split('\n')
     .slice(f.lineStart - 1, f.lineEnd)
@@ -35,6 +39,7 @@ export function benchTriageCandidate(f: BenchFinding, source: string): TriageCan
     reachability: { tier: null },
     source,
     effectiveRisk: 5,
+    ...(evidence ? { packet: evidence.packet, graph: evidence.graph } : {}),
   };
 }
 
@@ -49,8 +54,8 @@ export function gatewayStageModel(opts: {
 }): StageModel {
   return {
     model: opts.model,
-    async judge(f: BenchFinding, source: string): Promise<JudgeVerdict> {
-      const result = await runTriage([benchTriageCandidate(f, source)], {
+    async judge(f: BenchFinding, source: string, evidence): Promise<JudgeVerdict> {
+      const result = await runTriage([benchTriageCandidate(f, source, evidence)], {
         gateway: opts.gateway,
         limit: 1,
         contextWindow: opts.contextWindow ?? null,

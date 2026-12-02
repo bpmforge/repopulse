@@ -8,7 +8,9 @@ import {
   runStages,
   stageSuites,
   type StageModel,
+  type JudgeEvidence,
 } from './stages.js';
+import { suiteEvidence } from './stages-evidence.js';
 
 // W22-10: the staged benchmark's arithmetic, with a scripted model.
 const prep = prepareBenchmark({ yaml: false });
@@ -63,6 +65,39 @@ describe('staged benchmark (W22-10)', () => {
     );
     expect(r.complete).toBe(false);
   });
+
+  it('gives the judge the packet and the code map when asked, and records it (W22-02)', async () => {
+    const seen: (JudgeEvidence | null | undefined)[] = [];
+    const r = await runStages(
+      input,
+      model({
+        judge: async (_f, _s, evidence) => {
+          seen.push(evidence);
+          return 'real';
+        },
+      }),
+      { now, judgeMaxPerSuite: 2, evidence: suiteEvidence({ facts: false }) },
+    );
+    expect(r.judge.evidence).toBe('scan-time packet + code map');
+    expect(Object.keys(r.judge.byFinding)).toHaveLength(r.judge.sample.judged);
+    expect(Object.values(r.judge.byFinding).every((v) => v === 'real')).toBe(true);
+    expect(seen).toHaveLength(r.judge.sample.judged);
+    // Every judged file is in its tree's map, parsed; juice-shop's login.ts hit
+    // sits inside verifyPreLoginChallenges, and both views agree on that.
+    expect(seen.every((e) => e?.graph?.method === 'tree-sitter')).toBe(true);
+    const inside = seen.filter((e) => e?.graph?.enclosing);
+    expect(inside.length).toBeGreaterThan(0);
+    for (const e of inside) expect(e!.packet?.enclosing?.name).toBe(e!.graph!.enclosing!.symbol);
+    // Without it, the judge gets the file alone.
+    const plain: unknown[] = [];
+    const r0 = await runStages(
+      input,
+      model({ judge: async (_f, _s, e) => (plain.push(e), 'real') }),
+      { now, judgeMaxPerSuite: 2 },
+    );
+    expect(r0.judge.evidence).toBeNull();
+    expect(plain.every((e) => e === null)).toBe(true);
+  }, 120_000);
 
   it('a judge sample reads at most N findings a suite, keeps the rest, and reports precision on the sample', async () => {
     const r = await runStages(input, model({ judge: async () => 'likely_false_positive' }), {
