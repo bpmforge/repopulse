@@ -55,6 +55,7 @@ function packRunner(spec: PackSpec, image?: string): FileRuleRunner {
   return {
     key: spec.key,
     scannerKeys: [spec.scannerKey],
+    scansDir: true,
     async run(input: RuleRunInput): Promise<RuleRunOutput> {
       const scan = await runSemgrepScan({
         targetDir: input.dir,

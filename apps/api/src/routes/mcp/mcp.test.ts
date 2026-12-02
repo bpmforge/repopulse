@@ -13,6 +13,7 @@ import {
 } from '@repopulse/shared';
 import { buildApp } from '../../app.js';
 import { mintCiToken } from '../../lib/ci-token.js';
+import { checkDiffTool } from './tools.js';
 
 // The read-only MCP endpoint (W30-01). Exercised as a coding agent would call
 // it: JSON-RPC over POST with a bearer token, no session and no CSRF header.
@@ -316,6 +317,8 @@ describeIfLiveInfra('MCP endpoint (W30-01)', () => {
       }
     ).result.tools;
     expect(tools.map((t) => t.name).sort()).toEqual([
+      // W30-02: asked through the worker's queue, so listed when it has one.
+      'check_diff',
       'findings',
       'repo_rules',
       'risk_context',
@@ -399,6 +402,40 @@ describeIfLiveInfra('MCP endpoint (W30-01)', () => {
     });
     const unknown = await call('risk_context', { repo: 'w30-01/api', file: 'nope.ts' });
     expect(unknown.data!['note']).toMatch(/no history for this path/);
+  });
+
+  // W30-02: the route side of check_diff. The worker's check itself is
+  // covered in packages/security (check-diff, check-diff-job).
+  it('check_diff asks the worker for the token’s repository only, and passes its answer on', async () => {
+    const asked: unknown[] = [];
+    const scope = { workspaceId, repoIds: [repoA] };
+    const ok = await checkDiffTool(db, scope, { repo: 'w30-01/api', diff: 'd' }, async (job) => {
+      asked.push(job);
+      return { ok: true, base_commit: SHA, status: 'complete', new_findings: [] };
+    });
+    expect(asked).toEqual([{ kind: 'check_diff', workspaceId, repoId: repoA, diff: 'd' }]);
+    expect(ok).toEqual({
+      ok: true,
+      data: {
+        repository: 'w30-01/api',
+        base_commit: SHA,
+        status: 'complete',
+        new_findings: [],
+      },
+    });
+    const other = await checkDiffTool(
+      db,
+      scope,
+      { repo: 'w30-01/billing', diff: 'd' },
+      async () => {
+        throw new Error('must not be asked');
+      },
+    );
+    expect(other).toMatchObject({ ok: false });
+    const slow = await checkDiffTool(db, scope, { repo: 'w30-01/api', diff: 'd' }, async () => {
+      throw new Error('Job wait mcp.check timed out before finishing');
+    });
+    expect(slow).toMatchObject({ ok: false, reason: expect.stringMatching(/two minutes/) });
   });
 
   it('reads only the token’s repositories and workspace: others answer as absent', async () => {

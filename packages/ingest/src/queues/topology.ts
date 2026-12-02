@@ -31,6 +31,10 @@ export const QUEUE = {
   // repository. Its own lane - a pass is many model calls and a person is
   // watching its status, and it must not sit behind (or in front of) scans.
   aiPass: 'ai.pass',
+  // W30-02. A coding agent's check over MCP (check_diff, verify_fix): the
+  // API waits on the answer, so its own lane, ahead of background work. The
+  // job carries the submitted change, so it is removed as soon as it ends.
+  mcpCheck: 'mcp.check',
   // NOTE (W6-01): 'analysis.review' is NOT declared here yet, deliberately.
   // The wiring gate requires every declared queue to have a processor, and its
   // KNOWN_INERT list "may only ever shrink" — so declaring the queue a wave
@@ -59,6 +63,7 @@ export const QUEUE_PRIORITY: Record<string, number> = {
   [QUEUE.securityScan]: 5,
   [QUEUE.patchDraft]: 2,
   [QUEUE.aiPass]: 3,
+  [QUEUE.mcpCheck]: 1,
 };
 
 const MIN = 60_000;
@@ -86,6 +91,8 @@ export const RETRY: Record<string, JobsOptions> = {
   // ONE attempt, for the same reason: the job records its own failure on the run
   // row and a person asks again; a retry would repeat dozens of model calls.
   [QUEUE.aiPass]: { attempts: 1 },
+  // ONE attempt: an agent is waiting and asks again itself.
+  [QUEUE.mcpCheck]: { attempts: 1 },
 };
 
 /** Full default job options for a queue: retry + priority + keep-failed. */
@@ -93,8 +100,9 @@ export function defaultJobOptions(queue: QueueName): JobsOptions {
   return {
     ...(RETRY[queue] ?? {}),
     ...(QUEUE_PRIORITY[queue] !== undefined ? { priority: QUEUE_PRIORITY[queue] } : {}),
-    removeOnComplete: 1000,
-    removeOnFail: false,
+    // W30-02: a check's job holds submitted source; nothing of it is kept.
+    removeOnComplete: queue === QUEUE.mcpCheck ? true : 1000,
+    removeOnFail: queue === QUEUE.mcpCheck,
   };
 }
 

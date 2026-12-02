@@ -68,6 +68,11 @@ export interface RuleRunInput {
 export interface FileRuleRunner {
   key: string;
   scannerKeys: readonly string[];
+  /**
+   * W30-02: the runner scans its whole directory (an Opengrep pack), so one
+   * run covers every file written there. Absent: it reads `file` only.
+   */
+  scansDir?: boolean;
   run(input: RuleRunInput): Promise<RuleRunOutput>;
 }
 

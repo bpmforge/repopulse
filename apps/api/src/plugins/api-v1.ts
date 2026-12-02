@@ -303,6 +303,6 @@ export default async function apiV1(app: FastifyInstance, opts: ApiV1Options): P
   // read-only token minted by an admin. The only routes a CI token can reach.
   await app.register(pullsRoutes, { db: opts.db });
   // W30-01: the read-only MCP endpoint for coding agents (mcp:read tokens only).
-  await app.register(mcpRoutes, { db: opts.db });
+  await app.register(mcpRoutes, { db: opts.db, redisUrl: opts.redisUrl });
   await app.register(ciTokenRoutes, { db: opts.db });
 }

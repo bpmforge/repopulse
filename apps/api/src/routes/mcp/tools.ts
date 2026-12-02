@@ -595,3 +595,43 @@ export async function riskContextTool(
     },
   };
 }
+
+/** What a change would add: the worker's check, through the caller's scope. */
+export async function checkDiffTool(
+  db: Database,
+  scope: McpScope,
+  args: { repo: string; diff: string; base_commit?: string | undefined },
+  runCheck: (job: {
+    kind: 'check_diff';
+    workspaceId: number;
+    repoId: number;
+    diff: string;
+    baseCommit?: string;
+  }) => Promise<unknown>,
+): Promise<ToolAnswer> {
+  const repo = await resolveRepo(db, scope, args.repo);
+  if (!repo) return noRepo(args.repo);
+  let result: unknown;
+  try {
+    result = await runCheck({
+      kind: 'check_diff',
+      workspaceId: scope.workspaceId,
+      repoId: repo.id,
+      diff: args.diff,
+      ...(args.base_commit !== undefined ? { baseCommit: args.base_commit } : {}),
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    return {
+      ok: false,
+      reason: /timed out|timeout/i.test(message)
+        ? 'The check took longer than two minutes, so there is no answer. Ask again with a smaller change.'
+        : 'The check could not run: the Repo Pulse worker did not answer.',
+    };
+  }
+  const r = result as { ok: boolean; reason?: string } & Record<string, unknown>;
+  if (!r.ok) return { ok: false, reason: r.reason ?? 'The check could not run.' };
+  const data: Record<string, unknown> = { repository: repo.name, ...r };
+  delete data['ok'];
+  return { ok: true, data };
+}

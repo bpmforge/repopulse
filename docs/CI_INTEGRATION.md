@@ -328,7 +328,7 @@ answers. Nothing here writes to a repository, posts a comment or sets a status.
 
    Any MCP client that speaks Streamable HTTP works the same way.
 
-The four tools:
+The tools:
 
 | Tool | Arguments | Answers |
 |---|---|---|
@@ -336,6 +336,7 @@ The four tools:
 | `verified_patch` | `finding_id` | The proven fix as a diff, its level of proof in words, and the commit it was made against. You apply it with `git apply`; Repo Pulse never does |
 | `repo_rules` | `repo` | The scanners that run, and the rules holding findings open, each with an example and how to fix it |
 | `risk_context` | `repo`, `file` | Churn over 90 days, owners, open findings by severity, and findings fixed or dismissed there before |
+| `check_diff` (W30-02) | `repo`, `diff` (unified, up to 256 KB), `base_commit` (optional) | The findings the change would **add**, from the mechanical rules only (no model), with the matched line. The change is applied to the last commit Repo Pulse scanned on the default branch unless `base_commit` is given. A file it cannot apply to is listed with the reason, never called clean. The worker reads the touched files at that commit, scans before and after in its sandbox, and deletes the submitted code when the check ends |
 
 Run end to end on 2026-12-02 with Claude Code 2.1.334 against the demo stack:
 the agent listed the three open findings in `acme/payments`, then called

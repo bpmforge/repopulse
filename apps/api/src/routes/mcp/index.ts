@@ -1,11 +1,15 @@
 import type { FastifyInstance } from 'fastify';
+import { QueueEvents, type Queue } from 'bullmq';
+import { QUEUE, createQueue, createRedisConnection } from '@repopulse/ingest';
 import { z } from 'zod';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import type { Database } from '@repopulse/shared';
 import { sendProblem } from '../../lib/problem.js';
 import { appVersion } from '../../lib/release.js';
+import type { McpCheckJobData } from '../../workers/mcp-check-processor.js';
 import {
+  checkDiffTool,
   findingsTool,
   repoRulesTool,
   riskContextTool,
@@ -35,7 +39,17 @@ import {
 
 export interface McpRoutesOptions {
   db: Database;
+  /** The queue the worker's checks (check_diff) are asked through. */
+  redisUrl?: string;
+  /** Injected in tests: runs a check and returns its answer. */
+  runCheck?: RunCheck;
 }
+
+/** Asks the worker for a check and waits for its answer. */
+export type RunCheck = (job: McpCheckJobData) => Promise<unknown>;
+
+/** How long an agent waits for a check before it is told to ask again. */
+const CHECK_WAIT_MS = 120_000;
 
 const MCP_READ = { ciToken: { scope: 'mcp:read' as const, rpcRead: true as const } };
 // An agent asks more often than a CI pipeline, and it is still a ceiling on a loop.
@@ -48,7 +62,11 @@ function answer(a: ToolAnswer) {
 }
 
 /** One MCP server for one request, bound to the caller's scope. */
-export function mcpServerFor(db: Database, scope: McpScope): McpServer {
+export function mcpServerFor(
+  db: Database,
+  scope: McpScope,
+  runCheck: RunCheck | null = null,
+): McpServer {
   const server = new McpServer(
     { name: 'repopulse', version: appVersion() },
     {
@@ -121,6 +139,29 @@ export function mcpServerFor(db: Database, scope: McpScope): McpServer {
     async (args) => answer(await riskContextTool(db, scope, args)),
   );
 
+  if (runCheck) {
+    server.registerTool(
+      'check_diff',
+      {
+        title: 'Check a change before committing it',
+        description:
+          "Runs Repo Pulse's mechanical rules (no model) over a unified diff for a tracked repository and returns the findings the change would ADD, with the matched line. Findings already in the code are not repeated. The change is applied to the last commit Repo Pulse scanned unless base_commit is given; files it cannot apply to are listed, never called clean. The submitted code is deleted when the check ends.",
+        inputSchema: {
+          repo: z.string().min(1).describe('The repository, as "org/name".'),
+          diff: z.string().min(1).describe('A unified diff (git diff output), up to 256 KB.'),
+          base_commit: z
+            .string()
+            .min(7)
+            .max(40)
+            .optional()
+            .describe('The commit the diff was made against.'),
+        },
+        annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      },
+      async (args) => answer(await checkDiffTool(db, scope, args, runCheck)),
+    );
+  }
+
   return server;
 }
 
@@ -129,6 +170,31 @@ export default async function mcpRoutes(
   opts: McpRoutesOptions,
 ): Promise<void> {
   const { db } = opts;
+  let queue: Queue | undefined;
+  let events: QueueEvents | undefined;
+  let connection: ReturnType<typeof createRedisConnection> | undefined;
+  const redisUrl = opts.redisUrl;
+  const runCheck: RunCheck | null =
+    opts.runCheck ??
+    (redisUrl
+      ? async (data) => {
+          connection ??= createRedisConnection(redisUrl);
+          queue ??= createQueue(QUEUE.mcpCheck, connection);
+          if (!events) {
+            events = new QueueEvents(QUEUE.mcpCheck, {
+              connection: createRedisConnection(redisUrl),
+            });
+            await events.waitUntilReady();
+          }
+          const job = await queue.add(data.kind, data);
+          return job.waitUntilFinished(events, CHECK_WAIT_MS);
+        }
+      : null);
+  app.addHook('onClose', async () => {
+    await events?.close();
+    await queue?.close();
+    await connection?.quit();
+  });
 
   app.post(
     '/mcp',
@@ -144,10 +210,11 @@ export default async function mcpRoutes(
         });
         return reply;
       }
-      const server = mcpServerFor(db, {
-        workspaceId: request.workspace.id,
-        repoIds: token.repoIds,
-      });
+      const server = mcpServerFor(
+        db,
+        { workspaceId: request.workspace.id, repoIds: token.repoIds },
+        runCheck,
+      );
       // No sessionIdGenerator: stateless, no session id is issued or required.
       const transport = new WebStandardStreamableHTTPServerTransport({
         enableJsonResponse: true,

@@ -25,6 +25,7 @@ import { reportProcessor } from './report-processor.js';
 import { plansVerifyProcessor } from './plans-processor.js';
 import { scanProcessor } from './scan-processor.js';
 import { patchProcessor } from './patch-processor.js';
+import { mcpCheckProcessor } from './mcp-check-processor.js';
 import { aiPassProcessor } from './ai-pass-processor.js';
 import { aiPassBootRecoveryOn, recoverAiPassRuns } from './ai-pass-recovery.js';
 import { judgeConfigFromEnv, queueJudgeAfterScan } from './ai-judge.js';
@@ -1414,6 +1415,12 @@ async function main(): Promise<void> {
       [QUEUE.patchDraft]: patchProcessor({
         db,
         gatewayFor: async (workspaceId) => (await gateways.for(workspaceId))?.gateway ?? null,
+        forgeFor: (workspaceId, repoId) => providerForRepo(scanForgeDeps, workspaceId, repoId),
+      }),
+      // W30-02. A coding agent's check over MCP: the change and the files it
+      // touches, scanned before and after in the sandbox. Forge read only.
+      [QUEUE.mcpCheck]: mcpCheckProcessor({
+        db,
         forgeFor: (workspaceId, repoId) => providerForRepo(scanForgeDeps, workspaceId, repoId),
       }),
       // W19-09. The AI pass: the planned specialists, then evidence-fed triage,
