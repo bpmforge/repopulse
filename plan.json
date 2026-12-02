@@ -928,7 +928,8 @@
         "apps/web/src/routes/index.tsx",
         "apps/web/src/widgets",
         "apps/api/src/routes/org",
-        "plan.json"
+        "plan.json",
+        "docs/API_DESIGN.md"
       ],
       "depends_on": [],
       "acceptance": [
@@ -938,9 +939,10 @@
         "pnpm ui:rules still passes"
       ],
       "points": 8,
-      "status": "todo",
+      "status": "in_progress",
       "notes": [
-        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only."
+        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only.",
+        "2026-12-02 claimed (build order step 7, with W25-14 next)."
       ]
     },
     {
