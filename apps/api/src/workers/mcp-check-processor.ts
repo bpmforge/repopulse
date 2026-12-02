@@ -2,8 +2,11 @@ import type { Job } from 'bullmq';
 import type { Database } from '@repopulse/shared';
 import type { ForgeProvider } from '@repopulse/forge';
 import {
+  packageCheck,
+  PackageCheckInputError,
   runCheckDiffJob,
   runVerifyFixJob,
+  type PackageCheckResult,
   type CheckDiffJobResult,
   type VerifyFixJobResult,
 } from '@repopulse/security';
@@ -34,7 +37,19 @@ export interface VerifyFixJobData {
   diff: string;
 }
 
-export type McpCheckJobData = CheckDiffJobData | VerifyFixJobData;
+/** W30-04: is this package real, safe and current (synced databases only). */
+export interface PackageCheckJobData {
+  kind: 'package_check';
+  workspaceId: number;
+  ecosystem: string;
+  name: string;
+  version?: string;
+}
+
+export type PackageCheckJobResult =
+  ({ ok: true } & PackageCheckResult) | { ok: false; reason: string };
+
+export type McpCheckJobData = CheckDiffJobData | VerifyFixJobData | PackageCheckJobData;
 
 export interface McpCheckProcessorDeps {
   db: Database;
@@ -45,15 +60,31 @@ export interface McpCheckProcessorDeps {
   /** Injectable for tests. */
   checkDiff?: typeof runCheckDiffJob;
   verifyFix?: typeof runVerifyFixJob;
+  packageCheck?: typeof packageCheck;
 }
 
 export function mcpCheckProcessor(deps: McpCheckProcessorDeps) {
   const check = deps.checkDiff ?? runCheckDiffJob;
   const verify = deps.verifyFix ?? runVerifyFixJob;
+  const pkg = deps.packageCheck ?? packageCheck;
   return async function process(
     job: Job<McpCheckJobData>,
-  ): Promise<CheckDiffJobResult | VerifyFixJobResult> {
+  ): Promise<CheckDiffJobResult | VerifyFixJobResult | PackageCheckJobResult> {
     const d = job.data;
+    if (d.kind === 'package_check') {
+      // No repository and no forge: the synced databases on this host only.
+      try {
+        const r = await pkg({
+          ecosystem: d.ecosystem,
+          name: d.name,
+          ...(d.version !== undefined ? { version: d.version } : {}),
+        });
+        return { ok: true, ...r };
+      } catch (err) {
+        if (err instanceof PackageCheckInputError) return { ok: false, reason: err.message };
+        throw err;
+      }
+    }
     if (d.kind === 'verify_fix') {
       // The finding's repository, in this workspace (Law 5).
       const [f] = await deps.db

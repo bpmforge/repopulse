@@ -13,7 +13,7 @@ import {
 } from '@repopulse/shared';
 import { buildApp } from '../../app.js';
 import { mintCiToken } from '../../lib/ci-token.js';
-import { checkDiffTool, verifyFixTool } from './tools.js';
+import { checkDiffTool, packageCheckTool, verifyFixTool } from './tools.js';
 
 // The read-only MCP endpoint (W30-01). Exercised as a coding agent would call
 // it: JSON-RPC over POST with a bearer token, no session and no CSRF header.
@@ -320,6 +320,8 @@ describeIfLiveInfra('MCP endpoint (W30-01)', () => {
       // W30-02: asked through the worker's queue, so listed when it has one.
       'check_diff',
       'findings',
+      // W30-04: answered by the worker from the synced databases.
+      'package_check',
       'repo_rules',
       'risk_context',
       'verified_patch',
@@ -482,6 +484,39 @@ describeIfLiveInfra('MCP endpoint (W30-01)', () => {
         never,
       ),
     ).toMatchObject({ ok: false, reason: expect.stringMatching(/256 KB/) });
+  });
+
+  // W30-04: the route side of package_check; the verdict is covered in
+  // packages/security (package-check).
+  it('package_check asks the worker and passes an incomplete answer on as such', async () => {
+    const asked: unknown[] = [];
+    const scope = { workspaceId, repoIds: [repoA] };
+    const r = await packageCheckTool(
+      scope,
+      { ecosystem: 'npm', name: 'lodahs', version: '1.0.0' },
+      async (job) => {
+        asked.push(job);
+        return {
+          ok: true,
+          status: 'incomplete',
+          exists: 'no',
+          not_checked: [{ check: 'malicious' }],
+        };
+      },
+    );
+    expect(asked).toEqual([
+      { kind: 'package_check', workspaceId, ecosystem: 'npm', name: 'lodahs', version: '1.0.0' },
+    ]);
+    expect(r).toEqual({
+      ok: true,
+      data: { status: 'incomplete', exists: 'no', not_checked: [{ check: 'malicious' }] },
+    });
+    expect(
+      await packageCheckTool(scope, { ecosystem: 'npm', name: 'x' }, async () => ({
+        ok: false,
+        reason: 'That is not a version.',
+      })),
+    ).toEqual({ ok: false, reason: 'That is not a version.' });
   });
 
   it('reads only the token’s repositories and workspace: others answer as absent', async () => {

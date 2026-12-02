@@ -89,6 +89,8 @@ export * from './scanners/image/scan.js';
 export * from './scanners/image/findings.js';
 export * from './scanners/image/run.js';
 export * from './scanners/dependency/malicious.js';
+// W30-04: package_check over the synced databases.
+export * from './scanners/dependency/package-check.js';
 // W21-05: slopsquat — hallucinated and typosquatted dependencies.
 export * from './scanners/slopsquat/names.js';
 export * from './scanners/slopsquat/registry-index.js';

@@ -11,6 +11,7 @@ import type { McpCheckJobData } from '../../workers/mcp-check-processor.js';
 import {
   checkDiffTool,
   findingsTool,
+  packageCheckTool,
   repoRulesTool,
   riskContextTool,
   verifiedPatchTool,
@@ -42,7 +43,7 @@ import {
 
 export interface McpRoutesOptions {
   db: Database;
-  /** The queue the worker's checks (check_diff) are asked through. */
+  /** The queue the worker's checks (check_diff, verify_fix, package_check) are asked through. */
   redisUrl?: string;
   /** Injected in tests: runs a check and returns its answer. */
   runCheck?: RunCheck;
@@ -192,6 +193,29 @@ export function mcpServerFor(
         },
       },
       async (args) => answer(await verifyFixTool(db, scope, args, runCheck)),
+    );
+
+    server.registerTool(
+      'package_check',
+      {
+        title: 'Is this package real, safe and current',
+        description:
+          "Before adding a dependency: whether the registry lists the name (or it looks like a popular package's typo), whether it is known malware (OpenSSF), and its known vulnerabilities at the version given, with CISA KEV (exploited) and EPSS. Answered from the databases Repo Pulse already synced; nothing is fetched. status 'incomplete' names each check that could not run, and 'unsupported' means the ecosystem cannot be read: neither means clean. Ecosystems: npm, pypi, go, cargo, rubygems, maven (name as group:artifact).",
+        inputSchema: {
+          ecosystem: z.string().min(1).max(32).describe('npm, pypi, go, cargo, rubygems or maven.'),
+          name: z.string().min(1).max(214).describe('The package name as the registry spells it.'),
+          version: z
+            .string()
+            .min(1)
+            .max(100)
+            .optional()
+            .describe(
+              'The version you mean to add; without it, vulnerabilities are not looked up.',
+            ),
+        },
+        annotations: readOnly,
+      },
+      async (args) => answer(await packageCheckTool(scope, args, runCheck)),
     );
   }
 

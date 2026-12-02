@@ -829,32 +829,6 @@
       ]
     },
     {
-      "id": "W30-04",
-      "title": "MCP package_check: is this package real, safe and current",
-      "phase": 30,
-      "module": "security",
-      "stories": [],
-      "write_scope": [
-        "apps/api/src/routes/mcp",
-        "packages/security/src/scanners/slopsquat",
-        "packages/security/src/scanners/dependency",
-        "plan.json"
-      ],
-      "depends_on": [
-        "W30-01"
-      ],
-      "acceptance": [
-        "package_check takes an ecosystem, name and version and reports unknown or look-alike name, known malicious, and known vulnerabilities with KEV and EPSS",
-        "It answers from the synced scan database with no network call at request time",
-        "An ecosystem the scanner cannot read answers unsupported, never clean"
-      ],
-      "points": 5,
-      "status": "todo",
-      "notes": [
-        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only."
-      ]
-    },
-    {
       "id": "W30-05",
       "title": "AI inventory per repository: models, SDKs, MCP servers, agent skill files and prompts",
       "phase": 30,

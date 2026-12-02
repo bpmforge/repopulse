@@ -697,3 +697,44 @@ export async function verifyFixTool(
 }
 
 const VERIFY_FIX_MAX_BYTES = 256 * 1024;
+
+/**
+ * package_check (W30-04): is this package real, safe and current. Answered by
+ * the worker from the databases deploy/scan-db-sync.sh synced; no network call
+ * at request time. Not tied to a repository, so any mcp:read token may ask.
+ */
+export async function packageCheckTool(
+  scope: McpScope,
+  args: { ecosystem: string; name: string; version?: string | undefined },
+  runCheck: (job: {
+    kind: 'package_check';
+    workspaceId: number;
+    ecosystem: string;
+    name: string;
+    version?: string;
+  }) => Promise<unknown>,
+): Promise<ToolAnswer> {
+  let result: unknown;
+  try {
+    result = await runCheck({
+      kind: 'package_check',
+      workspaceId: scope.workspaceId,
+      ecosystem: args.ecosystem,
+      name: args.name,
+      ...(args.version !== undefined ? { version: args.version } : {}),
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    return {
+      ok: false,
+      reason: /timed out|timeout/i.test(message)
+        ? 'The package check took longer than two minutes, so there is no answer. Ask again.'
+        : 'The package check could not run: the Repo Pulse worker did not answer.',
+    };
+  }
+  const r = result as { ok: boolean; reason?: string } & Record<string, unknown>;
+  if (!r.ok) return { ok: false, reason: r.reason ?? 'The package check could not run.' };
+  const data: Record<string, unknown> = { ...r };
+  delete data['ok'];
+  return { ok: true, data };
+}

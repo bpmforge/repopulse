@@ -14472,6 +14472,45 @@
         "2026-12-02 claimed and built: MCP verify_fix -> mcp.check queue (kind verify_fix) -> runVerifyFixJob: upserts a verified_patches row with source='agent' (migration 0077: source column, unique now per source), runs runPatchDraft with submittedDiff and no gateway (same shape check, guard, parse check, before/after re-scan; no model, prompt_version null). Repo Pulse's own POST/ai-fix rows filter source='repopulse'; the drawer shows Repo Pulse's verified fix first, else an agent-proven one ('Submitted by a coding agent; proven by Repo Pulse's re-scan'); /patches/ready drafted_by 'agent'. Forge read only (tested with a throwing proxy).",
         "2026-12-02 done. Gate: lint, typecheck clean; 6175 passed, 2 known cloud-only ops failures, 150 skipped."
       ]
+    },
+    {
+      "id": "W30-04",
+      "title": "MCP package_check: is this package real, safe and current",
+      "phase": 30,
+      "module": "security",
+      "stories": [],
+      "write_scope": [
+        "apps/api/src/routes/mcp",
+        "packages/security/src/scanners/slopsquat",
+        "packages/security/src/scanners/dependency",
+        "plan.json",
+        "apps/api/src/workers/mcp-check-processor.ts",
+        "apps/api/src/workers/mcp-check-processor.test.ts",
+        "packages/security/src/index.ts",
+        "docs/API_DESIGN.md",
+        "docs/CI_INTEGRATION.md",
+        "apps/api/src/workers/mcp-check-processor.ts",
+        "apps/api/src/workers/mcp-check-processor.test.ts",
+        "packages/security/src/index.ts",
+        "docs/API_DESIGN.md",
+        "docs/CI_INTEGRATION.md"
+      ],
+      "depends_on": [
+        "W30-01"
+      ],
+      "acceptance": [
+        "package_check takes an ecosystem, name and version and reports unknown or look-alike name, known malicious, and known vulnerabilities with KEV and EPSS",
+        "It answers from the synced scan database with no network call at request time",
+        "An ecosystem the scanner cannot read answers unsupported, never clean"
+      ],
+      "points": 5,
+      "status": "done",
+      "notes": [
+        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only.",
+        "2026-12-02 built: MCP package_check -> mcp.check queue (kind package_check, no repo, no DB, no forge) -> packageCheck: existence + look-alike from the synced package-name index and popular lists (slopsquat), OpenSSF malicious index, and grype over a one-component CycloneDX SBOM via runGrypeOnSbom (--network=none, synced DB; KEV first, then severity, then EPSS). Missing index/feed/DB or no version -> not_checked + status incomplete; other ecosystems -> unsupported. Unit-tested with stubbed databases; the real grype path on one package needs the Mac (scan image). Gate: see commit.",
+        "2026-12-02 built: MCP package_check -> mcp.check queue (kind package_check, no repo, no DB, no forge) -> packageCheck: existence + look-alike from the synced package-name index and popular lists (slopsquat), OpenSSF malicious index, and grype over a one-component CycloneDX SBOM via runGrypeOnSbom (--network=none, synced DB; KEV first, then severity, then EPSS). Missing index/feed/DB or no version -> not_checked + status incomplete; other ecosystems -> unsupported. Unit-tested with stubbed databases; the real grype path on one package needs the Mac (scan image). Gate: see commit.",
+        "2026-12-02 done. Gate: lint, typecheck clean; 6185 passed, 2 known cloud-only ops failures, 150 skipped. Real grype answer on one package to be run on the Mac with the scan image."
+      ]
     }
   ]
 }
