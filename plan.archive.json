@@ -14946,6 +14946,61 @@
         "Claimed 2026-12-02 (build thread).",
         "2026-12-02 done: repos.exposure (migration 0082, CHECK internet_facing|internal|not_deployed, null = untagged). risk_model.v5 = v4 + repoExposure multiplier on X (1.0 / 0.7 / 0.4, all finding kinds; overrides unchanged); untagged prices as v4 exactly (score, band, inputs; tested). Reprice reads each repo's tag. GET /repos/:id returns exposure; PUT /repos/:id/exposure (admin, audited repo.exposure_set, queues an immediate reprice). Security tab 'Where this code runs' control. RISK_MODEL.md §2c. Out of declared scope: shared audit union (closed union), STATUS ledger line."
       ]
+    },
+    {
+      "id": "W30-19",
+      "title": "Report pack maps findings to OWASP Top 10, ASVS and PCI DSS",
+      "phase": 30,
+      "module": "reports",
+      "stories": [],
+      "write_scope": [
+        "packages/reports/src",
+        "packages/security/src/catalogue.ts",
+        "docs/design/REPORTS.md",
+        "plan.json",
+        "packages/reports/package.json",
+        "docs/STATUS.md"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "Findings that carry a CWE are mapped to OWASP Top 10, ASVS and PCI DSS requirements from a versioned, sourced table",
+        "The PDF pack has a section per framework listing open and fixed findings by requirement",
+        "A requirement no scanner covers reads as not assessed, never as passed"
+      ],
+      "points": 8,
+      "status": "done",
+      "notes": [
+        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only.",
+        "2026-12-02 done: compliance.v1 in packages/reports/src/compliance. OWASP Top 10:2025 and ASVS 4.0.3 CWE tables extracted verbatim from OWASP's own sources (extract-sources.ts, `compliance:extract`); PCI DSS v4.0.1 is Repo Pulse's own mapping (6.2.4 split by attack class, 6.3.3, 8.6.2, 4.2.1), said so in the report. Findings joined by rule metadata CWE (rule-cwe.data.ts, drift-tested against the packs), secrets CWE-798, dependencies CWE-1395. Security Posture pack: summary + table per framework, open and fixed-in-window findings by requirement; 'not assessed' with the reason when no shipped rule checks it or its scanner has not completed a run; 'no open findings' never 'pass'. ASVS unassessed requirements named by chapter. REPORTS.md §7. ASVS 4.0.3 not 5.0 (5.0 has no CWE mapping)."
+      ]
+    },
+    {
+      "id": "W30-20",
+      "title": "Scan Repo Pulse with Repo Pulse at each release and publish the result",
+      "phase": 30,
+      "module": "infra",
+      "stories": [],
+      "write_scope": [
+        "docs/RELEASE.md",
+        "docs/release-notes",
+        "scripts",
+        "plan.json",
+        "tools/rule-lab/self-scan.test.ts",
+        "tools/rule-lab/tsconfig.json",
+        "docs/STATUS.md"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "The release procedure includes a scan of the release commit by the release build",
+        "Open findings by area and the accuracy figures are published with the release notes",
+        "Any finding of high risk is fixed or explained before the tag"
+      ],
+      "points": 3,
+      "status": "done",
+      "notes": [
+        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only.",
+        "2026-12-02 done: scripts/self-scan.mjs (RELEASE.md step 6b) scans bpmforge/repopulse at the release commit on the smoke-test install through its API (rule-lab client), writes docs/release-notes/vX.Y.Z-self-scan.md (scanner commits, open findings by area x risk band, act-band list with reasons, benchmark accuracy), exits 1 on an unexplained act-band finding (docs/release-notes/self-scan-explained.json, rule id + file) or a scanner on another commit or failed. Not yet run for real: needs the next release's smoke install (Mac)."
+      ]
     }
   ]
 }

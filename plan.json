@@ -892,59 +892,6 @@
       ]
     },
     {
-      "id": "W30-19",
-      "title": "Report pack maps findings to OWASP Top 10, ASVS and PCI DSS",
-      "phase": 30,
-      "module": "reports",
-      "stories": [],
-      "write_scope": [
-        "packages/reports/src",
-        "packages/security/src/catalogue.ts",
-        "docs/design/REPORTS.md",
-        "plan.json",
-        "packages/reports/package.json",
-        "docs/STATUS.md"
-      ],
-      "depends_on": [],
-      "acceptance": [
-        "Findings that carry a CWE are mapped to OWASP Top 10, ASVS and PCI DSS requirements from a versioned, sourced table",
-        "The PDF pack has a section per framework listing open and fixed findings by requirement",
-        "A requirement no scanner covers reads as not assessed, never as passed"
-      ],
-      "points": 8,
-      "status": "in_progress",
-      "notes": [
-        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only."
-      ]
-    },
-    {
-      "id": "W30-20",
-      "title": "Scan Repo Pulse with Repo Pulse at each release and publish the result",
-      "phase": 30,
-      "module": "infra",
-      "stories": [],
-      "write_scope": [
-        "docs/RELEASE.md",
-        "docs/release-notes",
-        "scripts",
-        "plan.json",
-        "tools/rule-lab/self-scan.test.ts",
-        "tools/rule-lab/tsconfig.json",
-        "docs/STATUS.md"
-      ],
-      "depends_on": [],
-      "acceptance": [
-        "The release procedure includes a scan of the release commit by the release build",
-        "Open findings by area and the accuracy figures are published with the release notes",
-        "Any finding of high risk is fixed or explained before the tag"
-      ],
-      "points": 3,
-      "status": "in_progress",
-      "notes": [
-        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only."
-      ]
-    },
-    {
       "id": "W30-26",
       "title": "Measure the fixer on known vulnerable and fixed pairs",
       "phase": 30,

@@ -10,6 +10,7 @@ import {
 import { SECURITY_DIMENSIONS } from '@repopulse/insights';
 import type { ReportSection } from '../types/index.js';
 import type { ChainAppendixEntry, ScannerPosture } from '../types/security-posture.js';
+import { complianceSections } from './compliance.js';
 
 // Security Posture report (W7-03, REPORTS.md §1, FR-REPORTS-4).
 //
@@ -318,6 +319,9 @@ export async function securityPostureSections(
             'No findings have been recorded for these repositories, so there is no lifecycle to report. This is the same fact as the empty findings section above, stated where a reader looking for triage discipline would look for it.',
         },
   );
+
+  // 6. W30-19 (REPORTS.md §9): OWASP Top 10, ASVS and PCI DSS by requirement.
+  sections.push(...(await complianceSections(db, params)));
 
   // Appendix B (REPORTS.md §5.5): what the reader needs to interpret the above.
   sections.push({
