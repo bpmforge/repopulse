@@ -892,37 +892,6 @@
       ]
     },
     {
-      "id": "W30-17",
-      "title": "Repository review: one report that joins security, performance, health, slop and model cost",
-      "phase": 30,
-      "module": "reports",
-      "stories": [],
-      "write_scope": [
-        "packages/reports/src",
-        "apps/api/src/routes/reports",
-        "apps/web/src/routes/reports",
-        "plan.json",
-        "apps/web/src/routes/print/reports",
-        "apps/web/src/lib/report-sections.ts",
-        "docs/design/REPORTS.md",
-        "docs/API_DESIGN.md"
-      ],
-      "depends_on": [
-        "W30-06"
-      ],
-      "acceptance": [
-        "A report for one repository gives a short answer, the top items per area, and an ordered plan, built from stored findings and registers",
-        "Every statement in it links to the finding or measure behind it",
-        "It carries no grade (N-9)"
-      ],
-      "points": 8,
-      "status": "in_progress",
-      "notes": [
-        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only.",
-        "2026-12-02 claimed."
-      ]
-    },
-    {
       "id": "W30-18",
       "title": "Exposure tag per repository feeds the risk score",
       "phase": 30,

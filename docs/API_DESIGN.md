@@ -136,7 +136,7 @@ no live forge calls in any handler (FR-API-2, Law 4).
 ### reports (FR-REPORTS-*)
 | Method+Path | Req → Res | FR |
 |---|---|---|
-| `POST /reports` | `{type: repo_health\|org_exec\|security_posture\|delivery_dora, repo_ids[], window, pinned_at?}` → 202 `{id, status:queued}` | FR-REPORTS-1/7 |
+| `POST /reports` | `{type: repo_health\|org_exec\|security_posture\|delivery_dora\|code_health\|repo_review, repo_ids[], window, pinned_at?}` → 202 `{id, status:queued}`; `repo_review` takes exactly one repo id (400 otherwise) and cannot be scheduled | FR-REPORTS-1/7 |
 | `GET /reports` | history list `{id, type, params, status, generated_by, generated_at}` | FR-REPORTS-1 |
 | `GET /reports/{id}` | → stored HTML (immutable) rendered in-app | FR-REPORTS-1 |
 | `GET /reports/{id}/pdf` | → `application/pdf` stream (Content-Disposition attachment) | FR-REPORTS-6 |

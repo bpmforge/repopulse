@@ -14735,6 +14735,40 @@
         "2026-12-01 W30 build thread (Brad: 'do what you recommend', fold order from the review thread): kept, built together with W30-16 (home screen). Carried forward into W30.",
         "2026-12-02 done (with W30-16). GET /findings/groups?by=rule|folder takes every list filter (listFilters), so groups add up to the list's total; at most 300 groups, the rest summed. Rule 'none' = no rule; folder = first two directory levels ('.' root, '-' no file); the list gains rule_id=none and folder filters that return exactly a group's rows (DB test checks every group). Findings page: Group select and a 'Model-assisted only' checkbox behind + Filter (kept off the first row: LW-6 went to 9 controls with them up front); a list over 1,000 findings opens grouped by rule unless already narrowed to a group; each group shows its count and model-assisted count, opens to its first rows, then 'Show all N in the list'; 'Show as a list' goes back. Gate: lint, typecheck clean; tests 6304 passed, 3 failed (the 2 cloud-only deploy tests and the pre-existing bpm-inj-path-java fixture FP), 93 skipped. ui:rules 9/9 (checks/w25-14.md)."
       ]
+    },
+    {
+      "id": "W30-17",
+      "title": "Repository review: one report that joins security, performance, health, slop and model cost",
+      "phase": 30,
+      "module": "reports",
+      "stories": [],
+      "write_scope": [
+        "packages/reports/src",
+        "apps/api/src/routes/reports",
+        "apps/web/src/routes/reports",
+        "plan.json",
+        "apps/web/src/routes/print/reports",
+        "apps/web/src/lib/report-sections.ts",
+        "docs/design/REPORTS.md",
+        "docs/API_DESIGN.md",
+        "packages/shared/drizzle",
+        "packages/shared/src/db/schema/read/reports.ts"
+      ],
+      "depends_on": [
+        "W30-06"
+      ],
+      "acceptance": [
+        "A report for one repository gives a short answer, the top items per area, and an ordered plan, built from stored findings and registers",
+        "Every statement in it links to the finding or measure behind it",
+        "It carries no grade (N-9)"
+      ],
+      "points": 8,
+      "status": "done",
+      "notes": [
+        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only.",
+        "2026-12-02 claimed.",
+        "2026-12-02 done. New report type repo_review (Repository Review): exactly one repository (API 400 for none or several; not schedulable). assembler/repo-review.ts reads stored findings (open or confirmed, active rules, first seen at or before the pin) and the latest AI inventory at the pin. Sections: review_answer (total, act band, plan step 1), review_areas (Security, Performance, Model cost = bpm-perf-ai-* rules, Code health, AI slop: open, act, model-raised, first item), review_top_<area> (top 3 or no_data), review_ai_inventory, review_plan (10 steps: band, area, priced risk, severity, id; each the recommendation's first sentence + finding link). Every row links: findingIdColumn for findings, new table field rowHrefs (app path per row) for measures, rendered in the print/in-app viewer (measureHref links only app paths). No grade: no risk opener, no score_breakdown, test asserts none. Found and fixed: reports_type_check never allowed code_health (W9-06), so generating a Code Health report failed at insert; migration 0079 widens it to code_health and repo_review. Gate: lint, typecheck clean; tests 6318 passed, 3 failed (the 2 cloud-only deploy tests and the pre-existing bpm-inj-path-java fixture FP), 93 skipped."
+      ]
     }
   ]
 }

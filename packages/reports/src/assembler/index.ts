@@ -25,6 +25,7 @@ import { codeHealthSections } from './code-health.js';
 import { axisSection, riskSections } from './risk.js';
 import { readPreviousSnapshotAt } from './previous.js';
 import { aiGovernanceSections } from './ai-governance.js';
+import { repoReviewSections } from './repo-review.js';
 
 // Report assembler (W5-03, REPORTS.md §1/§2/§5/§6).
 //
@@ -568,6 +569,20 @@ export function createReportAssembler(db: Database): ReportAssembler {
     return codeHealthSections(db, { workspaceId, repoIds, snapshotAt });
   }
 
+  /**
+   * W30-17: one repository's review. The API admits exactly one repository;
+   * an assembler handed more reviews the first and says so in the answer
+   * rather than blending several repositories into one plan.
+   */
+  async function repoReviewReport(params: ReportParams): Promise<ReportSection[]> {
+    const { workspaceId, repoIds, snapshotAt } = await common(params);
+    const repoId = repoIds[0];
+    if (repoId === undefined) {
+      return [noData('review_answer', 'A repository review needs one repository.')];
+    }
+    return repoReviewSections(db, { workspaceId, repoId, snapshotAt });
+  }
+
   async function deliveryDoraReport(params: ReportParams): Promise<ReportSection[]> {
     const { workspaceId, repoIds, snapshotAt, window } = await common(params);
     const orgSnapshots = await readSnapshotsAsOf(db, {
@@ -698,7 +713,9 @@ export function createReportAssembler(db: Database): ReportAssembler {
               ? await deliveryDoraReport(params)
               : params.type === 'code_health'
                 ? await codeHealthReport(params)
-                : await securityPostureReport(params);
+                : params.type === 'repo_review'
+                  ? await repoReviewReport(params)
+                  : await securityPostureReport(params);
 
       const { workspaceId, repoIds, snapshotAt, windowEnd, repos, window } = await common(params);
 

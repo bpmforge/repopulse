@@ -37,11 +37,22 @@ Traces: FR-REPORTS-1..7, FR-METRICS-12/13/15, FR-INSIGHTS-2, NFR-9, P3/P4. Repor
 1. Four DORA tiles + trends, **each footnoted with its heuristic basis** (FR-METRICS-12; MTTR renders "needs incident data")
 2. Cycle-time stages (M4) · 3. Release cadence (M11) · 4. Throughput trend · 5. Change-failure drill-down (the reverts/hotfixes counted, so the number is inspectable)
 
+**Repository Review (W30-17)** — exactly one repository (the API refuses none or several; not schedulable). Built only from stored findings (open or confirmed, active rules, first seen at or before the pin) and the AI register. **No grade (N-9)**: no health score, no score breakdown, no letter; counts and an order, each saying what it rests on. Assembler: `packages/reports/src/assembler/repo-review.ts`.
+1. The short answer (`review_answer`): open total, how many in the risk engine's act band, and plan step 1.
+2. By area (`review_areas`): Security, Performance, Model cost (`bpm-perf-ai-*` rules), Code health (everything else), AI slop — open, act band, raised by a model, first item. The area cell links to that area's Findings list (`rowHrefs`), the first item to its finding (`findingIdColumn`).
+3. Per area, the first three findings (`review_top_<area>`), or a no-data line saying none are open.
+4. AI in this repository (`review_ai_inventory`): the latest AI inventory at the pin, by kind, linking to the Security tab.
+5. The plan, in order (`review_plan`): ten steps, ordered by risk band, then area (security first), priced risk, severity, id. Each step is the recommendation's first sentence and links to its finding.
+Then the improvement-plan sections every report closes with (§5). No risk opener and no governance section: the areas table is the opener.
+
+Tables may carry `rowHrefs` (one app path or null per row) for rows that are a measure rather than one finding; the viewer links the row's first cell to it on the report's public base, and links nothing that is not an app path.
+
 ## 2. Data snapshot determinism (FR-REPORTS-1/7)
 
 ```ts
 interface ReportParams {           // stored with the report; "regenerate with same scope" reuses it
-  type: 'repo_health' | 'org_exec' | 'security_posture' | 'delivery_dora';
+  type: 'repo_health' | 'org_exec' | 'security_posture' | 'delivery_dora'
+      | 'code_health' | 'repo_review';  // reports_type_check, migration 0079
   workspaceId: string; repoIds: string[]; windowDays: 7 | 30 | 90 | 365;
   windowEnd: string;               // pinned at generation ("now" resolved once)
   snapshotAt: string;              // metric_snapshot computed_at high-watermark used — THE determinism pin

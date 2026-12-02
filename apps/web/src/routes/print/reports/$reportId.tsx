@@ -27,6 +27,8 @@ interface ReportSection {
   rows?: unknown[][];
   /** The column holding each row's finding id (W20-15, UX_TODO X-23). */
   findingIdColumn?: number;
+  /** W30-17: per row, the app path of the list or register behind the row. */
+  rowHrefs?: (string | null)[];
   subScore?: string;
 }
 
@@ -50,6 +52,17 @@ export function findingHref(v: unknown, base: string = reportLinkBase()): string
   const id = typeof v === 'number' ? v : typeof v === 'string' ? Number(v) : NaN;
   if (!Number.isInteger(id) || id <= 0) return null;
   return `${base}/findings?finding=${id}`;
+}
+
+/**
+ * W30-17: where a row that is a measure, not one finding, links: the app path
+ * the assembler stored (`/findings?repos=3&dimension=slop`) on the same base
+ * as the finding links. Only an app-relative path is linked; anything else in
+ * stored data is printed as text, not followed.
+ */
+export function measureHref(path: unknown, base: string = reportLinkBase()): string | null {
+  if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//')) return null;
+  return `${base}${path}`;
 }
 
 interface ReportDataShape {
@@ -195,6 +208,7 @@ const TITLES: Record<string, string> = {
   security_posture: 'Security Posture',
   delivery_dora: 'Delivery / DORA',
   code_health: 'Code Health',
+  repo_review: 'Repository Review',
 };
 
 /**
@@ -470,6 +484,8 @@ function PrintReport() {
                       {row.map((v, ci) => {
                         // A finding row links back to the finding (X-23).
                         const href = ci === section.findingIdColumn ? findingHref(v) : null;
+                        // A measure row's first cell links to its list (W30-17).
+                        const measure = ci === 0 ? measureHref(section.rowHrefs?.[ri]) : null;
                         return (
                           <td key={ci} className={CELL}>
                             {href ? (
@@ -479,6 +495,14 @@ function PrintReport() {
                                 data-testid="report-finding-link"
                               >
                                 #{cell(v)}
+                              </a>
+                            ) : measure ? (
+                              <a
+                                href={measure}
+                                className="text-accent underline"
+                                data-testid="report-measure-link"
+                              >
+                                {cell(v)}
                               </a>
                             ) : (
                               cell(v)

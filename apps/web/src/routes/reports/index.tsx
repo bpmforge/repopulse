@@ -83,7 +83,14 @@ const TYPES = [
   { id: 'delivery_dora', label: 'Delivery / DORA' },
   { id: 'security_posture', label: 'Security Posture' },
   { id: 'code_health', label: 'Code Health' },
+  { id: 'repo_review', label: 'Repository Review (one repository)' },
 ] as const;
+
+/** Types written about exactly one repository. */
+const ONE_REPO = new Set(['repo_health', 'repo_review']);
+
+/** A schedule runs over every repository, so a one-repository review is not offered. */
+const SCHEDULE_TYPES = TYPES.filter((t) => t.id !== 'repo_review');
 
 /** Paired glyph + word, never colour alone (UX_SPEC §7). */
 const STATUS: Record<string, string> = {
@@ -194,9 +201,10 @@ function ReportCenter() {
   const repoNames: Record<number, string> = Object.fromEntries(
     repos.map((r) => [r.id, `${r.org}/${r.name}`]),
   );
-  // Repository Health is about ONE repository (the assembler reads the
-  // first); every other type takes a set, empty meaning all of them.
-  const single = type === 'repo_health';
+  // Repository Health and Repository Review are about ONE repository (the
+  // assembler reads the first; the API refuses a review of more or none);
+  // every other type takes a set, empty meaning all of them.
+  const single = ONE_REPO.has(type);
   const effectiveScope = single ? scope.slice(0, 1) : scope;
   const missingRepo = single && effectiveScope.length === 0;
   const { data: me } = useApiQuery<MeContext>({ endpoint: SESSION_ENDPOINT });
@@ -598,7 +606,7 @@ export function SchedulesPanel() {
             value={type}
             onChange={(e) => setType(e.target.value)}
           >
-            {TYPES.map((t) => (
+            {SCHEDULE_TYPES.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.label}
               </option>

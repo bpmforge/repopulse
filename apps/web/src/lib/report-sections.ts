@@ -23,6 +23,16 @@ export const SECTION_TITLE: Record<string, string> = {
   // above it.
   ai_governance: 'AI-authored vs human changes',
   ai_governance_measures: 'AI-authored vs human: measures',
+  // W30-17: the repository review.
+  review_answer: 'The short answer',
+  review_areas: 'By area',
+  review_top_security: 'Security: first items',
+  review_top_performance: 'Performance: first items',
+  review_top_model_cost: 'Model cost: first items',
+  review_top_health: 'Code health: first items',
+  review_top_slop: 'AI slop: first items',
+  review_ai_inventory: 'AI in this repository',
+  review_plan: 'The plan, in order',
 };
 
 export function sectionTitle(id: string | undefined): string {

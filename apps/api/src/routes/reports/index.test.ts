@@ -296,6 +296,32 @@ describeIfLiveInfra('reports API lifecycle (W17-26)', () => {
     expect(foreign.statusCode).toBe(404);
   });
 
+  // W30-17. Code Health (W9-06) was refused by the type check at insert
+  // until migration 0079; a repository review is exactly one repository.
+  it('stores a code health report, and takes a repository review of one repository only', async () => {
+    const post = (payload: Record<string, unknown>) =>
+      app.inject({ method: 'POST', url: '/reports', headers: CSRF, payload });
+    const health = await post({ type: 'code_health', window_days: 30 });
+    expect(health.statusCode).toBe(201);
+    created.push((health.json() as { id: number }).id);
+    for (const repo_ids of [[], [2_147_483_000, 2_147_483_001]]) {
+      const res = await post({ type: 'repo_review', window_days: 30, repo_ids });
+      expect(res.statusCode).toBe(400);
+      expect(res.body).toContain('exactly one repository');
+    }
+    // One repository outside the workspace is still a 404 (Law 5).
+    expect(
+      (await post({ type: 'repo_review', window_days: 30, repo_ids: [2_147_483_000] })).statusCode,
+    ).toBe(404);
+    const schedule = await app.inject({
+      method: 'POST',
+      url: '/reports/schedules',
+      headers: CSRF,
+      payload: { type: 'repo_review', cadence: 'monthly', window_days: 30 },
+    });
+    expect(schedule.statusCode).toBe(400);
+  });
+
   it('a duplicate schedule is refused, and the window is kept (ADM-07)', async () => {
     const add = () =>
       app.inject({

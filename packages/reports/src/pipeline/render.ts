@@ -26,6 +26,7 @@ export const REPORT_TITLES: Record<string, string> = {
   security_posture: 'Security Posture',
   delivery_dora: 'Delivery / DORA',
   code_health: 'Code Health',
+  repo_review: 'Repository Review',
 };
 
 function escapeHtml(s: string): string {

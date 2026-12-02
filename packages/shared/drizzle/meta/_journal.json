@@ -519,6 +519,13 @@
       "when": 1794800013000,
       "tag": "0078_ai_inventory",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1794800014000,
+      "tag": "0079_report_types",
+      "breakpoints": true
     }
   ]
 }
