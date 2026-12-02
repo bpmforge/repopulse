@@ -89,6 +89,7 @@ describe('judgeConfigFromEnv', () => {
       batchSize: 4,
       batchFromWindow: true,
       reasoning: 'full',
+      skip: { minVerdicts: 50, minRealShare: 0.95, sampleEvery: 10 },
     });
   });
   it("reads 'off' and whole minutes, and ignores nonsense", () => {
@@ -108,6 +109,7 @@ describe('judgeConfigFromEnv', () => {
       batchSize: 1,
       batchFromWindow: false,
       reasoning: 'full',
+      skip: { minVerdicts: 50, minRealShare: 0.95, sampleEvery: 10 },
     });
     // W27-17: low or medium only; 'none' is not offered (it dismissed uncertain hits).
     expect(judgeConfigFromEnv({ AI_JUDGE_REASONING: 'Low' }).reasoning).toBe('low');
@@ -1409,6 +1411,68 @@ describeIfLiveInfra('the AI judge after a scan (W22-03)', () => {
       });
       const memo = await judgeMemory(db, OTHER, [(await finding(theirs))!]);
       expect(memo.get(theirs)!.remembered).toBeNull();
+    });
+
+    it('W30-21: a proven rule is not sent to the judge except a sample; nothing is closed; a falling record restores full judging', async () => {
+      const skip = { minVerdicts: 10, minRealShare: 0.9, sampleEvery: 3 };
+      const config = { ...CFG, skip };
+      // Its record: 10 model verdicts on closed hits, all real.
+      const [past] = await db
+        .insert(read.aiPassRuns)
+        .values({ workspaceId: WS, repoId: REPO, paths: [], mode: 'judge', status: 'succeeded' })
+        .returning({ id: read.aiPassRuns.id });
+      const pastVerdicts: number[] = [];
+      for (let i = 0; i < 10; i++) {
+        const id = await ruleHit({ status: 'resolved', title: `Past ${i}` });
+        const [v] = await db
+          .insert(read.aiTriageVerdicts)
+          .values({
+            workspaceId: WS,
+            findingId: id,
+            aiPassRunId: past!.id,
+            verdict: 'real',
+            confidence: 4,
+            model: 'm',
+            checklistVersion: 'triage.v1',
+            rationale: 'r',
+            citations: [],
+          })
+          .returning({ id: read.aiTriageVerdicts.id });
+        pastVerdicts.push(v!.id);
+      }
+      const open: number[] = [];
+      for (let i = 0; i < 9; i++) {
+        open.push(
+          await ruleHit({
+            effectiveRisk: String(90 - i),
+            title: `Open ${i}`,
+            contextLines: SOURCE + `\n// ${i}`,
+          }),
+        );
+      }
+      const sampled = open.filter((id) => id % 3 === 0);
+      const { runId } = await queue({ config });
+      const gw = scripted();
+      await processor(gw, { config })(job(runId!));
+      const judge = await judgeOf(runId!);
+      expect(judge.skipped_proven).toBe(open.length - sampled.length);
+      expect(judge.proven_rules).toEqual([{ rule: 'semgrep:sql-concat', verdicts: 10, real: 10 }]);
+      expect(judge.judged).toBe(sampled.length);
+      // Nothing suppressed, closed or marked by this path.
+      for (const id of open.filter((x) => !sampled.includes(x))) {
+        expect(await finding(id)).toMatchObject({ status: 'open', verifyStatus: 'unverified' });
+        expect(await verdictsOf(id)).toEqual([]);
+      }
+      // A person dismissed half the record: the rule is judged in full again.
+      await db
+        .update(read.aiTriageVerdicts)
+        .set({ decision: 'dismissed', decidedAt: new Date() })
+        .where(inArray(read.aiTriageVerdicts.id, pastVerdicts.slice(0, 5)));
+      const q2 = await queue({ config });
+      const again = scripted();
+      await processor(again, { config })(job(q2.runId!));
+      expect((await judgeOf(q2.runId!)).skipped_proven).toBe(0);
+      expect((await judgeOf(q2.runId!)).judged).toBe(open.length - sampled.length);
     });
 
     it('batch size 1 makes exactly the calls of one hit per call', async () => {

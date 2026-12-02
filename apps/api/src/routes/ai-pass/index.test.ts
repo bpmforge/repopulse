@@ -455,6 +455,8 @@ describeIfLiveInfra('AI pass routes (W19-09)', () => {
         suggestions: [],
         // W20-18: nothing to give a second opinion on, and AI is on.
         second_opinion: null,
+        // W30-21: its rule has no proven record.
+        not_reviewed: null,
         ai_paused: { paused: false, paused_by: null, paused_at: null },
       });
     });

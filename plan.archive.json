@@ -14294,6 +14294,43 @@
         "2026-12-02: claimed; W30-08 is built and only waits on its measurement.",
         "2026-12-02: done. Verdicts carry code_digest (rule + normalised flagged lines and context), rule_version (scanner + rulepack version of the raising scan) and reused_from (migration 0074). A hit with the same digest, rule version and a current checklist takes the newest remembered verdict (not a second opinion, not dismissed or superseded) with no model call; citations move to the new hit; the finding shows Reused answer with a link to the original. Workspace-scoped; a rescan that re-raises the same code makes no call (tested). Gate: 6130 passed, 2 known cloud-only deploy failures."
       ]
+    },
+    {
+      "id": "W30-21",
+      "title": "Judge skips rules with a proven record",
+      "phase": 30,
+      "module": "api",
+      "stories": [],
+      "write_scope": [
+        "apps/api/src/workers/ai-judge.ts",
+        "packages/security/src/rules",
+        "apps/web/src/widgets/findings",
+        "docs/CONFIG.md",
+        "plan.json",
+        "packages/security/src/index.ts",
+        "apps/api/src/workers/ai-judge.test.ts",
+        "apps/api/src/workers/index.ts",
+        "apps/api/src/routes/setup/env-registry.ts",
+        "apps/api/src/routes/ai-pass/index.ts",
+        "apps/api/src/routes/ai-pass/index.test.ts",
+        "apps/web/src/widgets/findings/AiSuggestions.test.tsx"
+      ],
+      "depends_on": [
+        "W30-09"
+      ],
+      "acceptance": [
+        "A rule with at least 50 judge verdicts of which at least 95% were real is not sent to the judge; both thresholds are settings",
+        "Its hits show 'not AI reviewed: this rule is right N% of the time' with the count behind the figure",
+        "A sample of the rule's new hits is still judged, and the rule returns to full judging when its measured rate falls below the threshold",
+        "Nothing is suppressed or closed by this path (tested)"
+      ],
+      "points": 5,
+      "status": "done",
+      "notes": [
+        "Filed 2026-12-01 from the product review Part 3 and Brad's decisions that day (\"do all recommended\", then \"yes\" to the judge skip). Not started; tickets only.",
+        "2026-12-02: claimed.",
+        "2026-12-02: done. A rule with at least AI_JUDGE_SKIP_MIN_VERDICTS (50) model verdicts of which at least AI_JUDGE_SKIP_MIN_REAL (0.95) were real and not dismissed is not sent to the judge, except 1 in AI_JUDGE_SKIP_SAMPLE (10) hits by finding id; records are recomputed each run, so a falling share restores full judging (tested). Skipped hits stay open and unverified (tested); the finding says Not AI reviewed: this rule is right N% of the time (X of Y AI judge verdicts were real). Gate: 6136 passed, 2 known cloud-only deploy failures."
+      ]
     }
   ]
 }

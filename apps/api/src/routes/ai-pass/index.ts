@@ -9,10 +9,12 @@ import {
   read,
   type Database,
 } from '@repopulse/shared';
+import { inJudgeSample, isProvenRule, provenRuleSentence, realShare } from '@repopulse/security';
 import { QUEUE, createQueue, createRedisConnection, type QueueName } from '@repopulse/ingest';
 import { requireAdmin } from '../../lib/rbac.js';
 import { sendProblem } from '../../lib/problem.js';
 import { AI_PASS_MAX_PATHS } from '../../workers/ai-pass-processor.js';
+import { judgeConfigFromEnv, ruleRecords } from '../../workers/ai-judge.js';
 import { aiPauseState, refuseWhenAiPaused } from '../../lib/ai-pause.js';
 import { SECOND_OPINION_SENDS, secondOpinionOptions } from '../../lib/ai-second-opinion.js';
 import scheduleRoutes from './schedule.js';
@@ -623,7 +625,13 @@ export default async function aiPassRoutes(
     const findingId = Number(request.params.id);
     if (!Number.isInteger(findingId)) return fail(request, reply, 400, 'Invalid finding id');
     const [finding] = await db
-      .select({ id: read.findings.id, repoId: read.findings.repoId })
+      .select({
+        id: read.findings.id,
+        repoId: read.findings.repoId,
+        scannerKey: read.findings.scannerKey,
+        ruleId: read.findings.ruleId,
+        dimension: read.findings.dimension,
+      })
       .from(read.findings)
       .where(and(eq(read.findings.id, findingId), eq(read.findings.workspaceId, workspaceId)))
       .limit(1);
@@ -760,9 +768,37 @@ export default async function aiPassRoutes(
         }
       : null;
 
+    // W30-21: a rule hit with no verdict because its rule's record is proven.
+    let notReviewed: {
+      verdicts: number;
+      real: number;
+      share: number;
+      sentence: string;
+    } | null = null;
+    if (verdicts.length === 0 && finding.ruleId !== null) {
+      const skip = judgeConfigFromEnv(process.env).skip;
+      const rec = [
+        ...(
+          await ruleRecords(db, workspaceId, {
+            scannerKey: finding.scannerKey,
+            ruleId: finding.ruleId,
+            dimension: finding.dimension,
+          })
+        ).values(),
+      ][0];
+      if (rec && isProvenRule(rec, skip) && !inJudgeSample(finding.id, skip)) {
+        notReviewed = {
+          verdicts: rec.verdicts,
+          real: rec.real,
+          share: realShare(rec) ?? 0,
+          sentence: provenRuleSentence(rec),
+        };
+      }
+    }
     return reply.send({
       ai_paused: paused,
       second_opinion: secondOpinion,
+      not_reviewed: notReviewed,
       // Raised by a model (a specialist), and how - or null for a rule-raised finding.
       raised_by: prov
         ? {

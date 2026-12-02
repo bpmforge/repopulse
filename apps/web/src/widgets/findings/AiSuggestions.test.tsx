@@ -132,6 +132,25 @@ describe('AiSuggestions', () => {
     expect(screen.queryByTestId('ai-not-run')).toBeNull();
   });
 
+  it('says a hit of a proven rule was not AI reviewed, with the count behind it (W30-21)', () => {
+    respond({
+      raised_by: null,
+      suggestions: [],
+      not_reviewed: {
+        verdicts: 50,
+        real: 49,
+        share: 0.98,
+        sentence:
+          'Not AI reviewed: this rule is right 98% of the time (49 of 50 AI judge verdicts were real), so new hits are only sampled.',
+      },
+    });
+    render(<AiSuggestions findingId={1} onOfferDismiss={() => {}} />);
+    const line = screen.getByTestId('ai-not-reviewed').textContent ?? '';
+    expect(line).toMatch(/right 98% of the time \(49 of 50/);
+    expect(line).toMatch(/nothing was closed/);
+    expect(screen.queryByTestId('ai-not-run')).toBeNull();
+  });
+
   it('labels a reused verdict and links to the original (W30-09)', () => {
     respond({
       raised_by: null,

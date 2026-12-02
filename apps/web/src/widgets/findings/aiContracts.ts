@@ -139,6 +139,11 @@ export interface FindingAi {
   ai_paused?: AiPause;
   /** W20-18 (UX_TODO AI-14): null when there is no suggestion to check. */
   second_opinion?: SecondOpinionInfo | null;
+  /**
+   * W30-21: not sent to the AI judge because its rule's record is proven
+   * (e.g. 49 of 50 verdicts real). Null or absent otherwise.
+   */
+  not_reviewed?: { verdicts: number; real: number; share: number; sentence: string } | null;
 }
 
 /** "AI is switched off for this workspace (by alice)": one sentence for every AI screen. */

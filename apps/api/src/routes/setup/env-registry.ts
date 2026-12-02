@@ -627,6 +627,36 @@ export const ENV_REGISTRY: readonly EnvVar[] = [
     default: '8000',
   },
   {
+    name: 'AI_JUDGE_SKIP_MIN_VERDICTS',
+    scope: 'shared',
+    required: false,
+    purpose:
+      'W30-21: how many AI judge verdicts a rule needs before its record can let its new hits skip the judge (see AI_JUDGE_SKIP_MIN_REAL). 10 to 100000. A skipped hit stays open and unverified, and its screen says why.',
+    ifWrong:
+      'Too low and a rule is trusted on a handful of answers; too high and the judge keeps spending time on rules it already agrees with. Outside 10-100000 the default is used.',
+    default: '50',
+  },
+  {
+    name: 'AI_JUDGE_SKIP_MIN_REAL',
+    scope: 'shared',
+    required: false,
+    purpose:
+      "W30-21: the least share of a rule's AI judge verdicts that were real (0.5 to 1) for its new hits to skip the judge, once it has AI_JUDGE_SKIP_MIN_VERDICTS. Verdicts a person dismissed count as not real. When the measured share falls below it, the rule is judged in full again.",
+    ifWrong:
+      'Too low and hits of a rule that is often wrong go unreviewed. Outside 0.5-1 the default is used.',
+    default: '0.95',
+  },
+  {
+    name: 'AI_JUDGE_SKIP_SAMPLE',
+    scope: 'shared',
+    required: false,
+    purpose:
+      'W30-21: one new hit in this many of a proven rule is still judged, so its record stays current. 1 turns skipping off (every hit is judged).',
+    ifWrong:
+      'Too high and a rule that got worse is noticed late; too low and little time is saved. Outside 1-1000 the default is used.',
+    default: '10',
+  },
+  {
     name: 'AI_JUDGE_BATCH_SIZE',
     scope: 'shared',
     required: false,

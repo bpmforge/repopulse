@@ -1224,35 +1224,6 @@
       ]
     },
     {
-      "id": "W30-21",
-      "title": "Judge skips rules with a proven record",
-      "phase": 30,
-      "module": "api",
-      "stories": [],
-      "write_scope": [
-        "apps/api/src/workers/ai-judge.ts",
-        "packages/security/src/rules",
-        "apps/web/src/widgets/findings",
-        "docs/CONFIG.md",
-        "plan.json"
-      ],
-      "depends_on": [
-        "W30-09"
-      ],
-      "acceptance": [
-        "A rule with at least 50 judge verdicts of which at least 95% were real is not sent to the judge; both thresholds are settings",
-        "Its hits show 'not AI reviewed: this rule is right N% of the time' with the count behind the figure",
-        "A sample of the rule's new hits is still judged, and the rule returns to full judging when its measured rate falls below the threshold",
-        "Nothing is suppressed or closed by this path (tested)"
-      ],
-      "points": 5,
-      "status": "in_progress",
-      "notes": [
-        "Filed 2026-12-01 from the product review Part 3 and Brad's decisions that day (\"do all recommended\", then \"yes\" to the judge skip). Not started; tickets only.",
-        "2026-12-02: claimed."
-      ]
-    },
-    {
       "id": "W30-22",
       "title": "A patch that leaves the file unparseable is refused",
       "phase": 30,

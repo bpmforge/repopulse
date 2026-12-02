@@ -544,6 +544,11 @@ export function AiSuggestions({
             />
           ))}
         </ul>
+      ) : !raisedBy && data.not_reviewed ? (
+        <p className="mt-1 text-sm text-fg-muted" data-testid="ai-not-reviewed">
+          {data.not_reviewed.sentence} The finding is open and unchanged; nothing was closed or
+          marked.
+        </p>
       ) : !raisedBy ? (
         <NotYetRun finding={finding} />
       ) : (

@@ -11,8 +11,15 @@ import { recordVerdicts, type FindingVerify } from '@repopulse/insights';
 import {
   emptyTriageFunnel,
   isRerunnable,
+  inJudgeSample,
+  isProvenRule,
+  JUDGE_SKIP_DEFAULTS,
+  judgeSkipConfigFromEnv,
   judgedCodeDigest,
   moveCitations,
+  ruleRecordKey,
+  type JudgeSkipConfig,
+  type RuleRecord,
   REUSABLE_CHECKLIST_VERSIONS,
   packTriageBatch,
   runTriageBatch,
@@ -155,6 +162,11 @@ export interface JudgeConfig {
   batchFromWindow?: boolean;
   /** W27-17: AI_JUDGE_REASONING. 'full' (default) sends no effort: the model's own. */
   reasoning?: 'full' | 'medium' | 'low';
+  /**
+   * W30-21: when a rule's record lets its hits skip the judge (all but a
+   * sample). Absent = JUDGE_SKIP_DEFAULTS (50 verdicts, 95% real, 1 in 10).
+   */
+  skip?: JudgeSkipConfig;
 }
 
 function wholeMinutes(raw: string | undefined, fallback: number, max: number): number {
@@ -172,6 +184,7 @@ export function judgeConfigFromEnv(env: Record<string, string | undefined>): Jud
     batchSize: batchSizeOf(env.AI_JUDGE_BATCH_SIZE),
     batchFromWindow: (env.AI_JUDGE_BATCH_SIZE ?? '').trim() === '',
     reasoning: judgeReasoningOf(env.AI_JUDGE_REASONING),
+    skip: judgeSkipConfigFromEnv(env),
   };
 }
 
@@ -594,6 +607,12 @@ export interface JudgeSummary {
    * rule version, current checklist) with no model call. Inside `judged`.
    */
   reused?: number;
+  /**
+   * W30-21: hits not sent to the judge because their rule has a proven record
+   * (left open and unverified), and those rules with their records (at most 20).
+   */
+  skipped_proven?: number;
+  proven_rules?: { rule: string; verdicts: number; real: number }[];
   contradicted: number;
   needs_human: number;
   /** Answers that failed the checklist (malformed, uncited, ...): no verdict stored. */
@@ -706,6 +725,48 @@ function addFunnel(into: TriageFunnel, f: TriageFunnel): void {
   for (const k of Object.keys(into.verdicts) as (keyof TriageFunnel['verdicts'])[]) {
     into.verdicts[k] += f.verdicts[k];
   }
+}
+
+/**
+ * W30-21: every rule's record with the judge in this workspace: model verdicts
+ * (not reused copies, not second opinions) and how many were real and not
+ * dismissed by a person. Workspace-scoped (Law 5).
+ */
+export async function ruleRecords(
+  db: Database,
+  ws: number,
+  only?: { scannerKey: string | null; ruleId: string | null; dimension: string },
+): Promise<Map<string, RuleRecord>> {
+  const rows = await db
+    .select({
+      scannerKey: read.findings.scannerKey,
+      ruleId: read.findings.ruleId,
+      dimension: read.findings.dimension,
+      verdicts: sql<number>`count(*)::int`,
+      real: sql<number>`(count(*) filter (where ${read.aiTriageVerdicts.verdict} = 'real' and (${read.aiTriageVerdicts.decision} is null or ${read.aiTriageVerdicts.decision} <> 'dismissed')))::int`,
+    })
+    .from(read.aiTriageVerdicts)
+    .innerJoin(read.findings, eq(read.findings.id, read.aiTriageVerdicts.findingId))
+    .where(
+      and(
+        eq(read.aiTriageVerdicts.workspaceId, ws),
+        eq(read.findings.workspaceId, ws),
+        isNull(read.aiTriageVerdicts.reusedFrom),
+        isNull(read.aiTriageVerdicts.secondOpinionOf),
+        isNotNull(read.findings.ruleId),
+        ...(only
+          ? [
+              eq(read.findings.ruleId, only.ruleId ?? ''),
+              eq(read.findings.dimension, only.dimension),
+              only.scannerKey === null
+                ? isNull(read.findings.scannerKey)
+                : eq(read.findings.scannerKey, only.scannerKey),
+            ]
+          : []),
+      ),
+    )
+    .groupBy(read.findings.scannerKey, read.findings.ruleId, read.findings.dimension);
+  return new Map(rows.map((r) => [ruleRecordKey(r), r]));
 }
 
 interface Remembered {
@@ -864,7 +925,23 @@ export async function runJudge(a: {
   }
 
   const failedBefore = await recentlyFailedIds(db, ws, run.repoId, started);
-  const rows = (await judgeCandidates(db, ws, run.repoId)).filter((r) => !failedBefore.has(r.id));
+  const candidates = (await judgeCandidates(db, ws, run.repoId)).filter(
+    (r) => !failedBefore.has(r.id),
+  );
+  // W30-21: a rule the judge has nearly always called real is not asked about
+  // again, except a sample of its hits (by id, so the same ones each run). The
+  // others stay open and unverified; nothing is closed or marked here.
+  const skipCfg = a.config.skip ?? JUDGE_SKIP_DEFAULTS;
+  const records = await ruleRecords(db, ws);
+  let skippedProven = 0;
+  const provenSeen = new Map<string, RuleRecord>();
+  const rows = candidates.filter((r) => {
+    const rec = records.get(ruleRecordKey(r));
+    if (!rec || !isProvenRule(rec, skipCfg) || inJudgeSample(r.id, skipCfg)) return true;
+    skippedProven += 1;
+    provenSeen.set(ruleRecordKey(r), rec);
+    return false;
+  });
   const queue = orderJudgeQueue(rows);
   const baseDeadline = started.getTime() + ok.minutes * 60_000;
   // W25-02: time waiting for the model's slot moves the deadline, bounded.
@@ -912,6 +989,12 @@ export async function runJudge(a: {
     confirmed: 0,
     real_but_negligible: 0,
     reused: 0,
+    skipped_proven: skippedProven,
+    proven_rules: [...provenSeen.values()].slice(0, 20).map((r) => ({
+      rule: `${r.scannerKey}:${r.ruleId}`,
+      verdicts: r.verdicts,
+      real: r.real,
+    })),
     contradicted: 0,
     needs_human: 0,
     rejected: 0,
@@ -940,9 +1023,11 @@ export async function runJudge(a: {
     return {
       status: 'skipped',
       patch: {
-        reasonCode: 'nothing_to_judge',
+        reasonCode: skippedProven > 0 ? 'proven_rules_only' : 'nothing_to_judge',
         reason:
-          'No open rule hit without an AI verdict had stored code context, so nothing was judged.',
+          skippedProven > 0
+            ? `Every open rule hit waiting for the judge belongs to a rule it has nearly always found real, so ${skippedProven} ${skippedProven === 1 ? 'hit was' : 'hits were'} not sent (a sample of such hits is still judged). They stay open.`
+            : 'No open rule hit without an AI verdict had stored code context, so nothing was judged.',
         plan: { judge: summary },
       },
       verdicts: 0,

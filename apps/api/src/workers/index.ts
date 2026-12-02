@@ -242,6 +242,10 @@ async function main(): Promise<void> {
     AI_JUDGE_FAST_MIN_CONFIDENCE: process.env.AI_JUDGE_FAST_MIN_CONFIDENCE,
     AI_JUDGE_BATCH_SIZE: process.env.AI_JUDGE_BATCH_SIZE,
     AI_JUDGE_REASONING: process.env.AI_JUDGE_REASONING,
+    // W30-21: when a rule's record lets its hits skip the judge.
+    AI_JUDGE_SKIP_MIN_VERDICTS: process.env.AI_JUDGE_SKIP_MIN_VERDICTS,
+    AI_JUDGE_SKIP_MIN_REAL: process.env.AI_JUDGE_SKIP_MIN_REAL,
+    AI_JUDGE_SKIP_SAMPLE: process.env.AI_JUDGE_SKIP_SAMPLE,
   });
   // W25-01: the first-look pass after a repository's first scan.
   const firstLookConfig = firstLookConfigFromEnv({ AI_FIRST_LOOK: process.env.AI_FIRST_LOOK });

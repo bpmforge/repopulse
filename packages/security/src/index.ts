@@ -120,6 +120,7 @@ export {
 } from './index/code-index-store.js';
 export * from './eval/index.js';
 export * from './rules/triage-clusters.js';
+export * from './rules/judge-record.js';
 export * from './updates/index.js';
 export * from './scanners/pr/run.js';
 // W21-03: V5, the CVE second opinion, for the worker to call.
