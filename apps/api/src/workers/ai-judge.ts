@@ -902,7 +902,8 @@ export interface JudgeRunResult {
  * The judge loop, inside an ai_pass_runs row the processor has set running.
  * `wg.gateway` is the pass's tracked gateway (cancel check, call counter).
  */
-export async function runJudge(a: {
+/** What runJudge is given. */
+type RunJudgeArgs = {
   db: Database;
   run: typeof read.aiPassRuns.$inferSelect;
   workspaceId: number;
@@ -918,182 +919,228 @@ export async function runJudge(a: {
    * rule. Otherwise judging may use the whole run.
    */
   fixReserve?: { share: number; pending: boolean };
-}): Promise<JudgeRunResult> {
-  const { db, run, workspaceId: ws, runId } = a;
-  const started = a.now();
-  const ok = await judgeEligibility({
-    db,
-    workspaceId: ws,
-    repoId: run.repoId,
-    config: a.config,
-    now: started,
-    ...(a.egress ? { egress: a.egress } : {}),
-  });
-  if (!ok.ok) {
-    return { status: 'skipped', patch: { reasonCode: ok.code, reason: ok.reason }, verdicts: 0 };
+};
+
+type JudgeEligible = Extract<Awaited<ReturnType<typeof judgeEligibility>>, { ok: true }>;
+
+// W22-14: hits of one rule go to the model together, up to batch_size a
+// call and as many as fit the window whole (packTriageBatch). Two queues:
+// `pending` holds hits no pass has seen yet, in queue order; `fullQueue`
+// holds hits waiting for the main model (escalated by the quick first look,
+// left over when a batch did not fit, or asked again ALONE after a batched
+// answer failed the checklist for them). The main model's queue goes first,
+// so an escalation is answered before the next rule's hits start.
+type FullItem = { row: FindingRow; fastPass: read.AiJudgeFastPass | null; alone: boolean };
+const ruleKey = (r: FindingRow) => `${r.scannerKey}\u0000${r.ruleId}\u0000${r.dimension}`;
+
+/** One unit of work: the hits one call asks about, and how. */
+interface JudgeUnit {
+  stage: 'fast' | 'full';
+  plan: ReturnType<typeof packTriageBatch>;
+  asked: FindingRow[];
+  fastOf: Map<number, read.AiJudgeFastPass | null>;
+  rule: string;
+  batchCalls: number;
+}
+
+/**
+ * One judge run's state (W30-15): its two queues, its budget of minutes and
+ * calls, and the summary and funnel it records. runJudge builds one and
+ * takes units from it until the queues are empty or the budget is spent.
+ */
+class JudgeRun {
+  readonly summary: JudgeSummary;
+  readonly funnel = emptyTriageFunnel();
+  readonly pending: FindingRow[];
+  readonly fullQueue: FullItem[] = [];
+  readonly baseDeadline: number;
+  readonly maxCalls: number;
+  readonly contextWindow: number | null;
+  readonly fastWindow: number | null;
+  readonly fastMin: number;
+  readonly meta: { repoId: string; prNumber: number; initiator: string };
+  readonly reserveMs: number;
+  readonly gateway: AnalysisGateway;
+  memoOf: Awaited<ReturnType<typeof judgeMemory>> = new Map();
+  // W25-02: time waiting for the model's slot moves the deadline, bounded.
+  queuedMs = 0;
+  calls = 0;
+  // Local-only refusing the fast route refuses every later call the same way.
+  fastOff = false;
+  fixable: boolean;
+  consecutiveErrors = 0;
+  verdicts = 0;
+  fatal: string | null = null;
+
+  constructor(
+    readonly a: RunJudgeArgs,
+    readonly ok: JudgeEligible,
+    readonly started: Date,
+    queue: FindingRow[],
+    proven: { candidates: number; skippedProven: number; provenSeen: Map<string, RuleRecord> },
+  ) {
+    const { run } = a;
+    const { skippedProven, provenSeen } = proven;
+    this.baseDeadline = started.getTime() + ok.minutes * 60_000;
+    this.gateway = this.timedGateway();
+    this.maxCalls = this.ok.budget === 'calls' ? this.ok.maxCalls : Number.POSITIVE_INFINITY;
+    this.contextWindow = contextWindowForRole(this.a.wg.routing, 'triage', this.a.wg.hosts);
+    this.summary = {
+      budget: this.ok.budget,
+      minutes_allowed: this.ok.minutes,
+      max_calls: this.ok.budget === 'calls' ? this.ok.maxCalls : null,
+      candidates: proven.candidates,
+      rules: new Set(queue.map((r) => `${r.scannerKey}:${r.ruleId}`)).size,
+      judged: 0,
+      confirmed: 0,
+      real_but_negligible: 0,
+      reused: 0,
+      skipped_proven: skippedProven,
+      proven_rules: [...provenSeen.values()].slice(0, 20).map((r) => ({
+        rule: `${r.scannerKey}:${r.ruleId}`,
+        verdicts: r.verdicts,
+        real: r.real,
+      })),
+      contradicted: 0,
+      needs_human: 0,
+      rejected: 0,
+      errors: 0,
+      error_samples: [],
+      failed_finding_ids: [],
+      not_reached: 0,
+      fast_pass: isRoleRouted(this.a.wg.routing, 'triage_fast'),
+      fast_cleared: 0,
+      escalated: 0,
+      fast_errors: 0,
+      fast_ms: 0,
+      full_ms: 0,
+      fast_vs_full: {},
+      batch_size: judgeBatchSize({
+        config: this.a.config,
+        hosted: this.ok.budget === 'calls',
+        contextWindow: this.contextWindow,
+      }),
+      batches: [],
+      batch_retried: 0,
+      stopped: 'done',
+      elapsed_ms: 0,
+    };
+    this.pending = [...queue];
+    this.fastWindow = this.summary.fast_pass
+      ? contextWindowForRole(this.a.wg.routing, 'triage_fast', this.a.wg.hosts)
+      : null;
+    this.fastMin = this.a.config.fastMinConfidence ?? JUDGE_DEFAULT_FAST_MIN_CONFIDENCE;
+    this.meta = { repoId: String(run.repoId), prNumber: 0, initiator: INITIATOR };
+    this.fixable = this.a.fixReserve?.pending ?? false;
+    this.reserveMs = this.a.fixReserve
+      ? Math.floor(this.ok.minutes * 60_000 * this.a.fixReserve.share)
+      : 0;
   }
 
-  const failedBefore = await recentlyFailedIds(db, ws, run.repoId, started);
-  const candidates = (await judgeCandidates(db, ws, run.repoId)).filter(
-    (r) => !failedBefore.has(r.id),
-  );
-  // W30-21: a rule the judge has nearly always called real is not asked about
-  // again, except a sample of its hits (by id, so the same ones each run). The
-  // others stay open and unverified; nothing is closed or marked here.
-  const skipCfg = a.config.skip ?? JUDGE_SKIP_DEFAULTS;
-  const records = await ruleRecords(db, ws);
-  let skippedProven = 0;
-  const provenSeen = new Map<string, RuleRecord>();
-  const rows = candidates.filter((r) => {
-    const rec = records.get(ruleRecordKey(r));
-    if (!rec || !isProvenRule(rec, skipCfg) || inJudgeSample(r.id, skipCfg)) return true;
-    skippedProven += 1;
-    provenSeen.set(ruleRecordKey(r), rec);
-    return false;
-  });
-  const queue = orderJudgeQueue(rows);
-  const baseDeadline = started.getTime() + ok.minutes * 60_000;
-  // W25-02: time waiting for the model's slot moves the deadline, bounded.
-  let queuedMs = 0;
-  const deadlineNow = () =>
-    baseDeadline + Math.min(queuedMs, JUDGE_MAX_QUEUE_ALLOWANCE_MINUTES * 60_000);
-  const gateway: AnalysisGateway = {
-    async complete(prompt, opts) {
-      try {
-        // W27-06: the judge keeps reasoning. Measured on the Mac (27B, 7 hits),
-        // reasoning none turned all 4 'needs human' into 'likely false
-        // positive': uncertain hits dismissed. Only CVE checks drop it.
-        // W27-17: AI_JUDGE_REASONING can bound it (low or medium); never none.
-        const effort = a.config.reasoning ?? 'full';
-        const r = await a.wg.gateway.complete(
-          prompt,
-          effort === 'full' || opts.reasoning !== undefined ? opts : { ...opts, reasoning: effort },
-        );
-        queuedMs += r.queuedMs ?? 0;
-        return r;
-      } catch (err) {
-        // A call that waited its whole queue timeout (HostBusyError) waited too.
-        const waited = (err as { waitedMs?: unknown } | null)?.waitedMs;
-        if (typeof waited === 'number' && Number.isFinite(waited)) queuedMs += waited;
-        throw err;
-      }
-    },
-    health: (tier) => a.wg.gateway.health(tier),
-  };
-  const maxCalls = ok.budget === 'calls' ? ok.maxCalls : Number.POSITIVE_INFINITY;
-  let calls = 0;
-  const budgetLeft = () => ({
-    kind: ok.budget,
-    deadlineMs: deadlineNow(),
-    callsLeft: Math.max(0, maxCalls - calls),
-  });
-  const contextWindow = contextWindowForRole(a.wg.routing, 'triage', a.wg.hosts);
-  const summary: JudgeSummary = {
-    budget: ok.budget,
-    minutes_allowed: ok.minutes,
-    max_calls: ok.budget === 'calls' ? ok.maxCalls : null,
-    candidates: rows.length,
-    rules: new Set(queue.map((r) => `${r.scannerKey}:${r.ruleId}`)).size,
-    judged: 0,
-    confirmed: 0,
-    real_but_negligible: 0,
-    reused: 0,
-    skipped_proven: skippedProven,
-    proven_rules: [...provenSeen.values()].slice(0, 20).map((r) => ({
-      rule: `${r.scannerKey}:${r.ruleId}`,
-      verdicts: r.verdicts,
-      real: r.real,
-    })),
-    contradicted: 0,
-    needs_human: 0,
-    rejected: 0,
-    errors: 0,
-    error_samples: [],
-    failed_finding_ids: [],
-    not_reached: 0,
-    fast_pass: isRoleRouted(a.wg.routing, 'triage_fast'),
-    fast_cleared: 0,
-    escalated: 0,
-    fast_errors: 0,
-    fast_ms: 0,
-    full_ms: 0,
-    fast_vs_full: {},
-    batch_size: judgeBatchSize({
-      config: a.config,
-      hosted: ok.budget === 'calls',
-      contextWindow,
-    }),
-    batches: [],
-    batch_retried: 0,
-    stopped: 'done',
-    elapsed_ms: 0,
-  };
-  if (queue.length === 0) {
+  deadlineNow(): number {
+    return this.baseDeadline + Math.min(this.queuedMs, JUDGE_MAX_QUEUE_ALLOWANCE_MINUTES * 60_000);
+  }
+
+  judgeDeadline(): number {
+    return this.deadlineNow() - (this.fixable ? this.reserveMs : 0);
+  }
+
+  remaining(): number {
+    return this.pending.length + this.fullQueue.length;
+  }
+
+  budgetLeft(): NonNullable<JudgeRunResult['budget']> {
     return {
-      status: 'skipped',
-      patch: {
-        reasonCode: skippedProven > 0 ? 'proven_rules_only' : 'nothing_to_judge',
-        reason:
-          skippedProven > 0
-            ? `Every open rule hit waiting for the judge belongs to a rule it has nearly always found real, so ${skippedProven} ${skippedProven === 1 ? 'hit was' : 'hits were'} not sent (a sample of such hits is still judged). They stay open.`
-            : 'No open rule hit without an AI verdict had stored code context, so nothing was judged.',
-        plan: { judge: summary },
-      },
-      verdicts: 0,
-      budget: budgetLeft(),
+      kind: this.ok.budget,
+      deadlineMs: this.deadlineNow(),
+      callsLeft: Math.max(0, this.maxCalls - this.calls),
     };
   }
 
-  const fastWindow = summary.fast_pass
-    ? contextWindowForRole(a.wg.routing, 'triage_fast', a.wg.hosts)
-    : null;
-  const fastMin = a.config.fastMinConfidence ?? JUDGE_DEFAULT_FAST_MIN_CONFIDENCE;
-  // Local-only refusing the fast route refuses every later call the same way.
-  let fastOff = false;
-  const meta = { repoId: String(run.repoId), prNumber: 0, initiator: INITIATOR };
-  const funnel = emptyTriageFunnel();
-  let fixable = a.fixReserve?.pending ?? false;
-  const reserveMs = a.fixReserve ? Math.floor(ok.minutes * 60_000 * a.fixReserve.share) : 0;
-  const judgeDeadline = () => deadlineNow() - (fixable ? reserveMs : 0);
-  let consecutiveErrors = 0;
-  let verdicts = 0;
-  let fatal: string | null = null;
-
-  // W22-14: hits of one rule go to the model together, up to batch_size a
-  // call and as many as fit the window whole (packTriageBatch). Two queues:
-  // `pending` holds hits no pass has seen yet, in queue order; `fullQueue`
-  // holds hits waiting for the main model (escalated by the quick first look,
-  // left over when a batch did not fit, or asked again ALONE after a batched
-  // answer failed the checklist for them). The main model's queue goes first,
-  // so an escalation is answered before the next rule's hits start.
-  type FullItem = { row: FindingRow; fastPass: read.AiJudgeFastPass | null; alone: boolean };
-  const pending: FindingRow[] = [...queue];
-  const fullQueue: FullItem[] = [];
-  const ruleKey = (r: FindingRow) => `${r.scannerKey}\u0000${r.ruleId}\u0000${r.dimension}`;
-  const remaining = () => pending.length + fullQueue.length;
-  const logBatch = (pass: 'fast' | 'full', hits: number, rejected: number, ms: number) => {
-    if (summary.batches.length < JUDGE_BATCH_LOG_MAX) {
-      summary.batches.push({ pass, hits, rejected, ms });
+  logBatch(pass: 'fast' | 'full', hits: number, rejected: number, ms: number): void {
+    if (this.summary.batches.length < JUDGE_BATCH_LOG_MAX) {
+      this.summary.batches.push({ pass, hits, rejected, ms });
     }
-  };
+  }
+
   /** Adds one hit's final outcome to the run's funnel (a batched call's hits, one by one). */
-  const countOne = (verdict: TriageProposal['verdict']) => {
-    funnel.candidates += 1;
-    funnel.selected += 1;
-    funnel.triaged += 1;
-    funnel.accepted += 1;
-    funnel.verdicts[verdict] += 1;
-  };
+  countOne(verdict: TriageProposal['verdict']): void {
+    this.funnel.candidates += 1;
+    this.funnel.selected += 1;
+    this.funnel.triaged += 1;
+    this.funnel.accepted += 1;
+    this.funnel.verdicts[verdict] += 1;
+  }
+
+  /** The workspace gateway, counting the time each call waited for the model. */
+  private timedGateway(): AnalysisGateway {
+    const a = this.a;
+    const addQueued = (ms: number) => {
+      this.queuedMs += ms;
+    };
+    return {
+      async complete(prompt, opts) {
+        try {
+          // W27-06: the judge keeps reasoning. Measured on the Mac (27B, 7 hits),
+          // reasoning none turned all 4 'needs human' into 'likely false
+          // positive': uncertain hits dismissed. Only CVE checks drop it.
+          // W27-17: AI_JUDGE_REASONING can bound it (low or medium); never none.
+          const effort = a.config.reasoning ?? 'full';
+          const r = await a.wg.gateway.complete(
+            prompt,
+            effort === 'full' || opts.reasoning !== undefined
+              ? opts
+              : { ...opts, reasoning: effort },
+          );
+          addQueued(r.queuedMs ?? 0);
+          return r;
+        } catch (err) {
+          // A call that waited its whole queue timeout (HostBusyError) waited too.
+          const waited = (err as { waitedMs?: unknown } | null)?.waitedMs;
+          if (typeof waited === 'number' && Number.isFinite(waited)) addQueued(waited);
+          throw err;
+        }
+      },
+      health: (tier) => a.wg.gateway.health(tier),
+    };
+  }
+
+  /** Counts one stored verdict on the summary; a confirmed fixable hit holds time for a fix. */
+  private tally(
+    f: FindingRow,
+    p: TriageProposal,
+    pass: 'fast' | 'full',
+    fastPass: read.AiJudgeFastPass | null,
+    reusedFrom: number | null,
+  ): void {
+    this.summary.judged += 1;
+    if (reusedFrom !== null) this.summary.reused = (this.summary.reused ?? 0) + 1;
+    else if (pass === 'fast') this.summary.fast_cleared += 1;
+    else if (fastPass?.verdict) {
+      const key = `${fastPass.verdict}->${p.verdict}`;
+      this.summary.fast_vs_full[key] = (this.summary.fast_vs_full[key] ?? 0) + 1;
+    }
+    if (p.verdict === 'real' && p.impact === 'negligible') {
+      // Real, but too small to matter: no fix is drafted for it (ai-fix.ts),
+      // so it does not hold back time for one either.
+      this.summary.real_but_negligible += 1;
+    } else if (p.verdict === 'real') {
+      this.summary.confirmed += 1;
+      if (isRerunnable(f.scannerKey, f.ruleId) && f.file !== null) this.fixable = true;
+    } else if (p.verdict === 'likely_false_positive') this.summary.contradicted += 1;
+    else this.summary.needs_human += 1;
+  }
 
   /** Stores one verdict and marks its finding (verify columns only, never its status). */
-  async function store(
+  async store(
     f: FindingRow,
     p: TriageProposal,
     pass: 'fast' | 'full',
     fastPass: read.AiJudgeFastPass | null,
     reusedFrom: number | null = null,
   ): Promise<void> {
-    const memo = memoOf.get(f.id);
+    const { db, run, workspaceId: ws, runId } = this.a;
+    const memo = this.memoOf.get(f.id);
     const route = (p.route ?? null) as { providerName?: string } | null;
     const connection = route?.providerName ? route.providerName.slice(0, 200) : null;
     const [stored] = await db
@@ -1131,22 +1178,7 @@ export async function runJudge(a: {
       .returning({ id: read.aiTriageVerdicts.id });
     // Another pass answered this finding meanwhile: its suggestion stands.
     if (!stored) return;
-    summary.judged += 1;
-    if (reusedFrom !== null) summary.reused = (summary.reused ?? 0) + 1;
-    else if (pass === 'fast') summary.fast_cleared += 1;
-    else if (fastPass?.verdict) {
-      const key = `${fastPass.verdict}->${p.verdict}`;
-      summary.fast_vs_full[key] = (summary.fast_vs_full[key] ?? 0) + 1;
-    }
-    if (p.verdict === 'real' && p.impact === 'negligible') {
-      // Real, but too small to matter: no fix is drafted for it (ai-fix.ts),
-      // so it does not hold back time for one either.
-      summary.real_but_negligible += 1;
-    } else if (p.verdict === 'real') {
-      summary.confirmed += 1;
-      if (isRerunnable(f.scannerKey, f.ruleId) && f.file !== null) fixable = true;
-    } else if (p.verdict === 'likely_false_positive') summary.contradicted += 1;
-    else summary.needs_human += 1;
+    this.tally(f, p, pass, fastPass, reusedFrom);
     // MARKS the finding (verify columns only): never its status (D9a).
     await recordVerdicts(db, {
       workspaceId: ws,
@@ -1166,208 +1198,214 @@ export async function runJudge(a: {
         },
       ],
     });
-    verdicts += 1;
+    this.verdicts += 1;
   }
 
-  // W30-09: a hit whose rule and code were judged before takes that verdict,
-  // with no call. Memory is this workspace's only, and only answers to the
-  // current checklist from a scan with the same rule version count.
-  const memoOf = await judgeMemory(db, ws, queue);
-  for (const f of [...pending]) {
-    const m = memoOf.get(f.id)?.remembered;
-    if (!m) continue;
-    pending.splice(pending.indexOf(f), 1);
-    countOne(m.verdict);
-    await store(
-      f,
-      {
-        dedupKey: f.dedupKey,
-        verdict: m.verdict,
-        confidence: m.confidence,
-        model: m.model,
-        checklistVersion: m.checklistVersion,
-        rationale: m.rationale,
-        citations: moveCitations(m.citations, m.from, { file: f.file, lineStart: f.lineStart }),
-        vex: m.vex,
-        patch: null,
-        impact: m.impact,
-        impactReason: m.impactReason,
-        route: m.route,
-      },
-      m.pass,
-      null,
-      m.originalId,
-    );
+  /** W30-09: hits whose rule and code were judged before take that verdict, with no call. */
+  async applyMemory(): Promise<void> {
+    for (const f of [...this.pending]) {
+      const m = this.memoOf.get(f.id)?.remembered;
+      if (!m) continue;
+      this.pending.splice(this.pending.indexOf(f), 1);
+      this.countOne(m.verdict);
+      await this.store(
+        f,
+        {
+          dedupKey: f.dedupKey,
+          verdict: m.verdict,
+          confidence: m.confidence,
+          model: m.model,
+          checklistVersion: m.checklistVersion,
+          rationale: m.rationale,
+          citations: moveCitations(m.citations, m.from, { file: f.file, lineStart: f.lineStart }),
+          vex: m.vex,
+          patch: null,
+          impact: m.impact,
+          impactReason: m.impactReason,
+          route: m.route,
+        },
+        m.pass,
+        null,
+        m.originalId,
+      );
+    }
   }
 
-  while (remaining() > 0) {
-    // Budget and time are checked between calls: a call that would start
-    // after the deadline does not start.
-    if (a.now().getTime() >= judgeDeadline()) {
-      summary.stopped = 'time_budget';
-      summary.not_reached = remaining();
-      break;
+  /** Budget and time are checked between calls: a call that would start after the deadline does not start. */
+  outOfBudget(): boolean {
+    if (this.a.now().getTime() >= this.judgeDeadline()) {
+      this.summary.stopped = 'time_budget';
+      this.summary.not_reached = this.remaining();
+      return true;
     }
-    if (calls >= maxCalls) {
-      summary.stopped = 'call_cap';
-      summary.not_reached = remaining();
-      break;
+    if (this.calls >= this.maxCalls) {
+      this.summary.stopped = 'call_cap';
+      this.summary.not_reached = this.remaining();
+      return true;
     }
+    return false;
+  }
 
-    // The next unit: the main model's queue first, else the next hits of one rule.
+  /** The next unit: the main model's queue first, else the next hits of one rule. */
+  take(): JudgeUnit {
     let stage: 'fast' | 'full';
     let unit: FindingRow[];
     const fastOf = new Map<number, read.AiJudgeFastPass | null>();
     let alone = false;
-    if (fullQueue.length > 0) {
+    if (this.fullQueue.length > 0) {
       stage = 'full';
-      const head = fullQueue[0]!;
+      const head = this.fullQueue[0]!;
       alone = head.alone;
       let n = 1;
       while (
         !alone &&
-        n < summary.batch_size &&
-        n < fullQueue.length &&
-        !fullQueue[n]!.alone &&
-        ruleKey(fullQueue[n]!.row) === ruleKey(head.row)
+        n < this.summary.batch_size &&
+        n < this.fullQueue.length &&
+        !this.fullQueue[n]!.alone &&
+        ruleKey(this.fullQueue[n]!.row) === ruleKey(head.row)
       ) {
         n += 1;
       }
-      const items = fullQueue.splice(0, n);
+      const items = this.fullQueue.splice(0, n);
       unit = items.map((it) => it.row);
       for (const it of items) fastOf.set(it.row.id, it.fastPass);
     } else {
-      stage = summary.fast_pass && !fastOff ? 'fast' : 'full';
+      stage = this.summary.fast_pass && !this.fastOff ? 'fast' : 'full';
       let n = 1;
       while (
-        n < summary.batch_size &&
-        n < pending.length &&
-        ruleKey(pending[n]!) === ruleKey(pending[0]!)
+        n < this.summary.batch_size &&
+        n < this.pending.length &&
+        ruleKey(this.pending[n]!) === ruleKey(this.pending[0]!)
       ) {
         n += 1;
       }
-      unit = pending.splice(0, n);
+      unit = this.pending.splice(0, n);
     }
 
     const plan = packTriageBatch(unit.map(triageCandidateOf), {
-      contextWindow: stage === 'fast' ? fastWindow : contextWindow,
-      maxHits: alone ? 1 : summary.batch_size,
+      contextWindow: stage === 'fast' ? this.fastWindow : this.contextWindow,
+      maxHits: alone ? 1 : this.summary.batch_size,
     });
     const asked = unit.slice(0, plan.hits.length);
     // What did not fit the window goes back to the front, in order.
     const left = unit.slice(plan.hits.length);
     if (stage === 'full') {
-      fullQueue.unshift(
+      this.fullQueue.unshift(
         ...left.map((row) => ({ row, fastPass: fastOf.get(row.id) ?? null, alone: false })),
       );
     } else {
-      pending.unshift(...left);
+      this.pending.unshift(...left);
     }
     const rule = `${asked[0]!.scannerKey}:${asked[0]!.ruleId}`;
-    const batchCalls = Math.min(CALLS_PER_FINDING, maxCalls - calls);
+    const batchCalls = Math.min(CALLS_PER_FINDING, this.maxCalls - this.calls);
+    return { stage, plan, asked, fastOf, rule, batchCalls };
+  }
 
-    if (stage === 'fast') {
-      // Quick first look: only a confident likely false positive stops here.
-      const t0 = a.now().getTime();
-      const escalate: FullItem[] = [];
-      try {
-        const fast = await runTriageBatch(plan, {
-          gateway,
-          maxCalls: batchCalls,
-          meta,
-          role: 'triage_fast',
-        });
-        calls += fast.calls;
-        const ms = a.now().getTime() - t0;
-        // A batched call's time is shared by its hits.
-        const perHit = Math.round(ms / asked.length);
-        const byKey = new Map(fast.proposals.map((p) => [p.dedupKey, p]));
-        const cleared: [FindingRow, TriageProposal][] = [];
-        for (const f of asked) {
-          const fp = byKey.get(f.dedupKey);
-          if (fp && fp.verdict === 'likely_false_positive' && fp.confidence / 5 >= fastMin) {
-            cleared.push([f, fp]);
-          } else {
-            escalate.push({
-              row: f,
-              alone: false,
-              fastPass: {
-                verdict: (fp?.verdict ?? null) as read.AiJudgeFastPass['verdict'],
-                confidence: fp?.confidence ?? null,
-                reason: !fp
-                  ? 'rejected'
-                  : fp.verdict === 'likely_false_positive'
-                    ? 'low_confidence'
-                    : 'not_false_positive',
-                model: fp?.model ?? null,
-                ms: perHit,
-              },
-            });
-          }
-        }
-        summary.fast_ms += ms;
-        logBatch('fast', asked.length, fast.rejections.length, ms);
-        if (!fast.batched && cleared.length > 0) addFunnel(funnel, fast.funnel);
-        for (const [f, fp] of cleared) {
-          if (fast.batched) countOne(fp.verdict);
-          await store(f, fp, 'fast', null);
-        }
-      } catch (err) {
-        if (err instanceof Error && err.name === 'PassCancelledError') throw err;
-        calls += 1;
-        summary.fast_errors += 1;
-        if (summary.error_samples.length < 10) {
-          summary.error_samples.push({
-            finding_id: asked[0]!.id,
-            rule,
-            error: `quick first look: ${safeErrorText(err)}`.slice(0, 300),
-          });
-        }
-        if (err instanceof LocalOnlyViolationError) fastOff = true;
-        const ms = a.now().getTime() - t0;
-        summary.fast_ms += ms;
-        logBatch('fast', asked.length, asked.length, ms);
-        const perHit = Math.round(ms / asked.length);
-        for (const f of asked) {
+  /** Quick first look: only a confident likely false positive stops here. */
+  async fastStep(u: JudgeUnit): Promise<void> {
+    const { plan, asked, rule, batchCalls } = u;
+    const t0 = this.a.now().getTime();
+    const escalate: FullItem[] = [];
+    try {
+      const fast = await runTriageBatch(plan, {
+        gateway: this.gateway,
+        maxCalls: batchCalls,
+        meta: this.meta,
+        role: 'triage_fast',
+      });
+      this.calls += fast.calls;
+      const ms = this.a.now().getTime() - t0;
+      // A batched call's time is shared by its hits.
+      const perHit = Math.round(ms / asked.length);
+      const byKey = new Map(fast.proposals.map((p) => [p.dedupKey, p]));
+      const cleared: [FindingRow, TriageProposal][] = [];
+      for (const f of asked) {
+        const fp = byKey.get(f.dedupKey);
+        if (fp && fp.verdict === 'likely_false_positive' && fp.confidence / 5 >= this.fastMin) {
+          cleared.push([f, fp]);
+        } else {
           escalate.push({
             row: f,
             alone: false,
             fastPass: {
-              verdict: null,
-              confidence: null,
-              reason: 'provider_error',
-              model: null,
+              verdict: (fp?.verdict ?? null) as read.AiJudgeFastPass['verdict'],
+              confidence: fp?.confidence ?? null,
+              reason: !fp
+                ? 'rejected'
+                : fp.verdict === 'likely_false_positive'
+                  ? 'low_confidence'
+                  : 'not_false_positive',
+              model: fp?.model ?? null,
               ms: perHit,
             },
           });
         }
       }
-      // Escalations go on to the main model, together (one rule), next: the
-      // same run's minutes and calls, checked before that call starts.
-      summary.escalated += escalate.length;
-      fullQueue.unshift(...escalate);
-      continue;
+      this.summary.fast_ms += ms;
+      this.logBatch('fast', asked.length, fast.rejections.length, ms);
+      if (!fast.batched && cleared.length > 0) addFunnel(this.funnel, fast.funnel);
+      for (const [f, fp] of cleared) {
+        if (fast.batched) this.countOne(fp.verdict);
+        await this.store(f, fp, 'fast', null);
+      }
+    } catch (err) {
+      if (err instanceof Error && err.name === 'PassCancelledError') throw err;
+      this.calls += 1;
+      this.summary.fast_errors += 1;
+      if (this.summary.error_samples.length < 10) {
+        this.summary.error_samples.push({
+          finding_id: asked[0]!.id,
+          rule,
+          error: `quick first look: ${safeErrorText(err)}`.slice(0, 300),
+        });
+      }
+      if (err instanceof LocalOnlyViolationError) this.fastOff = true;
+      const ms = this.a.now().getTime() - t0;
+      this.summary.fast_ms += ms;
+      this.logBatch('fast', asked.length, asked.length, ms);
+      const perHit = Math.round(ms / asked.length);
+      for (const f of asked) {
+        escalate.push({
+          row: f,
+          alone: false,
+          fastPass: {
+            verdict: null,
+            confidence: null,
+            reason: 'provider_error',
+            model: null,
+            ms: perHit,
+          },
+        });
+      }
     }
+    // Escalations go on to the main model, together (one rule), next: the
+    // same run's minutes and calls, checked before that call starts.
+    this.summary.escalated += escalate.length;
+    this.fullQueue.unshift(...escalate);
+  }
 
-    const t1 = a.now().getTime();
+  /** The main model; 'stop' ends the run. */
+  async fullStep(u: JudgeUnit): Promise<'stop' | void> {
+    const { plan, asked, fastOf, rule, batchCalls } = u;
+    const t1 = this.a.now().getTime();
     let result: Awaited<ReturnType<typeof runTriageBatch>>;
     try {
       result = await runTriageBatch(plan, {
-        gateway,
+        gateway: this.gateway,
         maxCalls: batchCalls,
-        meta,
+        meta: this.meta,
       });
-      calls += result.calls;
+      this.calls += result.calls;
     } catch (err) {
-      const ms = a.now().getTime() - t1;
-      summary.full_ms += ms;
+      const ms = this.a.now().getTime() - t1;
+      this.summary.full_ms += ms;
       // A cancelled run stops here (the processor records it).
       if (err instanceof Error && err.name === 'PassCancelledError') throw err;
-      logBatch('full', asked.length, asked.length, ms);
-      calls += 1;
-      summary.errors += 1;
-      if (summary.error_samples.length < 10) {
-        summary.error_samples.push({
+      this.logBatch('full', asked.length, asked.length, ms);
+      this.calls += 1;
+      this.summary.errors += 1;
+      if (this.summary.error_samples.length < 10) {
+        this.summary.error_samples.push({
           finding_id: asked[0]!.id,
           rule,
           error: safeErrorText(err).slice(0, 300),
@@ -1376,84 +1414,163 @@ export async function runJudge(a: {
       // Local-only refusing the route is not one finding's problem: every
       // later call would be refused the same way.
       if (err instanceof LocalOnlyViolationError) {
-        summary.failed_finding_ids.push(...asked.map((f) => f.id));
-        summary.stopped = 'local_only';
-        summary.not_reached = remaining();
-        fatal = err.message;
-        break;
+        this.summary.failed_finding_ids.push(...asked.map((f) => f.id));
+        this.summary.stopped = 'local_only';
+        this.summary.not_reached = this.remaining();
+        this.fatal = err.message;
+        return 'stop';
       }
       if (plan.prompt !== null) {
         // A batched call that failed (a timeout on a long answer, say): each
         // of its hits is asked again alone before it is given up on.
-        summary.batch_retried += asked.length;
-        fullQueue.unshift(
+        this.summary.batch_retried += asked.length;
+        this.fullQueue.unshift(
           ...asked.map((row) => ({ row, fastPass: fastOf.get(row.id) ?? null, alone: true })),
         );
       } else {
-        summary.failed_finding_ids.push(asked[0]!.id);
+        this.summary.failed_finding_ids.push(asked[0]!.id);
       }
-      consecutiveErrors += 1;
-      if (consecutiveErrors >= JUDGE_MAX_CONSECUTIVE_ERRORS) {
-        summary.stopped = 'errors';
-        summary.not_reached = remaining();
-        fatal = `The model failed ${consecutiveErrors} times in a row (last: ${safeErrorText(err).slice(0, 300)}), so judging stopped for this run.`;
-        break;
+      this.consecutiveErrors += 1;
+      if (this.consecutiveErrors >= JUDGE_MAX_CONSECUTIVE_ERRORS) {
+        this.summary.stopped = 'errors';
+        this.summary.not_reached = this.remaining();
+        this.fatal = `The model failed ${this.consecutiveErrors} times in a row (last: ${safeErrorText(err).slice(0, 300)}), so judging stopped for this run.`;
+        return 'stop';
       }
-      continue;
+      return;
     }
-    const ms = a.now().getTime() - t1;
-    summary.full_ms += ms;
-    logBatch('full', asked.length, result.rejections.length, ms);
-    consecutiveErrors = 0;
-    if (!result.batched) addFunnel(funnel, result.funnel);
+    const ms = this.a.now().getTime() - t1;
+    this.summary.full_ms += ms;
+    this.logBatch('full', asked.length, result.rejections.length, ms);
+    this.consecutiveErrors = 0;
+    if (!result.batched) addFunnel(this.funnel, result.funnel);
 
     const byKey = new Map(result.proposals.map((p) => [p.dedupKey, p]));
     const again: FullItem[] = [];
     for (const f of asked) {
       const p = byKey.get(f.dedupKey);
       if (p) {
-        if (result.batched) countOne(p.verdict);
-        await store(f, p, 'full', fastOf.get(f.id) ?? null);
+        if (result.batched) this.countOne(p.verdict);
+        await this.store(f, p, 'full', fastOf.get(f.id) ?? null);
       } else if (result.batched) {
         // Rejected in a batched answer (missing, answered twice, or failing
         // the checklist): asked again alone, as a single-hit call, in this
         // run when its minutes and calls allow; only that answer is final.
         again.push({ row: f, fastPass: fastOf.get(f.id) ?? null, alone: true });
       } else {
-        summary.rejected += 1;
-        summary.failed_finding_ids.push(f.id);
+        this.summary.rejected += 1;
+        this.summary.failed_finding_ids.push(f.id);
       }
     }
-    summary.batch_retried += again.length;
-    fullQueue.unshift(...again);
+    this.summary.batch_retried += again.length;
+    this.fullQueue.unshift(...again);
   }
 
-  summary.elapsed_ms = a.now().getTime() - started.getTime();
-  summary.queued_ms = queuedMs;
-  const patch: Partial<typeof read.aiPassRuns.$inferInsert> = {
-    plan: { judge: summary },
-    triageFunnel: funnel as unknown as Record<string, unknown>,
-    calls,
-  };
-  if (fatal !== null && summary.judged === 0) {
+  /** The run's result, from what it did and why it stopped. */
+  outcome(): JudgeRunResult {
+    this.summary.elapsed_ms = this.a.now().getTime() - this.started.getTime();
+    this.summary.queued_ms = this.queuedMs;
+    const patch: Partial<typeof read.aiPassRuns.$inferInsert> = {
+      plan: { judge: this.summary },
+      triageFunnel: this.funnel as unknown as Record<string, unknown>,
+      calls: this.calls,
+    };
+    if (this.fatal !== null && this.summary.judged === 0) {
+      return {
+        status: 'failed',
+        patch: { ...patch, reasonCode: this.summary.stopped, reason: this.fatal.slice(0, 2000) },
+        verdicts: this.verdicts,
+      };
+    }
+    // W22-09: a model that failed five times in a row, or a route local-only
+    // refuses, is not asked to draft fixes either.
+    const budget = this.fatal === null ? this.budgetLeft() : undefined;
+    if (this.fatal !== null) {
+      patch.reasonCode = this.summary.stopped;
+      patch.reason = this.fatal.slice(0, 2000);
+    } else if (this.summary.stopped === 'time_budget') {
+      patch.reasonCode = 'time_budget';
+      patch.reason = `Stopped at this run's ${this.ok.minutes}-minute budget${this.judgeDeadline() < this.deadlineNow() ? ' (part of it kept for drafting fixes)' : ''}${this.queuedMs > 0 ? ` (not counting ${Math.round(this.queuedMs / 60_000)} min waiting for the model)` : ''}; ${this.summary.not_reached} rule hit(s) wait for the next scan.`;
+    } else if (this.summary.stopped === 'call_cap') {
+      patch.reasonCode = 'call_cap';
+      patch.reason = `Stopped at this run's ${this.summary.max_calls}-call cap; ${this.summary.not_reached} rule hit(s) wait for the next scan.`;
+    }
+    return { status: 'succeeded', patch, verdicts: this.verdicts, ...(budget ? { budget } : {}) };
+  }
+}
+
+export async function runJudge(a: RunJudgeArgs): Promise<JudgeRunResult> {
+  const { db, run, workspaceId: ws } = a;
+  const started = a.now();
+  const ok = await judgeEligibility({
+    db,
+    workspaceId: ws,
+    repoId: run.repoId,
+    config: a.config,
+    now: started,
+    ...(a.egress ? { egress: a.egress } : {}),
+  });
+  if (!ok.ok) {
+    return { status: 'skipped', patch: { reasonCode: ok.code, reason: ok.reason }, verdicts: 0 };
+  }
+
+  const failedBefore = await recentlyFailedIds(db, ws, run.repoId, started);
+  const candidates = (await judgeCandidates(db, ws, run.repoId)).filter(
+    (r) => !failedBefore.has(r.id),
+  );
+  // W30-21: a rule the judge has nearly always called real is not asked about
+  // again, except a sample of its hits (by id, so the same ones each run). The
+  // others stay open and unverified; nothing is closed or marked here.
+  const skipCfg = a.config.skip ?? JUDGE_SKIP_DEFAULTS;
+  const records = await ruleRecords(db, ws);
+  let skippedProven = 0;
+  const provenSeen = new Map<string, RuleRecord>();
+  const rows = candidates.filter((r) => {
+    const rec = records.get(ruleRecordKey(r));
+    if (!rec || !isProvenRule(rec, skipCfg) || inJudgeSample(r.id, skipCfg)) return true;
+    skippedProven += 1;
+    provenSeen.set(ruleRecordKey(r), rec);
+    return false;
+  });
+  const queue = orderJudgeQueue(rows);
+
+  const s = new JudgeRun(a, ok, started, queue, {
+    candidates: rows.length,
+    skippedProven,
+    provenSeen,
+  });
+  if (queue.length === 0) {
     return {
-      status: 'failed',
-      patch: { ...patch, reasonCode: summary.stopped, reason: fatal.slice(0, 2000) },
-      verdicts,
+      status: 'skipped',
+      patch: {
+        reasonCode: skippedProven > 0 ? 'proven_rules_only' : 'nothing_to_judge',
+        reason:
+          skippedProven > 0
+            ? `Every open rule hit waiting for the judge belongs to a rule it has nearly always found real, so ${skippedProven} ${skippedProven === 1 ? 'hit was' : 'hits were'} not sent (a sample of such hits is still judged). They stay open.`
+            : 'No open rule hit without an AI verdict had stored code context, so nothing was judged.',
+        plan: { judge: s.summary },
+      },
+      verdicts: 0,
+      budget: s.budgetLeft(),
     };
   }
-  // W22-09: a model that failed five times in a row, or a route local-only
-  // refuses, is not asked to draft fixes either.
-  const budget = fatal === null ? budgetLeft() : undefined;
-  if (fatal !== null) {
-    patch.reasonCode = summary.stopped;
-    patch.reason = fatal.slice(0, 2000);
-  } else if (summary.stopped === 'time_budget') {
-    patch.reasonCode = 'time_budget';
-    patch.reason = `Stopped at this run's ${ok.minutes}-minute budget${judgeDeadline() < deadlineNow() ? ' (part of it kept for drafting fixes)' : ''}${queuedMs > 0 ? ` (not counting ${Math.round(queuedMs / 60_000)} min waiting for the model)` : ''}; ${summary.not_reached} rule hit(s) wait for the next scan.`;
-  } else if (summary.stopped === 'call_cap') {
-    patch.reasonCode = 'call_cap';
-    patch.reason = `Stopped at this run's ${summary.max_calls}-call cap; ${summary.not_reached} rule hit(s) wait for the next scan.`;
+
+  // W30-09: a hit whose rule and code were judged before takes that verdict,
+  // with no call. Memory is this workspace's only, and only answers to the
+  // current checklist from a scan with the same rule version count.
+  s.memoOf = await judgeMemory(db, ws, queue);
+  await s.applyMemory();
+
+  while (s.remaining() > 0) {
+    if (s.outOfBudget()) break;
+    const unit = s.take();
+    if (unit.stage === 'fast') {
+      // Escalations go on to the main model, together (one rule), next: the
+      // same run's minutes and calls, checked before that call starts.
+      await s.fastStep(unit);
+      continue;
+    }
+    if ((await s.fullStep(unit)) === 'stop') break;
   }
-  return { status: 'succeeded', patch, verdicts, ...(budget ? { budget } : {}) };
+  return s.outcome();
 }
