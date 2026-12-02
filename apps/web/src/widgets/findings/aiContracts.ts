@@ -77,6 +77,18 @@ export interface AiSuggestion {
   can_undo?: boolean;
   /** W20-18 (UX_TODO AI-14): set on a second opinion, to the suggestion it checks. */
   second_opinion_of?: number | null;
+  /**
+   * W30-09: set when the judge reused a remembered verdict (same rule, same
+   * code) instead of asking a model: where the original answer is.
+   */
+  reused_from?: {
+    verdict_id: number;
+    finding_id: number;
+    repo_id: number;
+    file: string | null;
+    line: number | null;
+    judged_at: string;
+  } | null;
 }
 
 /** W20-18 (UX_TODO AI-77): the workspace-wide "AI off" switch, as the API reports it. */

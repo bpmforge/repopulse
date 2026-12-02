@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, isNotNull, lt, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import {
   contextWindowForRole,
   isRoleRouted,
@@ -11,13 +11,22 @@ import { recordVerdicts, type FindingVerify } from '@repopulse/insights';
 import {
   emptyTriageFunnel,
   isRerunnable,
+  judgedCodeDigest,
+  moveCitations,
+  REUSABLE_CHECKLIST_VERSIONS,
   packTriageBatch,
   runTriageBatch,
   TRIAGE_BATCH_MAX,
   type TriageFunnel,
   type TriageProposal,
 } from '@repopulse/security';
-import { isConstraintViolation, read, safeErrorText, type Database } from '@repopulse/shared';
+import {
+  isConstraintViolation,
+  read,
+  safeErrorText,
+  security,
+  type Database,
+} from '@repopulse/shared';
 import { passEgress, PASS_ROLES, type PassEgress } from '../lib/ai-pass-egress.js';
 import { isAiPaused } from '../lib/ai-pause.js';
 import { monthlyCallsUsed, monthlyCap } from './ai-pass-scheduler.js';
@@ -580,6 +589,11 @@ export interface JudgeSummary {
    * counted apart so a run's "confirmed" is what is worth fixing.
    */
   real_but_negligible: number;
+  /**
+   * W30-09: hits that took a remembered verdict (same rule, same code, same
+   * rule version, current checklist) with no model call. Inside `judged`.
+   */
+  reused?: number;
   contradicted: number;
   needs_human: number;
   /** Answers that failed the checklist (malformed, uncited, ...): no verdict stored. */
@@ -694,6 +708,114 @@ function addFunnel(into: TriageFunnel, f: TriageFunnel): void {
   }
 }
 
+interface Remembered {
+  originalId: number;
+  verdict: TriageProposal['verdict'];
+  confidence: number;
+  model: string;
+  checklistVersion: string;
+  rationale: string;
+  citations: { file: string; line: number; text: string }[];
+  vex: TriageProposal['vex'];
+  impact: NonNullable<TriageProposal['impact']> | null;
+  impactReason: string | null;
+  route: TriageProposal['route'];
+  pass: 'fast' | 'full';
+  /** Where the original hit was, so its citations can be moved to the new one. */
+  from: { file: string | null; lineStart: number | null };
+}
+
+/**
+ * W30-09: per queued hit, its code digest, its rule version (the scanner and
+ * rulepack version of the scan that raised it) and the verdict remembered for
+ * that pair, if any: the newest answer to a current checklist, not a second
+ * opinion, not one a person dismissed or that was superseded. Workspace-scoped.
+ */
+export async function judgeMemory(
+  db: Database,
+  ws: number,
+  queue: readonly FindingRow[],
+): Promise<
+  Map<number, { digest: string | null; ruleVersion: string | null; remembered: Remembered | null }>
+> {
+  const out = new Map<
+    number,
+    { digest: string | null; ruleVersion: string | null; remembered: Remembered | null }
+  >();
+  if (queue.length === 0) return out;
+  const runIds = [...new Set(queue.map((f) => f.scanRunId).filter((x): x is number => x !== null))];
+  const versions = new Map(
+    runIds.length === 0
+      ? []
+      : (
+          await db
+            .select({ id: security.scanRuns.id, v: security.scanRuns.scannerVersion })
+            .from(security.scanRuns)
+            .where(
+              and(eq(security.scanRuns.workspaceId, ws), inArray(security.scanRuns.id, runIds)),
+            )
+        ).map((r) => [r.id, r.v]),
+  );
+  for (const f of queue) {
+    out.set(f.id, {
+      digest: judgedCodeDigest(f),
+      ruleVersion: f.scanRunId !== null ? (versions.get(f.scanRunId) ?? null) : null,
+      remembered: null,
+    });
+  }
+  const digests = [
+    ...new Set([...out.values()].map((m) => m.digest).filter((d): d is string => d !== null)),
+  ];
+  if (digests.length === 0) return out;
+  const rows = await db
+    .select({
+      v: read.aiTriageVerdicts,
+      file: read.findings.file,
+      lineStart: read.findings.lineStart,
+    })
+    .from(read.aiTriageVerdicts)
+    .innerJoin(read.findings, eq(read.findings.id, read.aiTriageVerdicts.findingId))
+    .where(
+      and(
+        eq(read.aiTriageVerdicts.workspaceId, ws),
+        eq(read.findings.workspaceId, ws),
+        inArray(read.aiTriageVerdicts.codeDigest, digests),
+        inArray(read.aiTriageVerdicts.checklistVersion, [...REUSABLE_CHECKLIST_VERSIONS]),
+        isNull(read.aiTriageVerdicts.secondOpinionOf),
+        or(isNull(read.aiTriageVerdicts.decision), eq(read.aiTriageVerdicts.decision, 'accepted')),
+      ),
+    )
+    .orderBy(desc(read.aiTriageVerdicts.createdAt), desc(read.aiTriageVerdicts.id));
+  for (const m of out.values()) {
+    if (m.digest === null || m.ruleVersion === null) continue;
+    const hit = rows.find((r) => r.v.codeDigest === m.digest && r.v.ruleVersion === m.ruleVersion);
+    if (!hit) continue;
+    const v = hit.v;
+    m.remembered = {
+      originalId: v.reusedFrom ?? v.id,
+      verdict: v.verdict as TriageProposal['verdict'],
+      confidence: v.confidence,
+      model: v.model,
+      checklistVersion: v.checklistVersion,
+      rationale: v.rationale,
+      citations: v.citations,
+      vex:
+        v.vexJustification && v.vexStatement
+          ? ({
+              justification: v.vexJustification,
+              statement: v.vexStatement,
+            } as TriageProposal['vex'])
+          : null,
+      impact: (v.impact ?? null) as NonNullable<TriageProposal['impact']> | null,
+      impactReason: v.impactReason ?? null,
+      route: (v.route ?? null) as TriageProposal['route'],
+      pass: v.pass === 'fast' ? 'fast' : 'full',
+      from: { file: hit.file, lineStart: hit.lineStart },
+    };
+  }
+  return out;
+}
+
 export interface JudgeRunResult {
   status: 'succeeded' | 'failed' | 'skipped';
   patch: Partial<typeof read.aiPassRuns.$inferInsert>;
@@ -789,6 +911,7 @@ export async function runJudge(a: {
     judged: 0,
     confirmed: 0,
     real_but_negligible: 0,
+    reused: 0,
     contradicted: 0,
     needs_human: 0,
     rejected: 0,
@@ -874,7 +997,9 @@ export async function runJudge(a: {
     p: TriageProposal,
     pass: 'fast' | 'full',
     fastPass: read.AiJudgeFastPass | null,
+    reusedFrom: number | null = null,
   ): Promise<void> {
+    const memo = memoOf.get(f.id);
     const route = (p.route ?? null) as { providerName?: string } | null;
     const connection = route?.providerName ? route.providerName.slice(0, 200) : null;
     const [stored] = await db
@@ -903,13 +1028,18 @@ export async function runJudge(a: {
         pass,
         // W22-14: what the quick first look said before it escalated (null otherwise).
         fastPass: pass === 'full' ? fastPass : null,
+        // W30-09: what it judged, so the same code is not judged again.
+        codeDigest: memo?.digest ?? null,
+        ruleVersion: memo?.ruleVersion ?? null,
+        reusedFrom,
       })
       .onConflictDoNothing()
       .returning({ id: read.aiTriageVerdicts.id });
     // Another pass answered this finding meanwhile: its suggestion stands.
     if (!stored) return;
     summary.judged += 1;
-    if (pass === 'fast') summary.fast_cleared += 1;
+    if (reusedFrom !== null) summary.reused = (summary.reused ?? 0) + 1;
+    else if (pass === 'fast') summary.fast_cleared += 1;
     else if (fastPass?.verdict) {
       const key = `${fastPass.verdict}->${p.verdict}`;
       summary.fast_vs_full[key] = (summary.fast_vs_full[key] ?? 0) + 1;
@@ -943,6 +1073,37 @@ export async function runJudge(a: {
       ],
     });
     verdicts += 1;
+  }
+
+  // W30-09: a hit whose rule and code were judged before takes that verdict,
+  // with no call. Memory is this workspace's only, and only answers to the
+  // current checklist from a scan with the same rule version count.
+  const memoOf = await judgeMemory(db, ws, queue);
+  for (const f of [...pending]) {
+    const m = memoOf.get(f.id)?.remembered;
+    if (!m) continue;
+    pending.splice(pending.indexOf(f), 1);
+    countOne(m.verdict);
+    await store(
+      f,
+      {
+        dedupKey: f.dedupKey,
+        verdict: m.verdict,
+        confidence: m.confidence,
+        model: m.model,
+        checklistVersion: m.checklistVersion,
+        rationale: m.rationale,
+        citations: moveCitations(m.citations, m.from, { file: f.file, lineStart: f.lineStart }),
+        vex: m.vex,
+        patch: null,
+        impact: m.impact,
+        impactReason: m.impactReason,
+        route: m.route,
+      },
+      m.pass,
+      null,
+      m.originalId,
+    );
   }
 
   while (remaining() > 0) {

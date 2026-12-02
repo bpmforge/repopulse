@@ -511,6 +511,23 @@ describeIfLiveInfra('AI pass routes (W19-09)', () => {
       });
     });
 
+    it('W30-09: a reused verdict links to the original finding and answer', async () => {
+      const first = await finding();
+      const original = await verdict(first);
+      const copy = await finding();
+      await verdict(copy, { reusedFrom: original });
+      const [s] = (await app.inject({ method: 'GET', url: `/findings/${copy}/ai` })).json()
+        .suggestions;
+      expect(s.reused_from).toMatchObject({
+        verdict_id: original,
+        finding_id: first,
+        repo_id: REPO,
+      });
+      const [o] = (await app.inject({ method: 'GET', url: `/findings/${first}/ai` })).json()
+        .suggestions;
+      expect(o.reused_from).toBeNull();
+    });
+
     it('404s a finding of another workspace and never leaks its suggestions', async () => {
       const id = await finding();
       await verdict(id);

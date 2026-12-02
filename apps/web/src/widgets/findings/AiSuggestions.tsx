@@ -165,6 +165,24 @@ function Suggestion({
         AI confidence is the model&rsquo;s own rating, 1 (a guess) to 5 (certain), not a measured
         accuracy; it is separate from the finding&rsquo;s confidence above.
       </p>
+      {s.reused_from ? (
+        <p className="text-sm text-fg-muted" data-testid="ai-reused">
+          Reused answer: the same rule on the same code was judged before, so no model was asked
+          again.{' '}
+          <Link
+            to="/repos/$repoId/findings"
+            params={{ repoId: String(s.reused_from.repo_id) }}
+            search={{ finding: s.reused_from.finding_id } as never}
+            className="underline"
+          >
+            See the original
+          </Link>
+          {s.reused_from.file
+            ? ` (${s.reused_from.file}${s.reused_from.line ? `:${s.reused_from.line}` : ''})`
+            : ''}
+          .
+        </p>
+      ) : null}
       <p className="text-sm text-fg-muted" data-testid="ai-route">
         From a pass over {passLabel(s.pass ?? null)}. Produced by {routeLabel(s.route, s.model)}
         {s.checklist_version ? `, checklist ${s.checklist_version}` : ''}. A model can be wrong;

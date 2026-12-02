@@ -1010,33 +1010,6 @@
       ]
     },
     {
-      "id": "W30-09",
-      "title": "Judge remembers verdicts by content",
-      "phase": 30,
-      "module": "api",
-      "stories": [],
-      "write_scope": [
-        "apps/api/src/workers/ai-judge.ts",
-        "packages/security/src/triage",
-        "packages/shared/src/db",
-        "plan.json"
-      ],
-      "depends_on": [
-        "W30-08"
-      ],
-      "acceptance": [
-        "A judge verdict is also stored against the rule id and the normalised code it judged",
-        "A new hit with the same rule and code takes the stored verdict without a model call and is labelled as reused, with a link to the original",
-        "Memory is workspace-scoped and is dropped when the rule or the checklist version changes",
-        "A rescan of an unchanged repository makes no judge calls"
-      ],
-      "points": 8,
-      "status": "todo",
-      "notes": [
-        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only."
-      ]
-    },
-    {
       "id": "W30-10",
       "title": "One model call reviews a small pull request",
       "phase": 30,

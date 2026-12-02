@@ -652,6 +652,45 @@ export default async function aiPassRoutes(
       )
       .orderBy(desc(read.aiTriageVerdicts.createdAt));
 
+    // W30-09: the original of each verdict the judge reused, in this workspace.
+    const reusedIds = [
+      ...new Set(verdicts.map((x) => x.v.reusedFrom).filter((x): x is number => x !== null)),
+    ];
+    const originals = new Map(
+      reusedIds.length === 0
+        ? []
+        : (
+            await db
+              .select({
+                id: read.aiTriageVerdicts.id,
+                findingId: read.aiTriageVerdicts.findingId,
+                createdAt: read.aiTriageVerdicts.createdAt,
+                repoId: read.findings.repoId,
+                file: read.findings.file,
+                line: read.findings.lineStart,
+              })
+              .from(read.aiTriageVerdicts)
+              .innerJoin(read.findings, eq(read.findings.id, read.aiTriageVerdicts.findingId))
+              .where(
+                and(
+                  eq(read.aiTriageVerdicts.workspaceId, workspaceId),
+                  eq(read.findings.workspaceId, workspaceId),
+                  inArray(read.aiTriageVerdicts.id, reusedIds),
+                ),
+              )
+          ).map((o) => [
+            o.id,
+            {
+              verdict_id: o.id,
+              finding_id: o.findingId,
+              repo_id: o.repoId,
+              file: o.file,
+              line: o.line,
+              judged_at: o.createdAt,
+            },
+          ]),
+    );
+
     // What each pass reviewed (typed paths, a pull request or a commit range), so the
     // screen can say it next to the answer.
     const passIds = [
@@ -739,6 +778,8 @@ export default async function aiPassRoutes(
         : null,
       // Always labelled AI on the screen. Suggestions, never decisions.
       suggestions: verdicts.map(({ v, login }) => ({
+        // W30-09: a verdict the judge reused from memory, and where the original is.
+        reused_from: v.reusedFrom !== null ? (originals.get(v.reusedFrom) ?? null) : null,
         id: v.id,
         verdict: v.verdict,
         confidence: v.confidence,

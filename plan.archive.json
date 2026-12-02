@@ -14259,6 +14259,41 @@
         "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only.",
         "2026-12-01 done. Every gateway call is reported once it ends through a new GatewayDeps.onCall (step, repo, role, provider, model, tokens in/out, duration, ok; never content); packages/analysis/src/gateway/steps.ts maps initiator then role to the step (first_look, review, pull_request_review, judge, cve_check, slop_judgement, fix, verify, scanner_check, rule_drafting, other). The AI pass now names its initiator per kind (ai-pass:first-look / pull-request / review / triage). The worker gateway writes table model_calls (migration 0072, workspace_id NOT NULL + index, purged with the repository). CompleteResult.usageReported (HTTP: a usage block present; Claude CLI: the same) makes unreported usage NULL, never 0. GET /admin/models/usage?days=1|7|30|90 groups per step for the session's workspace; Settings → Models shows 'Calls and tokens by step' with a window picker and 'not reported' where no call reported usage. Gate: lint + typecheck clean; tests 6,094 passed, 2 failed (the known cloud-only deploy tests), 150 skipped."
       ]
+    },
+    {
+      "id": "W30-09",
+      "title": "Judge remembers verdicts by content",
+      "phase": 30,
+      "module": "api",
+      "stories": [],
+      "write_scope": [
+        "apps/api/src/workers/ai-judge.ts",
+        "packages/security/src/triage",
+        "packages/shared/src/db",
+        "plan.json",
+        "apps/api/src/workers/ai-judge.test.ts",
+        "apps/api/src/routes/ai-pass/index.ts",
+        "apps/api/src/routes/ai-pass/index.test.ts",
+        "apps/web/src/widgets/findings/AiSuggestions.tsx",
+        "apps/web/src/widgets/findings/AiSuggestions.test.tsx",
+        "apps/web/src/widgets/findings/aiContracts.ts"
+      ],
+      "depends_on": [
+        "W30-08"
+      ],
+      "acceptance": [
+        "A judge verdict is also stored against the rule id and the normalised code it judged",
+        "A new hit with the same rule and code takes the stored verdict without a model call and is labelled as reused, with a link to the original",
+        "Memory is workspace-scoped and is dropped when the rule or the checklist version changes",
+        "A rescan of an unchanged repository makes no judge calls"
+      ],
+      "points": 8,
+      "status": "done",
+      "notes": [
+        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only.",
+        "2026-12-02: claimed; W30-08 is built and only waits on its measurement.",
+        "2026-12-02: done. Verdicts carry code_digest (rule + normalised flagged lines and context), rule_version (scanner + rulepack version of the raising scan) and reused_from (migration 0074). A hit with the same digest, rule version and a current checklist takes the newest remembered verdict (not a second opinion, not dismissed or superseded) with no model call; citations move to the new hit; the finding shows Reused answer with a link to the original. Workspace-scoped; a rescan that re-raises the same code makes no call (tested). Gate: 6130 passed, 2 known cloud-only deploy failures."
+      ]
     }
   ]
 }

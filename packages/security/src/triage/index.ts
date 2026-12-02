@@ -6,3 +6,4 @@ export * from './patch.js';
 export * from './run.js';
 export * from './batch.js';
 export * from './packet.js';
+export * from './memory.js';

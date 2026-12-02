@@ -28,6 +28,7 @@ import {
 import {
   judgeBatchSize,
   judgeConfigFromEnv,
+  judgeMemory,
   judgeEligibility,
   judgeMsUsed,
   orderJudgeQueue,
@@ -1297,6 +1298,117 @@ describeIfLiveInfra('the AI judge after a scan (W22-03)', () => {
         judged: 100,
       });
       expect(local.prompts).toHaveLength(28);
+    });
+
+    it('W30-09: the same rule on the same code takes the remembered verdict with no call, linked to the original', async () => {
+      const a = await ruleHit({ effectiveRisk: '90', title: 'Original' });
+      const q1 = await queue();
+      const first = scripted({ verdictFor: () => 'likely_false_positive' });
+      await processor(first)(job(q1.runId!));
+      expect(first.prompts).toHaveLength(1);
+      const [original] = await verdictsOf(a);
+      expect(original).toMatchObject({ verdict: 'likely_false_positive', reusedFrom: null });
+      expect(original!.codeDigest).toMatch(/^[0-9a-f]{64}$/);
+      expect(original!.ruleVersion).toBe('test');
+
+      // The same code in another file, 30 lines down (a copy, or a move).
+      const b = await ruleHit({
+        effectiveRisk: '80',
+        title: 'Copy',
+        file: 'src/routes/admin.ts',
+        lineStart: 33,
+        lineEnd: 33,
+        contextStartLine: 31,
+      });
+      const q2 = await queue();
+      const second = scripted();
+      await processor(second)(job(q2.runId!));
+      expect(second.prompts).toHaveLength(0);
+      const [reused] = await verdictsOf(b);
+      expect(reused).toMatchObject({
+        verdict: 'likely_false_positive',
+        reusedFrom: original!.id,
+        rationale: original!.rationale,
+        codeDigest: original!.codeDigest,
+      });
+      // Citations moved to the copy's file and lines.
+      expect(reused!.citations).toEqual(
+        original!.citations.map((c) => ({ ...c, file: 'src/routes/admin.ts', line: c.line + 30 })),
+      );
+      expect(await finding(b)).toMatchObject({ verifyStatus: 'contradicted' });
+      expect((await judgeOf(q2.runId!)).reused).toBe(1);
+
+      // A rescan of the unchanged repository that raises the same hit again as a
+      // new finding (the old ones closed, their verdicts kept) makes no call.
+      await db
+        .update(read.findings)
+        .set({ status: 'resolved' })
+        .where(inArray(read.findings.id, [a, b]));
+      await ruleHit({ effectiveRisk: '90', title: 'Original again' });
+      const q3 = await queue();
+      const rescan = scripted();
+      await processor(rescan)(job(q3.runId!));
+      expect(rescan.prompts).toHaveLength(0);
+      expect((await judgeOf(q3.runId!)).reused).toBe(1);
+    });
+
+    it('W30-09: memory is dropped for a new rule version, a dismissed answer, other code, and other workspaces', async () => {
+      await ruleHit({ effectiveRisk: '90', title: 'Original' });
+      const q1 = await queue();
+      await processor(scripted())(job(q1.runId!));
+
+      // A scan with another rulepack version raised it again: judged afresh.
+      const [newer] = await db
+        .insert(security.scanRuns)
+        .values({
+          workspaceId: WS,
+          repoId: REPO,
+          scannerKey: 'semgrep',
+          scannerVersion: 'test-2',
+          commitSha: 'def',
+          trigger: 'manual',
+          status: 'succeeded',
+          startedAt: new Date(),
+          finishedAt: new Date(),
+        })
+        .returning({ id: security.scanRuns.id });
+      await ruleHit({ effectiveRisk: '80', title: 'New pack', scanRunId: newer!.id });
+      // Other code under the same rule: judged afresh.
+      await ruleHit({
+        effectiveRisk: '70',
+        title: 'Other code',
+        contextLines: SOURCE.replace('req.params.id', 'req.query.id'),
+      });
+      const q2 = await queue();
+      const gw = scripted();
+      await processor(gw)(job(q2.runId!));
+      expect(gw.prompts.join('\n')).toContain('Title: New pack');
+      expect(gw.prompts.join('\n')).toContain('Title: Other code');
+      expect((await judgeOf(q2.runId!)).reused).toBe(0);
+
+      // A person dismissed the answer: it is not repeated.
+      await clear();
+      const d = await ruleHit({ effectiveRisk: '90', title: 'Dismissed' });
+      const q3 = await queue();
+      await processor(scripted())(job(q3.runId!));
+      await db
+        .update(read.aiTriageVerdicts)
+        .set({ decision: 'dismissed', decidedAt: new Date() })
+        .where(eq(read.aiTriageVerdicts.findingId, d));
+      await ruleHit({ effectiveRisk: '80', title: 'After dismiss' });
+      const q4 = await queue();
+      const g4 = scripted();
+      await processor(g4)(job(q4.runId!));
+      expect(g4.prompts).toHaveLength(1);
+
+      // Another workspace with the same code never sees this one's memory.
+      const theirs = await ruleHit({
+        workspaceId: OTHER,
+        repoId: OTHER_REPO,
+        scanRunId: otherScanRunId,
+      });
+      const memo = await judgeMemory(db, OTHER, [(await finding(theirs))!]);
+      expect(memo.get(theirs)!.remembered).toBeNull();
     });
 
     it('batch size 1 makes exactly the calls of one hit per call', async () => {

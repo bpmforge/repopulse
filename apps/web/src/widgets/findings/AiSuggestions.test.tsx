@@ -132,6 +132,35 @@ describe('AiSuggestions', () => {
     expect(screen.queryByTestId('ai-not-run')).toBeNull();
   });
 
+  it('labels a reused verdict and links to the original (W30-09)', () => {
+    respond({
+      raised_by: null,
+      suggestions: [
+        suggestion({
+          reused_from: {
+            verdict_id: 7,
+            finding_id: 42,
+            repo_id: 3,
+            file: 'src/a.ts',
+            line: 11,
+            judged_at: '2026-12-01T00:00:00Z',
+          },
+        }),
+      ],
+    });
+    render(<AiSuggestions findingId={1} onOfferDismiss={() => {}} />);
+    const line = screen.getByTestId('ai-reused');
+    expect(line.textContent).toMatch(/Reused answer: the same rule on the same code/);
+    expect(line.textContent).toContain('(src/a.ts:11)');
+    expect(line.textContent).toContain('See the original');
+  });
+
+  it('a verdict a model gave is not labelled reused', () => {
+    respond({ raised_by: null, suggestions: [suggestion()] });
+    render(<AiSuggestions findingId={1} onOfferDismiss={() => {}} />);
+    expect(screen.queryByTestId('ai-reused')).toBeNull();
+  });
+
   it('lists the quotes of copies merged into an AI finding (W30-11)', () => {
     respond({
       raised_by: {
