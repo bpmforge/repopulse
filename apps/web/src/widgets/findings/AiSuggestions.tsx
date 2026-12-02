@@ -482,6 +482,24 @@ export function AiSuggestions({
           {passLabel(raisedBy.pass ?? null)}. A rule did not find it.
         </p>
       ) : null}
+      {raisedBy && (raisedBy.merged_quotes ?? []).length > 0 ? (
+        <div className="mt-1 text-sm" data-testid="ai-merged-quotes">
+          <p className="text-fg-muted">
+            The review raised this {(raisedBy.merged_quotes ?? []).length + 1} times; the copies
+            were merged into this finding. Also quoted:
+          </p>
+          <ul className="mt-1 flex flex-col gap-1">
+            {(raisedBy.merged_quotes ?? []).map((q, i) => (
+              <li key={i}>
+                <span className="text-xs text-fg-muted">
+                  Lines {q.line_range[0]}-{q.line_range[1]}:
+                </span>{' '}
+                <code className="text-xs">{q.evidence_quote}</code>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {suggestions.length > 0 ? (
         <ul className="mt-1 flex flex-col gap-2">
           {suggestions.map((s) => (

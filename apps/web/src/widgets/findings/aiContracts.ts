@@ -119,6 +119,8 @@ export interface FindingAi {
     route: AiRoute | null;
     pass_id: number;
     pass?: PassInfo | null;
+    /** W30-11: other copies of this finding the pass merged into it, with their quotes. */
+    merged_quotes?: { title: string; evidence_quote: string; line_range: [number, number] }[];
   } | null;
   suggestions: AiSuggestion[];
   /** W20-18 (UX_TODO AI-77). */

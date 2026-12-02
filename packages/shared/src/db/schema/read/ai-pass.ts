@@ -182,6 +182,14 @@ export const aiFindingProvenance = pgTable(
     model: text('model').notNull(),
     /** RouteRecord: role, connection, model, link index, and the links that failed first. */
     route: jsonb('route').$type<Record<string, unknown>>(),
+    /**
+     * W30-11: evidence quotes of copies of this finding the pass merged into it
+     * before verification. NULL = nothing merged.
+     */
+    mergedQuotes:
+      jsonb('merged_quotes').$type<
+        { title: string; evidence_quote: string; line_range: [number, number] }[]
+      >(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

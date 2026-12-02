@@ -1076,7 +1076,16 @@
         "packages/analysis/src/passes",
         "apps/api/src/workers/second-model.ts",
         "packages/insights/src/findings",
-        "plan.json"
+        "plan.json",
+        "packages/analysis/src/index.ts",
+        "packages/shared/drizzle",
+        "packages/shared/src/db/schema/read/ai-pass.ts",
+        "apps/api/src/workers/ai-pass-processor.ts",
+        "apps/api/src/workers/ai-pass-processor.test.ts",
+        "apps/api/src/routes/ai-pass/index.ts",
+        "apps/web/src/widgets/findings/AiSuggestions.tsx",
+        "apps/web/src/widgets/findings/AiSuggestions.test.tsx",
+        "apps/web/src/widgets/findings/aiContracts.ts"
       ],
       "depends_on": [],
       "acceptance": [

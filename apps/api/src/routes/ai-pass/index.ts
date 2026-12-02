@@ -733,6 +733,8 @@ export default async function aiPassRoutes(
             route: prov.route,
             pass_id: prov.aiPassRunId,
             pass: passOf(prov.aiPassRunId),
+            // W30-11: copies of this finding merged into it before verification.
+            merged_quotes: prov.mergedQuotes ?? [],
           }
         : null,
       // Always labelled AI on the screen. Suggestions, never decisions.

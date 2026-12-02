@@ -132,6 +132,42 @@ describe('AiSuggestions', () => {
     expect(screen.queryByTestId('ai-not-run')).toBeNull();
   });
 
+  it('lists the quotes of copies merged into an AI finding (W30-11)', () => {
+    respond({
+      raised_by: {
+        specialist: 'security',
+        checklist_version: 'v1',
+        model: 'm',
+        route: null,
+        pass_id: 2,
+        merged_quotes: [
+          { title: 'Injection', evidence_quote: 'db.query(a + b)', line_range: [12, 13] },
+        ],
+      },
+      suggestions: [],
+    });
+    render(<AiSuggestions findingId={1} onOfferDismiss={() => {}} />);
+    const box = screen.getByTestId('ai-merged-quotes').textContent ?? '';
+    expect(box).toMatch(/raised this 2 times/);
+    expect(box).toContain('Lines 12-13:');
+    expect(box).toContain('db.query(a + b)');
+  });
+
+  it('shows no merged block when nothing was merged', () => {
+    respond({
+      raised_by: {
+        specialist: 'security',
+        checklist_version: 'v1',
+        model: 'm',
+        route: null,
+        pass_id: 2,
+      },
+      suggestions: [],
+    });
+    render(<AiSuggestions findingId={1} onOfferDismiss={() => {}} />);
+    expect(screen.queryByTestId('ai-merged-quotes')).toBeNull();
+  });
+
   it('records an accept or a dismiss against the suggestion only', () => {
     respond({ raised_by: null, suggestions: [suggestion()] });
     render(<AiSuggestions findingId={7} onOfferDismiss={() => {}} />);

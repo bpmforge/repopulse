@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import { writeFileSync } from 'node:fs';
 import type { Job } from 'bullmq';
-import { and, eq, inArray, isNull } from 'drizzle-orm';
+import { and, eq, inArray, isNull, isNotNull } from 'drizzle-orm';
 import { core, createDb, facts, read, security } from '@repopulse/shared';
 import { credentials } from '@repopulse/auth';
 import {
@@ -65,7 +65,14 @@ const FILES: PassFile[] = [
 ];
 
 /** A scripted model: specialists quote a real line from the prompt; triage cites the flagged line. */
-function scripted(opts: { triageVerdict?: string; onCall?: (role: string) => void } = {}) {
+function scripted(
+  opts: {
+    triageVerdict?: string;
+    onCall?: (role: string) => void;
+    /** W30-11: each specialist also raises a second copy on the next line. */
+    duplicate?: boolean;
+  } = {},
+) {
   const calls: { role: string | undefined; prompt: string; reasoning?: string | undefined }[] = [];
   const gateway: AnalysisGateway = {
     async complete(prompt: string, o: CompleteOpts): Promise<CompleteResult> {
@@ -91,6 +98,7 @@ function scripted(opts: { triageVerdict?: string; onCall?: (role: string) => voi
         });
       } else {
         const quote = /^\+(.*db\.query\(.*)$/m.exec(prompt)?.[1]?.trim();
+        const copy = /^\+(.*res\.json\(rows\).*)$/m.exec(prompt)?.[1]?.trim();
         text = JSON.stringify({
           findings: quote
             ? [
@@ -105,6 +113,21 @@ function scripted(opts: { triageVerdict?: string; onCall?: (role: string) => voi
                   rationale: 'concatenated',
                   suggested_fix: null,
                 },
+                ...(opts.duplicate && copy
+                  ? [
+                      {
+                        dimension: role,
+                        severity: 3,
+                        confidence: 3,
+                        file: 'src/routes/users.ts',
+                        line_range: [3, 4],
+                        title: `${role}: query result from unchecked input`,
+                        evidence_quote: copy,
+                        rationale: 'the same query, seen from its result',
+                        suggested_fix: null,
+                      },
+                    ]
+                  : []),
               ]
             : [],
         });
@@ -1942,6 +1965,66 @@ describeIfLiveInfra('the AI pass processor (W19-09)', () => {
       verifiedByConnection: 'Box B',
       verifyReason: 'the id is validated upstream',
     });
+  });
+
+  it('W30-11: copies of one problem are merged before the second model sees them, and every quote is kept', async () => {
+    const counted = async (duplicate: boolean) => {
+      await clear();
+      const runId = await newRun();
+      let verifyCalls = 0;
+      const { d } = deps(
+        {
+          verifierFor: () => ({
+            verify: async () => {
+              verifyCalls += 1;
+              return {
+                refuted: false,
+                reason: 'holds',
+                verifier: { model: 'judge-b', providerId: null, connection: 'Box B' },
+              };
+            },
+            calls: () => verifyCalls,
+          }),
+        },
+        scripted({ duplicate }),
+      );
+      expect((await aiPassProcessor(d)(job(runId))).status).toBe('succeeded');
+      const shown = await db
+        .select({ id: read.findings.id })
+        .from(read.findings)
+        .where(and(eq(read.findings.workspaceId, WS), isNotNull(read.findings.analysisRunId)));
+      const prov = await db
+        .select()
+        .from(read.aiFindingProvenance)
+        .where(
+          and(
+            eq(read.aiFindingProvenance.workspaceId, WS),
+            eq(read.aiFindingProvenance.aiPassRunId, runId),
+          ),
+        );
+      const run = await runOf(runId);
+      return {
+        verifyCalls,
+        shown: shown.length,
+        prov,
+        specialists: run.specialists as Record<string, unknown>,
+      };
+    };
+    const plain = await counted(false);
+    const dup = await counted(true);
+    // The same number of findings shown and verify calls made as without the copies.
+    expect(dup.shown).toBe(plain.shown);
+    expect(dup.verifyCalls).toBe(plain.verifyCalls);
+    expect(dup.specialists.merged).toEqual({ before: plain.shown * 2, after: plain.shown });
+    expect(plain.specialists.merged).toBeUndefined();
+    // Each merged finding keeps the copy's quote on its provenance row.
+    expect(dup.prov.length).toBe(plain.shown);
+    for (const p of dup.prov) {
+      expect(p.mergedQuotes).toEqual([
+        expect.objectContaining({ evidence_quote: 'res.json(rows);', line_range: [3, 4] }),
+      ]);
+    }
+    expect(plain.prov.every((p) => p.mergedQuotes === null)).toBe(true);
   });
 
   it('never auto-resolves other findings: a finding the pass did not re-raise stays open', async () => {

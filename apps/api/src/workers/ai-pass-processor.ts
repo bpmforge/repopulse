@@ -15,6 +15,7 @@ import {
   restrictDiff,
   reviewPromptVersion,
   runSpecialists,
+  mergeDuplicateFindings,
   specialistById,
   type AnalysisGateway,
   type LlmRole,
@@ -858,10 +859,18 @@ export function aiPassProcessor(deps: AiPassDeps) {
               : 'ai-pass:review',
         },
       });
+      // W30-11: copies of one problem (same file, area and overlapping lines)
+      // become one finding before anything is stored or verified; the other
+      // copies' quotes ride on its provenance row.
+      const merge = mergeDuplicateFindings(spec.findings);
+      const found = merge.findings;
+      const mergedNote =
+        merge.after < merge.before ? { merged: { before: merge.before, after: merge.after } } : {};
       progress = {
         calls: spec.calls,
         specialists: {
           usage: spec.usage,
+          ...mergedNote,
           droppedForBudget: spec.droppedForBudget,
           failures: spec.failures,
           rejected: spec.rejected.length,
@@ -885,7 +894,7 @@ export function aiPassProcessor(deps: AiPassDeps) {
         SpecialistId,
         NonNullable<(typeof spec.usage)[SpecialistId]>,
       ][]) {
-        const mine = spec.findings.filter((f) => f.specialist === id);
+        const mine = found.filter((f) => f.specialist === id);
         if (mine.length === 0) continue;
         const sp = specialistById(id);
         const [ar] = await db
@@ -970,6 +979,7 @@ export function aiPassProcessor(deps: AiPassDeps) {
               checklistVersion: f.checklistVersion,
               model: f.model,
               route: (f.route ?? null) as Record<string, unknown> | null,
+              ...(f.also ? { mergedQuotes: f.also } : {}),
             })
             .onConflictDoNothing();
         }
@@ -1034,7 +1044,7 @@ export function aiPassProcessor(deps: AiPassDeps) {
         runId,
         callsSoFar: spec.calls + triage.calls,
         maxCalls,
-        findings: spec.findings,
+        findings: found,
         fileText,
       });
 
@@ -1076,6 +1086,7 @@ export function aiPassProcessor(deps: AiPassDeps) {
         plan: summary,
         specialists: {
           usage: spec.usage,
+          ...mergedNote,
           droppedForBudget: spec.droppedForBudget,
           failures: spec.failures,
           rejected: spec.rejected.length,
