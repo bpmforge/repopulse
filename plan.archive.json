@@ -14704,6 +14704,37 @@
         "2026-12-02 claimed (build order step 7, with W25-14 next).",
         "2026-12-02 done. New first card 'What needs you' (widgets/org/DecisionsHome.tsx): Decide (verified fixes ready from /patches/ready, plus GET /org/decisions: second-model disagreements, proposed plan items, and for admins proposed rules and rules to demote; 'Nothing is waiting on you' when empty), Fix first (the risk engine's top five from /risk/top, each marked 'Verified fix ready' when /patches/ready has one), Coverage (each scanner's and the whole-repo AI review's latest run per repository: ran, partly, failed, running, never ran). The open total carries a label saying the Findings badge counts only new serious ones. KPI tiles with no value collapse into one 'Not measured yet' line. Top risks left the default Overview (now Fix first; type still registered for saved views); next actions stays second for its account alerts. ui:rules 9/9 on the cloud demo stack (docs/design/ux-rules/checks/w30-16.md)."
       ]
+    },
+    {
+      "id": "W25-14",
+      "title": "Roll up large repositories' rule findings by rule and folder so model-tier findings are not buried",
+      "phase": 25,
+      "module": "web",
+      "stories": [],
+      "write_scope": [
+        "apps/web/src/widgets/findings",
+        "apps/api/src/routes/findings",
+        "docs/STATUS.md",
+        "plan.json",
+        "apps/web/src/routes/findings/index.tsx",
+        "docs/API_DESIGN.md",
+        "docs/design/ux-rules/checks"
+      ],
+      "depends_on": [
+        "W25-09"
+      ],
+      "acceptance": [
+        "The Findings page can group by rule and folder with counts, and the default view for a repository over a threshold opens grouped",
+        "Model-assisted findings have their own filter chip that survives grouping",
+        "No finding is hidden: every group expands to its rows, and counts match the ungrouped total"
+      ],
+      "points": 5,
+      "status": "done",
+      "notes": [
+        "2026-11-06 real LM Studio check on the Mac (rpw25: gin, saleor, outline), improvement list Brad asked to have fixed. saleor: 34,925 open rule-tier findings (code health alone 61,730) against 85 from the model-assisted tier.",
+        "2026-12-01 W30 build thread (Brad: 'do what you recommend', fold order from the review thread): kept, built together with W30-16 (home screen). Carried forward into W30.",
+        "2026-12-02 done (with W30-16). GET /findings/groups?by=rule|folder takes every list filter (listFilters), so groups add up to the list's total; at most 300 groups, the rest summed. Rule 'none' = no rule; folder = first two directory levels ('.' root, '-' no file); the list gains rule_id=none and folder filters that return exactly a group's rows (DB test checks every group). Findings page: Group select and a 'Model-assisted only' checkbox behind + Filter (kept off the first row: LW-6 went to 9 controls with them up front); a list over 1,000 findings opens grouped by rule unless already narrowed to a group; each group shows its count and model-assisted count, opens to its first rows, then 'Show all N in the list'; 'Show as a list' goes back. Gate: lint, typecheck clean; tests 6304 passed, 3 failed (the 2 cloud-only deploy tests and the pre-existing bpm-inj-path-java fixture FP), 93 skipped. ui:rules 9/9 (checks/w25-14.md)."
+      ]
     }
   ]
 }

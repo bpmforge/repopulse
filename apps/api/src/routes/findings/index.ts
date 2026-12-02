@@ -31,6 +31,7 @@ import { sendProblem } from '../../lib/problem.js';
 import { actorLoginFor } from '../../lib/actor.js';
 import { FINDING_DIMENSIONS } from '@repopulse/shared/dimensions';
 import { externalOf, foundByOf } from '../../lib/found-by.js';
+import { findingGroups, folderFilter, ruleFilter } from './groups.js';
 import {
   EXPORT_CAP,
   cleanTicketUrl,
@@ -720,6 +721,8 @@ interface ListQuery {
   dimension_group?: string;
   /** W20-21 (FND-55): exactly this severity (the tile's per-severity counts). */
   severity?: string;
+  /** W25-14: one folder group (groups.ts folderKey): `apps/api`, `.` (root), `-` (no file). */
+  folder?: string;
 }
 
 /** The dimensions the Overview security tile counts (`dimension_group=security`). */
@@ -809,7 +812,11 @@ export function listFilters(db: Database, workspaceId: number, q: ListQuery) {
   if (q.risk_band && ['act', 'schedule', 'track'].includes(q.risk_band)) {
     filters.push(eq(read.findings.riskBand, q.risk_band));
   }
-  if (q.rule_id) filters.push(eq(read.findings.ruleId, q.rule_id));
+  // W25-14: `none` is the "no rule" group (model-raised, most tools).
+  if (q.rule_id) filters.push(ruleFilter(q.rule_id) ?? eq(read.findings.ruleId, q.rule_id));
+  if (typeof q.folder === 'string' && q.folder.length > 0 && q.folder.length <= 500) {
+    filters.push(folderFilter(q.folder));
+  }
   if (q.kev === 'true') {
     // KEV lives in the finding's payload rather than a column: it is a fact
     // about the CVE, set by the dependency scanner (W8-06, parked), and a
@@ -901,6 +908,25 @@ export default async function findingsRoutes(
   opts: FindingsRoutesOptions,
 ): Promise<void> {
   const { db } = opts;
+
+  /**
+   * GET /findings/groups?by=rule|folder — the list's filters, rolled up (W25-14).
+   * Same listFilters as GET /findings, so the groups add up to its `total`, and
+   * each group's rows are GET /findings with `rule_id` or `folder` added.
+   */
+  app.get<{ Querystring: ListQuery & { by?: string } }>(
+    '/findings/groups',
+    async (request, reply) => {
+      const workspaceId = request.workspace?.id;
+      if (workspaceId === undefined) return fail(request, reply, 401, 'No active session');
+      const by = request.query.by;
+      if (by !== 'rule' && by !== 'folder') {
+        return fail(request, reply, 400, 'Group by rule or folder');
+      }
+      const { filters } = listFilters(db, workspaceId, request.query);
+      return reply.send(await findingGroups(db, filters, by));
+    },
+  );
 
   /** GET /findings — cursor-paginated, filtered. */
   app.get<{

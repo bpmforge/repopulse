@@ -658,33 +658,6 @@
       ]
     },
     {
-      "id": "W25-14",
-      "title": "Roll up large repositories' rule findings by rule and folder so model-tier findings are not buried",
-      "phase": 25,
-      "module": "web",
-      "stories": [],
-      "write_scope": [
-        "apps/web/src/widgets/findings",
-        "apps/api/src/routes/findings",
-        "docs/STATUS.md",
-        "plan.json"
-      ],
-      "depends_on": [
-        "W25-09"
-      ],
-      "acceptance": [
-        "The Findings page can group by rule and folder with counts, and the default view for a repository over a threshold opens grouped",
-        "Model-assisted findings have their own filter chip that survives grouping",
-        "No finding is hidden: every group expands to its rows, and counts match the ungrouped total"
-      ],
-      "points": 5,
-      "status": "todo",
-      "notes": [
-        "2026-11-06 real LM Studio check on the Mac (rpw25: gin, saleor, outline), improvement list Brad asked to have fixed. saleor: 34,925 open rule-tier findings (code health alone 61,730) against 85 from the model-assisted tier.",
-        "2026-12-01 W30 build thread (Brad: 'do what you recommend', fold order from the review thread): kept, built together with W30-16 (home screen). Carried forward into W30."
-      ]
-    },
-    {
       "id": "W25-15",
       "title": "Secrets history scan writes one summary run row per sweep instead of one per commit",
       "phase": 25,

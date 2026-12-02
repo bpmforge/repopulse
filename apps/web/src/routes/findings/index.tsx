@@ -44,6 +44,13 @@ import { ShadowBadge } from '../../widgets/findings/ShadowBadge.js';
 import { ExportFindings } from '../../widgets/findings/ExportFindings.js';
 import { TicketLink } from '../../widgets/findings/ExternalTicket.js';
 import { ReadyFixes, useReadyFixes } from '../../widgets/findings/ReadyFixes.js';
+import {
+  FindingGroupsPanel,
+  GROUP_THRESHOLD,
+  effectiveGroupBy,
+  groupLabel,
+  type GroupBy,
+} from '../../widgets/findings/FindingGroups.js';
 import { AiAccuracyNote } from '../../widgets/findings/AiAccuracyNote.js';
 
 // Findings Explorer (W6-04, UX_SPEC §4.e, FR-WEB-9).
@@ -121,6 +128,10 @@ export interface FindingsSearch {
   /** W20-21 (FND-55): from the Overview tile — every security dimension, one severity. */
   dimension_group?: 'security';
   severity?: number;
+  /** W25-14: the list rolled up by rule or folder; `none` turns the default off. */
+  group_by?: GroupBy;
+  /** W25-14: one folder group (`apps/api`, `.` for the root, `-` for no file). */
+  folder?: string;
 }
 
 const FILTER_STATUSES = STATUS_FILTERS.map((s) => s.value);
@@ -183,6 +194,11 @@ function validateFilterSearch(search: Record<string, unknown>): Omit<FindingsSea
   if (search.dimension_group === 'security') out.dimension_group = 'security';
   const exact = Number(search.severity);
   if (Number.isInteger(exact) && exact >= 1 && exact <= 5) out.severity = exact;
+  if (search.group_by === 'rule' || search.group_by === 'folder' || search.group_by === 'none') {
+    out.group_by = search.group_by;
+  }
+  const folder = str(search.folder);
+  if (folder) out.folder = folder;
   return out;
 }
 
@@ -281,6 +297,7 @@ function FindingsExplorer() {
   // W18-29: the shadow facet and the rule facet.
   const shadowMode: ShadowMode = search.experimental ?? 'exclude';
   const ruleId = search.rule_id ?? '';
+  const folderFilter = search.folder ?? '';
   const sort = search.sort;
   const sortKey: FindingSortKey = sort ?? 'risk';
   const sortDir: SortDir = search.dir ?? SORT_DEFAULT_DIR[sortKey];
@@ -423,6 +440,7 @@ function FindingsExplorer() {
     ...(scannerKey ? { scanner_key: scannerKey } : {}),
     ...(inChain ? { in_chain: 'true' } : {}),
     ...(ruleId ? { rule_id: ruleId } : {}),
+    ...(folderFilter ? { folder: folderFilter } : {}),
     // Sent only off the default, so the default list keeps the query key (and
     // the cache entry) every other screen of this list already shares.
     ...(shadowMode !== 'exclude' ? { experimental: shadowMode } : {}),
@@ -468,6 +486,15 @@ function FindingsExplorer() {
       : []),
     ...(chainId
       ? [{ key: 'chain_id' as const, testId: 'clear-chain', label: 'One attack chain' }]
+      : []),
+    ...(folderFilter
+      ? [
+          {
+            key: 'folder' as const,
+            testId: 'clear-folder',
+            label: <>Folder {groupLabel('folder', folderFilter)}</>,
+          },
+        ]
       : []),
     ...(idsFilter
       ? [
@@ -660,6 +687,16 @@ function FindingsExplorer() {
   });
   const allMatching = matching && matching.key === filterKey && allOnPage ? matching : null;
   const total = data?.total ?? 0;
+  // W25-14: a large list opens grouped by rule; a list already narrowed to one
+  // group (or to named findings) is a list.
+  const groupBy = effectiveGroupBy(
+    search.group_by,
+    data?.total,
+    Boolean(ruleId || folderFilter || idsFilter),
+  );
+  const groupQuery: Record<string, string> = Object.fromEntries(
+    Object.entries(filterQuery).filter(([k]) => k !== 'sort' && k !== 'dir'),
+  ) as Record<string, string>;
   const selectAllMatching = async () => {
     setMatchingState({ pending: true, error: null });
     try {
@@ -1036,7 +1073,36 @@ function FindingsExplorer() {
                 ))}
               </select>
             </label>
+            {/* W25-14: roll the list up by rule or folder. A list over
+                GROUP_THRESHOLD opens grouped by rule on its own. */}
+            <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted">
+              Group
+              <select
+                className="panel w-full px-2 py-1 text-sm"
+                data-testid="group-by"
+                value={groupBy}
+                onChange={(e) => {
+                  const by = e.target.value as GroupBy;
+                  setFilters({ group_by: by === 'none' && total <= GROUP_THRESHOLD ? '' : by });
+                }}
+              >
+                <option value="none">No grouping</option>
+                <option value="rule">By rule</option>
+                <option value="folder">By folder</option>
+              </select>
+            </label>
             <div className="flex flex-col justify-end gap-2">
+              {/* W25-14: the model-assisted tier's own filter. When on it is a
+                  chip ("Raised by a model"), in the grouped view and the list. */}
+              <label className="flex items-center gap-2 text-xs text-fg-muted">
+                <input
+                  type="checkbox"
+                  data-testid="filter-model-assisted"
+                  checked={foundByModel}
+                  onChange={(e) => setFilters({ found_by: e.target.checked ? 'model' : '' })}
+                />
+                Model-assisted only
+              </label>
               <label className="flex items-center gap-2 text-xs text-fg-muted">
                 <input
                   type="checkbox"
@@ -1245,233 +1311,243 @@ function FindingsExplorer() {
         ]}
       />
 
-      <WidgetFrame
-        title={shadowMode === 'only' ? 'Shadow findings' : 'Findings'}
-        state={frameState({
-          isLoading,
-          isError,
-          isEmpty: data !== undefined && items.length === 0,
-        })}
-        {...(error ? { errorMessage: error.message, error } : {})}
-        onRetry={() => void refetch()}
-        // A dimension nothing writes yet is not a clean repository, and the
-        // generic line ("findings appear once an analysis run completes") reads
-        // as though one more run would fix it. Name the actual reason instead.
-        emptyMessage={
-          awaitingProducer(dimension)
-            ? `Nothing writes ${dimensionLabel(dimension).toLowerCase()} findings yet, so this filter cannot return anything. ${DIMENSIONS_AWAITING_PRODUCER[dimension]}`
-            : shadowMode === 'only'
-              ? 'No shadow findings match these filters. Shadow findings come from rules still being measured; an admin promotes or retires them under Settings → Rules.'
-              : shadowHidden > 0
-                ? 'No findings from active rules match these filters. The ones that do match come from rules still in shadow (see above).'
-                : 'No findings match these filters. Findings appear once an analysis run completes for a repository.'
-        }
-      >
-        {/* W17-31: the table scrolls inside its own wrapper. Six columns of
-            min-content pushed <main> 272px past a 390px viewport (and 134px
-            past 768), so the whole Findings screen scrolled sideways — visible
-            in the RP-01 baseline shot as a file column cut off mid-word. */}
-        {/* W28-05 (DT-4): from xl the table fits, so the box lets go of
-            overflow and the header can stick to the page as it scrolls. */}
-        <div className="overflow-x-auto xl:overflow-visible">
-          {/* W20-21 (UX_TODO FND-43): below md each row is a stacked card
-              (CSS only, one markup), so a phone no longer scrolls sideways. */}
-          <table className="table-plain table-roomy w-full text-sm md:min-w-[48rem]">
-            <caption className="sr-only">Findings across every analysed repository</caption>
-            <thead className="max-md:sr-only">
-              <tr className="text-left text-xs text-fg-muted">
-                <th scope="col">
-                  {/* Select the page (W20-03, UX_TODO FND-12). The page only:
-                      the selection never reaches past what is on screen. */}
-                  <input
-                    type="checkbox"
-                    aria-label="Select all findings on this page"
-                    data-testid="finding-select-page"
-                    checked={allOnPage}
-                    ref={(el) => {
-                      if (el) el.indeterminate = someOnPage;
-                    }}
-                    disabled={items.length === 0}
-                    onChange={(e) =>
-                      setSelected(() => (e.target.checked ? items.map((f) => f.id) : []))
-                    }
-                  />
-                </th>
-                {/* W26-02/W26-05: every column but Verification sorts from its
-                    header; the sorted one carries aria-sort and an arrow, and
-                    pressing it again flips the direction. W20-13 (FND-19): the
-                    list is sorted by risk by default, and no column showed it,
-                    so the order looked random. */}
-                {SORT_COLUMNS.map((c) => {
-                  const active = c.key === sortKey;
-                  // Age runs the other way from first-seen: youngest first is
-                  // "age ascending".
-                  const shown: SortDir | null = active
-                    ? c.invert
-                      ? sortDir === 'asc'
-                        ? 'desc'
-                        : 'asc'
-                      : sortDir
-                    : null;
-                  return (
-                    <th
-                      key={c.key}
-                      scope="col"
-                      {...(c.className ? { className: c.className } : {})}
-                      aria-sort={
-                        shown === null ? undefined : shown === 'asc' ? 'ascending' : 'descending'
-                      }
-                    >
-                      <SortHeader
-                        label={c.label}
-                        shown={shown}
-                        testId={`sort-${c.key}`}
-                        onSort={() => sortBy(c.key)}
-                      />
-                    </th>
-                  );
-                })}
-                <th scope="col">Verification</th>
-              </tr>
-            </thead>
-            <tbody data-testid="finding-rows">
-              {items.map((f) => (
-                // THE WHOLE ROW OPENS IT (W17-22). The baseline capture clicked a
-                // row at 1440px and the URL did not change: the only control was
-                // the title text, and on a wide table most of a row is not the
-                // title. The button stays as the accessible control; the row is
-                // the pointer target around it. `aria-current` marks the open one
-                // so the list says which row the panel belongs to.
-                <tr
-                  key={f.id}
-                  // W26-04 (UI-35): on a phone each row is a card, title
-                  // first, with a divider and room between records.
-                  className={`cursor-pointer border-t border-border max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:gap-y-1 max-md:py-3 [&>th]:max-md:order-first [&>th]:max-md:basis-full ${f.id === openId ? 'bg-accent/5' : ''}`}
-                  data-testid={`finding-${f.id}`}
-                  aria-current={f.id === openId ? 'true' : undefined}
-                  onClick={onRowClick(f)}
-                  onKeyDown={onRowKey(f)}
-                >
-                  <td className="py-1">
-                    {/* TG-1 (W28-03): the label is the 44 px hit area on a phone. */}
-                    <label className="inline-flex items-center max-md:min-h-11 max-md:min-w-11">
-                      <input
-                        type="checkbox"
-                        aria-label={`Select finding ${f.id}`}
-                        data-testid={`finding-select-${f.id}`}
-                        checked={selected.includes(f.id)}
-                        onChange={(e) =>
-                          setSelected((s) =>
-                            e.target.checked ? [...s, f.id] : s.filter((i) => i !== f.id),
-                          )
-                        }
-                      />
-                    </label>
-                  </td>
-                  {/* Paired mark + word — never colour alone (UX_SPEC §7). */}
-                  <td className="py-1 whitespace-nowrap">
-                    <FindingSeverityBadge severity={f.severity} />
-                  </td>
-                  <td
-                    className="py-1 text-xs whitespace-nowrap"
-                    data-testid={`finding-risk-${f.id}`}
-                  >
-                    {f.risk_band ? (RISK_BAND_LABEL[f.risk_band] ?? f.risk_band) : 'Not priced'}
-                    {f.kev ? ' · KEV' : ''}
-                  </td>
-                  <th scope="row" className="py-1 text-left font-normal">
-                    <button
-                      type="button"
-                      className="text-accent hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-                      data-testid={`finding-open-${f.id}`}
-                      aria-expanded={f.id === openId}
-                      onClick={(e) => {
-                        // The row handler would open it too; one navigation.
-                        e.stopPropagation();
-                        openFromRow(f.id);
+      {groupBy !== 'none' ? (
+        <FindingGroupsPanel
+          by={groupBy}
+          query={groupQuery}
+          onShowGroup={(filter) => setFilters(filter)}
+          onUngroup={() => setFilters({ group_by: total > GROUP_THRESHOLD ? 'none' : '' })}
+          onOpen={(id) => setOpenId(id)}
+        />
+      ) : (
+        <WidgetFrame
+          title={shadowMode === 'only' ? 'Shadow findings' : 'Findings'}
+          state={frameState({
+            isLoading,
+            isError,
+            isEmpty: data !== undefined && items.length === 0,
+          })}
+          {...(error ? { errorMessage: error.message, error } : {})}
+          onRetry={() => void refetch()}
+          // A dimension nothing writes yet is not a clean repository, and the
+          // generic line ("findings appear once an analysis run completes") reads
+          // as though one more run would fix it. Name the actual reason instead.
+          emptyMessage={
+            awaitingProducer(dimension)
+              ? `Nothing writes ${dimensionLabel(dimension).toLowerCase()} findings yet, so this filter cannot return anything. ${DIMENSIONS_AWAITING_PRODUCER[dimension]}`
+              : shadowMode === 'only'
+                ? 'No shadow findings match these filters. Shadow findings come from rules still being measured; an admin promotes or retires them under Settings → Rules.'
+                : shadowHidden > 0
+                  ? 'No findings from active rules match these filters. The ones that do match come from rules still in shadow (see above).'
+                  : 'No findings match these filters. Findings appear once an analysis run completes for a repository.'
+          }
+        >
+          {/* W17-31: the table scrolls inside its own wrapper. Six columns of
+              min-content pushed <main> 272px past a 390px viewport (and 134px
+              past 768), so the whole Findings screen scrolled sideways — visible
+              in the RP-01 baseline shot as a file column cut off mid-word. */}
+          {/* W28-05 (DT-4): from xl the table fits, so the box lets go of
+              overflow and the header can stick to the page as it scrolls. */}
+          <div className="overflow-x-auto xl:overflow-visible">
+            {/* W20-21 (UX_TODO FND-43): below md each row is a stacked card
+                (CSS only, one markup), so a phone no longer scrolls sideways. */}
+            <table className="table-plain table-roomy w-full text-sm md:min-w-[48rem]">
+              <caption className="sr-only">Findings across every analysed repository</caption>
+              <thead className="max-md:sr-only">
+                <tr className="text-left text-xs text-fg-muted">
+                  <th scope="col">
+                    {/* Select the page (W20-03, UX_TODO FND-12). The page only:
+                        the selection never reaches past what is on screen. */}
+                    <input
+                      type="checkbox"
+                      aria-label="Select all findings on this page"
+                      data-testid="finding-select-page"
+                      checked={allOnPage}
+                      ref={(el) => {
+                        if (el) el.indeterminate = someOnPage;
                       }}
-                    >
-                      {f.title}
-                    </button>
-                    {/* Marked in the row, whatever the facet: a mixed list must
-                        never leave the reader to guess which rows are proven. */}
-                    {f.experimental ? <ShadowBadge className="ml-2" /> : null}
-                    {/* W20-21 (UX_TODO AI-32): a model's finding is marked in
-                        the list, not only in the panel. */}
-                    {f.found_by?.kind === 'model' ? (
-                      <span
-                        className="ml-2 rounded-sm border border-border px-1 text-xs text-fg-muted"
-                        title={`Raised by your AI model ${f.found_by.model}; a person should confirm it`}
-                        data-testid={`finding-ai-${f.id}`}
-                      >
-                        AI
-                      </span>
-                    ) : null}
-                    {/* W20-18 (UX_TODO X-08): where the work is tracked. */}
-                    <TicketLink
-                      url={f.external_ticket_url}
-                      testId={`finding-ticket-${f.id}`}
-                      className="ml-2 text-xs text-fg-muted"
+                      disabled={items.length === 0}
+                      onChange={(e) =>
+                        setSelected(() => (e.target.checked ? items.map((f) => f.id) : []))
+                      }
                     />
                   </th>
-                  <td className="py-1 text-xs">{f.repo.name}</td>
-                  <td className="py-1 font-mono text-xs" data-testid={`finding-file-${f.id}`}>
-                    <MiddlePath text={locationOf(f)} />
-                  </td>
-                  <td className="py-1 text-xs">{statusLabel(f.status)}</td>
-                  <td
-                    className={`py-1 text-xs whitespace-nowrap tabular-nums ${AGE_CELL}`}
-                    title={`First seen ${f.first_seen_at.slice(0, 10)}`}
-                  >
-                    {ageOf(f.first_seen_at)}
-                  </td>
-                  <td
-                    className="py-1 text-xs whitespace-nowrap"
-                    data-testid={`finding-verify-${f.id}`}
-                  >
-                    {VERIFY_LABEL[f.verify_status]}
-                  </td>
+                  {/* W26-02/W26-05: every column but Verification sorts from its
+                      header; the sorted one carries aria-sort and an arrow, and
+                      pressing it again flips the direction. W20-13 (FND-19): the
+                      list is sorted by risk by default, and no column showed it,
+                      so the order looked random. */}
+                  {SORT_COLUMNS.map((c) => {
+                    const active = c.key === sortKey;
+                    // Age runs the other way from first-seen: youngest first is
+                    // "age ascending".
+                    const shown: SortDir | null = active
+                      ? c.invert
+                        ? sortDir === 'asc'
+                          ? 'desc'
+                          : 'asc'
+                        : sortDir
+                      : null;
+                    return (
+                      <th
+                        key={c.key}
+                        scope="col"
+                        {...(c.className ? { className: c.className } : {})}
+                        aria-sort={
+                          shown === null ? undefined : shown === 'asc' ? 'ascending' : 'descending'
+                        }
+                      >
+                        <SortHeader
+                          label={c.label}
+                          shown={shown}
+                          testId={`sort-${c.key}`}
+                          onSort={() => sortBy(c.key)}
+                        />
+                      </th>
+                    );
+                  })}
+                  <th scope="col">Verification</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {(cursors.length > 0 || data?.next_cursor) && (
-          <div className="mt-2 flex items-center gap-2 text-xs" data-testid="findings-paging">
-            <button
-              type="button"
-              className="rounded-md border border-border hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
-              data-testid="findings-prev-page"
-              disabled={cursors.length === 0}
-              onClick={() => setPaging({ key: filterKey, cursors: cursors.slice(0, -1) })}
-            >
-              Previous page
-            </button>
-            {/* W20-13 (FND-21): where this page sits in the whole list. */}
-            <span className="text-fg-muted" data-testid="findings-range">
-              {items.length > 0 && typeof data?.total === 'number'
-                ? `${(cursors.length * FINDINGS_PAGE_SIZE + 1).toLocaleString()}–${(
-                    cursors.length * FINDINGS_PAGE_SIZE +
-                    items.length
-                  ).toLocaleString()} of ${data.total.toLocaleString()} matching`
-                : `Page ${cursors.length + 1}`}
-            </span>
-            <button
-              type="button"
-              className="rounded-md border border-border hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
-              data-testid="findings-next-page"
-              disabled={!data?.next_cursor}
-              onClick={() => {
-                if (data?.next_cursor) {
-                  setPaging({ key: filterKey, cursors: [...cursors, data.next_cursor] });
-                }
-              }}
-            >
-              Next page
-            </button>
+              </thead>
+              <tbody data-testid="finding-rows">
+                {items.map((f) => (
+                  // THE WHOLE ROW OPENS IT (W17-22). The baseline capture clicked a
+                  // row at 1440px and the URL did not change: the only control was
+                  // the title text, and on a wide table most of a row is not the
+                  // title. The button stays as the accessible control; the row is
+                  // the pointer target around it. `aria-current` marks the open one
+                  // so the list says which row the panel belongs to.
+                  <tr
+                    key={f.id}
+                    // W26-04 (UI-35): on a phone each row is a card, title
+                    // first, with a divider and room between records.
+                    className={`cursor-pointer border-t border-border max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:gap-y-1 max-md:py-3 [&>th]:max-md:order-first [&>th]:max-md:basis-full ${f.id === openId ? 'bg-accent/5' : ''}`}
+                    data-testid={`finding-${f.id}`}
+                    aria-current={f.id === openId ? 'true' : undefined}
+                    onClick={onRowClick(f)}
+                    onKeyDown={onRowKey(f)}
+                  >
+                    <td className="py-1">
+                      {/* TG-1 (W28-03): the label is the 44 px hit area on a phone. */}
+                      <label className="inline-flex items-center max-md:min-h-11 max-md:min-w-11">
+                        <input
+                          type="checkbox"
+                          aria-label={`Select finding ${f.id}`}
+                          data-testid={`finding-select-${f.id}`}
+                          checked={selected.includes(f.id)}
+                          onChange={(e) =>
+                            setSelected((s) =>
+                              e.target.checked ? [...s, f.id] : s.filter((i) => i !== f.id),
+                            )
+                          }
+                        />
+                      </label>
+                    </td>
+                    {/* Paired mark + word — never colour alone (UX_SPEC §7). */}
+                    <td className="py-1 whitespace-nowrap">
+                      <FindingSeverityBadge severity={f.severity} />
+                    </td>
+                    <td
+                      className="py-1 text-xs whitespace-nowrap"
+                      data-testid={`finding-risk-${f.id}`}
+                    >
+                      {f.risk_band ? (RISK_BAND_LABEL[f.risk_band] ?? f.risk_band) : 'Not priced'}
+                      {f.kev ? ' · KEV' : ''}
+                    </td>
+                    <th scope="row" className="py-1 text-left font-normal">
+                      <button
+                        type="button"
+                        className="text-accent hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                        data-testid={`finding-open-${f.id}`}
+                        aria-expanded={f.id === openId}
+                        onClick={(e) => {
+                          // The row handler would open it too; one navigation.
+                          e.stopPropagation();
+                          openFromRow(f.id);
+                        }}
+                      >
+                        {f.title}
+                      </button>
+                      {/* Marked in the row, whatever the facet: a mixed list must
+                          never leave the reader to guess which rows are proven. */}
+                      {f.experimental ? <ShadowBadge className="ml-2" /> : null}
+                      {/* W20-21 (UX_TODO AI-32): a model's finding is marked in
+                          the list, not only in the panel. */}
+                      {f.found_by?.kind === 'model' ? (
+                        <span
+                          className="ml-2 rounded-sm border border-border px-1 text-xs text-fg-muted"
+                          title={`Raised by your AI model ${f.found_by.model}; a person should confirm it`}
+                          data-testid={`finding-ai-${f.id}`}
+                        >
+                          AI
+                        </span>
+                      ) : null}
+                      {/* W20-18 (UX_TODO X-08): where the work is tracked. */}
+                      <TicketLink
+                        url={f.external_ticket_url}
+                        testId={`finding-ticket-${f.id}`}
+                        className="ml-2 text-xs text-fg-muted"
+                      />
+                    </th>
+                    <td className="py-1 text-xs">{f.repo.name}</td>
+                    <td className="py-1 font-mono text-xs" data-testid={`finding-file-${f.id}`}>
+                      <MiddlePath text={locationOf(f)} />
+                    </td>
+                    <td className="py-1 text-xs">{statusLabel(f.status)}</td>
+                    <td
+                      className={`py-1 text-xs whitespace-nowrap tabular-nums ${AGE_CELL}`}
+                      title={`First seen ${f.first_seen_at.slice(0, 10)}`}
+                    >
+                      {ageOf(f.first_seen_at)}
+                    </td>
+                    <td
+                      className="py-1 text-xs whitespace-nowrap"
+                      data-testid={`finding-verify-${f.id}`}
+                    >
+                      {VERIFY_LABEL[f.verify_status]}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        )}
-      </WidgetFrame>
+          {(cursors.length > 0 || data?.next_cursor) && (
+            <div className="mt-2 flex items-center gap-2 text-xs" data-testid="findings-paging">
+              <button
+                type="button"
+                className="rounded-md border border-border hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
+                data-testid="findings-prev-page"
+                disabled={cursors.length === 0}
+                onClick={() => setPaging({ key: filterKey, cursors: cursors.slice(0, -1) })}
+              >
+                Previous page
+              </button>
+              {/* W20-13 (FND-21): where this page sits in the whole list. */}
+              <span className="text-fg-muted" data-testid="findings-range">
+                {items.length > 0 && typeof data?.total === 'number'
+                  ? `${(cursors.length * FINDINGS_PAGE_SIZE + 1).toLocaleString()}–${(
+                      cursors.length * FINDINGS_PAGE_SIZE +
+                      items.length
+                    ).toLocaleString()} of ${data.total.toLocaleString()} matching`
+                  : `Page ${cursors.length + 1}`}
+              </span>
+              <button
+                type="button"
+                className="rounded-md border border-border hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
+                data-testid="findings-next-page"
+                disabled={!data?.next_cursor}
+                onClick={() => {
+                  if (data?.next_cursor) {
+                    setPaging({ key: filterKey, cursors: [...cursors, data.next_cursor] });
+                  }
+                }}
+              >
+                Next page
+              </button>
+            </div>
+          )}
+        </WidgetFrame>
+      )}
 
       {/* Mounted only on a settled page, and keyed by it: the queue takes its
           set when it opens, and "Continue with the next page" must open on
