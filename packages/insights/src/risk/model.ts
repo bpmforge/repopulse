@@ -12,7 +12,7 @@
 // stamped into each finding's risk_factors, so a score can always be explained
 // by the model that produced it rather than by the model running today.
 
-export const RISK_MODEL_VERSION = 'risk_model.v4';
+export const RISK_MODEL_VERSION = 'risk_model.v5';
 
 export interface RiskModelConstants {
   /** Stamped into risk_factors; absent = RISK_MODEL_VERSION. */
@@ -68,7 +68,17 @@ export interface RiskModelConstants {
     saturateFanIn: number;
     maxMultiplier: number;
   };
+  /**
+   * v5: where the repository's code runs, as a person or the API tagged it
+   * (W30-18). Multiplies X for every finding in the repository. Absent from
+   * the constants, or an untagged repository = 1, exactly as v4 priced.
+   */
+  repoExposure?: { internet_facing: number; internal: number; not_deployed: number };
 }
+
+/** The tags a repository can carry (repos.exposure). Null = not tagged. */
+export const REPO_EXPOSURES = ['internet_facing', 'internal', 'not_deployed'] as const;
+export type RepoExposure = (typeof REPO_EXPOSURES)[number];
 
 export const RISK_MODEL_V1: RiskModelConstants = {
   version: 'risk_model.v1',
@@ -161,8 +171,24 @@ export const RISK_MODEL_V3: RiskModelConstants = {
  */
 export const RISK_MODEL_V4: RiskModelConstants = {
   ...RISK_MODEL_V3,
-  version: RISK_MODEL_VERSION,
+  version: 'risk_model.v4',
   compoundOverrideNeedsSecurity: true,
+};
+
+/**
+ * v5 = v4 with the repository's exposure tag on X (W30-18).
+ *
+ * The same SQL injection matters more in a service on the internet than in a
+ * batch job behind the firewall, and less again in code that is not deployed
+ * at all. Nothing in a scan can tell which; the person who runs the code can.
+ * Internet-facing is the top of the range (1.0), so tagging a repository
+ * never raises a score above what v4 gave it; internal and not-deployed
+ * discount. An untagged repository prices exactly as v4.
+ */
+export const RISK_MODEL_V5: RiskModelConstants = {
+  ...RISK_MODEL_V4,
+  version: RISK_MODEL_VERSION,
+  repoExposure: { internet_facing: 1.0, internal: 0.7, not_deployed: 0.4 },
 };
 
 /**
@@ -197,7 +223,7 @@ export function bandFor(
     compound?: boolean;
     maliciousPackage?: boolean;
   } = {},
-  constants: RiskModelConstants = RISK_MODEL_V4,
+  constants: RiskModelConstants = RISK_MODEL_V5,
 ): RiskBand {
   if (
     overrides.kev ||

@@ -14912,6 +14912,40 @@
         "Claimed 2026-12-02 (build thread).",
         "2026-12-02 done. docs/DISCLOSURE.md: a real weakness in someone else's project is reported privately to its maintainers (their policy, GitHub private reporting, or a private channel asked for first), checked by a person first, never published by us before they act and not before 90 days unless they agree (90 days is the industry norm; Brad can change it). Only rule-level counts are published; file/line/snippet never, anywhere. The Lab runner refuses --out inside the repository (tested). Private tracking list: project files repopulse/rule-lab/DISCLOSURES_PRIVATE.md (project, date, channel, reporter, status, status date), never in git. New SECURITY.md for Repo Pulse itself points at GitHub private vulnerability reporting, which is OFF on the repository today (Brad to switch on). Gate: lint, typecheck clean; tests 6361 passed, 4 failed: the 3 known (2 cloud-only deploy tests, the bpm-inj-path-java fixture FP) and path-rule.test on an uncommitted W30-28 file, fixed before that commit."
       ]
+    },
+    {
+      "id": "W30-18",
+      "title": "Exposure tag per repository feeds the risk score",
+      "phase": 30,
+      "module": "insights",
+      "stories": [],
+      "write_scope": [
+        "packages/insights/src",
+        "packages/shared/src/db",
+        "apps/api/src/routes/repos",
+        "apps/web/src/widgets/repo",
+        "docs/design/RISK_MODEL.md",
+        "plan.json",
+        "apps/api/src/routes/runs/index.ts",
+        "apps/web/src/routes/repos",
+        "apps/api/src/plugins/api-v1.test.ts",
+        "packages/shared/drizzle",
+        "packages/shared/src/logger/audit.ts",
+        "docs/STATUS.md"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "A repository can be marked internet-facing, internal or not deployed, by a person or through the API",
+        "The tag enters the exposure factor of effective risk, with the catalogue version raised and the change documented",
+        "An untagged repository scores exactly as it does today"
+      ],
+      "points": 5,
+      "status": "done",
+      "notes": [
+        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only.",
+        "Claimed 2026-12-02 (build thread).",
+        "2026-12-02 done: repos.exposure (migration 0082, CHECK internet_facing|internal|not_deployed, null = untagged). risk_model.v5 = v4 + repoExposure multiplier on X (1.0 / 0.7 / 0.4, all finding kinds; overrides unchanged); untagged prices as v4 exactly (score, band, inputs; tested). Reprice reads each repo's tag. GET /repos/:id returns exposure; PUT /repos/:id/exposure (admin, audited repo.exposure_set, queues an immediate reprice). Security tab 'Where this code runs' control. RISK_MODEL.md §2c. Out of declared scope: shared audit union (closed union), STATUS ledger line."
+      ]
     }
   ]
 }

@@ -197,7 +197,9 @@ export type AuditEvent =
   // W20-10 (UX_TODO ADM-13). Written by deploy/backup.sh straight into
   // audit_events (it has psql, not this function); listed so the name is
   // owned here. System health reads the newest one as "last backup".
-  | 'ops.backup.taken';
+  | 'ops.backup.taken'
+  // W30-18. A repository's exposure tag moves every finding's score in it.
+  | 'repo.exposure_set';
 
 export interface AuditEntry {
   event: AuditEvent;

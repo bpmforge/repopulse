@@ -1,7 +1,12 @@
 import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
-import { read, type Database } from '@repopulse/shared';
+import { core, read, type Database } from '@repopulse/shared';
 import { priceFinding, type PricingInput, type FindingDimension } from './price.js';
-import { RISK_MODEL_V4, type RiskModelConstants } from './model.js';
+import {
+  REPO_EXPOSURES,
+  RISK_MODEL_V5,
+  type RepoExposure,
+  type RiskModelConstants,
+} from './model.js';
 import {
   importExposureFor,
   indexImportGraph,
@@ -45,7 +50,7 @@ export interface RepriceResult {
 
 /** Prices every open finding in scope, and audits band crossings only. */
 export async function repriceFindings(deps: RepriceDeps): Promise<RepriceResult> {
-  const constants = deps.constants ?? RISK_MODEL_V4;
+  const constants = deps.constants ?? RISK_MODEL_V5;
   const scope = [
     eq(read.findings.workspaceId, deps.workspaceId),
     inArray(read.findings.status, ['open', 'confirmed']),
@@ -66,6 +71,10 @@ export async function repriceFindings(deps: RepriceDeps): Promise<RepriceResult>
     }
     return graphs.get(repoId) ?? null;
   };
+  // Each repository's exposure tag (W30-18), one read for the whole scope.
+  const tags = await repoExposures(deps.db, deps.workspaceId, [
+    ...new Set(rows.map((r) => r.repoId)),
+  ]);
 
   for (const row of rows) {
     const yields = (row.yields ?? {}) as Record<string, unknown>;
@@ -97,6 +106,7 @@ export async function repriceFindings(deps: RepriceDeps): Promise<RepriceResult>
       repoScoped: row.file === null,
       hotspotPercentile: row.file ? (deps.hotspots?.get(row.file) ?? null) : null,
       importGraph: row.file ? importExposureFor(await graphFor(row.repoId), row.file) : null,
+      repoExposure: tags.get(row.repoId) ?? null,
     };
 
     const { effectiveRisk, band, riskFactors } = priceFinding(input, constants);
@@ -131,6 +141,25 @@ export async function repriceFindings(deps: RepriceDeps): Promise<RepriceResult>
   }
 
   return { priced, bandChanges };
+}
+
+/** Exposure tags by repository id, workspace-filtered; untagged repos are absent. */
+export async function repoExposures(
+  db: Database,
+  workspaceId: number,
+  repoIds: readonly number[],
+): Promise<Map<number, RepoExposure>> {
+  if (repoIds.length === 0) return new Map();
+  const rows = await db
+    .select({ id: core.repos.id, exposure: core.repos.exposure })
+    .from(core.repos)
+    .where(and(eq(core.repos.workspaceId, workspaceId), inArray(core.repos.id, [...repoIds])));
+  const out = new Map<number, RepoExposure>();
+  for (const r of rows) {
+    const tag = REPO_EXPOSURES.find((t) => t === r.exposure);
+    if (tag) out.set(r.id, tag);
+  }
+  return out;
 }
 
 /** `{kind, depth}` out of a finding's yields, defensively. */

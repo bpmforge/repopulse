@@ -41,6 +41,9 @@ export const repos = pgTable(
     tier2Auto: boolean('tier2_auto').notNull(),
     tier3OptIn: boolean('tier3_opt_in').notNull().default(false),
     pushedAt: timestamp('pushed_at', { withTimezone: true }),
+    // W30-18: where the code runs (internet_facing | internal | not_deployed),
+    // set by a person or the API. Null = not tagged: priced as before.
+    exposure: text('exposure'),
   },
   (t) => [
     index('repos_workspace_id_idx').on(t.workspaceId),
@@ -52,6 +55,10 @@ export const repos = pgTable(
     check(
       'repos_sync_status_check',
       sql`${t.syncStatus} in ('pending_backfill', 'backfilling', 'live', 'error', 'paused_budget', 'paused')`,
+    ),
+    check(
+      'repos_exposure_check',
+      sql`${t.exposure} is null or ${t.exposure} in ('internet_facing', 'internal', 'not_deployed')`,
     ),
   ],
 );

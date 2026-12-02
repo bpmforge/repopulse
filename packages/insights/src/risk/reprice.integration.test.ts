@@ -30,7 +30,12 @@ describeIfLiveInfra('risk.reprice', () => {
 
     const [user] = await db
       .insert(core.users)
-      .values({ authProvider: 'github', authSubject: 'w9-09-user', forgeUserId: 'w9-09-user', login: 'w9-09-user' })
+      .values({
+        authProvider: 'github',
+        authSubject: 'w9-09-user',
+        forgeUserId: 'w9-09-user',
+        login: 'w9-09-user',
+      })
       .onConflictDoUpdate({ target: core.users.forgeUserId, set: { login: 'w9-09-user' } })
       .returning();
     userId = user!.id;
@@ -282,7 +287,10 @@ describeIfLiveInfra('risk.reprice', () => {
     const hot = factorsOf(hotFindingId);
     const cold = factorsOf(coldFindingId);
     expect(hot.inputs).toMatchObject({ import_fan_in: 14, exposure_why: 'imported by 14 modules' });
-    expect(cold.inputs).toMatchObject({ import_fan_in: 0, exposure_why: 'nothing imports this file' });
+    expect(cold.inputs).toMatchObject({
+      import_fan_in: 0,
+      exposure_why: 'nothing imports this file',
+    });
     expect(hot.X).toBeGreaterThan(cold.X);
 
     // A capped snapshot: the graph says nothing, and both price as before.
@@ -291,7 +299,7 @@ describeIfLiveInfra('risk.reprice', () => {
     const capped = await db.select().from(read.findings).where(eq(read.findings.repoId, repoId));
     const xs = capped
       .filter((r) => r.id === hotFindingId || r.id === coldFindingId)
-      .map((r) => (r.riskFactors as { X: number; inputs: Record<string, unknown> }));
+      .map((r) => r.riskFactors as { X: number; inputs: Record<string, unknown> });
     expect(xs[0]?.X).toBe(xs[1]?.X);
     for (const f of xs) expect(f.inputs['exposure_why']).toMatch(/incomplete.*not adjusted/);
   });
@@ -299,28 +307,55 @@ describeIfLiveInfra('risk.reprice', () => {
   // 2026-10-28 walkthrough: the reprice read none of reachability, EPSS or
   // the malicious flag back from the finding, so a CVE priced "imported" at
   // insert fell to manifest_only overnight and a malicious hit lost "act".
-  it('keeps a dependency finding\'s reachability and malicious flag when repricing', async () => {
+  it("keeps a dependency finding's reachability and malicious flag when repricing", async () => {
     const dep = async (dedupKey: string, yields: Record<string, unknown>) => {
       const [row] = await db
         .insert(read.findings)
         .values({
-          workspaceId, repoId, scanRunId: runId, analysisRunId: null, pullRequestId: null,
-          dimension: 'dependency', severity: 5, confidence: 5, title: dedupKey,
-          file: 'package-lock.json', lineStart: null, lineEnd: null, evidence: 'e',
-          recommendation: 'r', tier: 1, dedupKey, status: 'open',
-          scannerKey: 'dependency_cve', ruleId: dedupKey, verifyStatus: 'confirmed', yields,
+          workspaceId,
+          repoId,
+          scanRunId: runId,
+          analysisRunId: null,
+          pullRequestId: null,
+          dimension: 'dependency',
+          severity: 5,
+          confidence: 5,
+          title: dedupKey,
+          file: 'package-lock.json',
+          lineStart: null,
+          lineEnd: null,
+          evidence: 'e',
+          recommendation: 'r',
+          tier: 1,
+          dedupKey,
+          status: 'open',
+          scannerKey: 'dependency_cve',
+          ruleId: dedupKey,
+          verifyStatus: 'confirmed',
+          yields,
         })
         .returning();
       return row!.id;
     };
-    const cveId = await dep('w9-09-cve', { reachability: 'imported', dep_scope: { kind: 'prod-direct' } });
+    const cveId = await dep('w9-09-cve', {
+      reachability: 'imported',
+      dep_scope: { kind: 'prod-direct' },
+    });
     const malId = await dep('w9-09-mal', { malicious_package: true, advisory: 'MAL-1' });
     try {
-      await repriceFindings({ db, workspaceId, repoId, hotspots: new Map(), ruleFpRates: new Map() });
+      await repriceFindings({
+        db,
+        workspaceId,
+        repoId,
+        hotspots: new Map(),
+        ruleFpRates: new Map(),
+      });
       const rows = await db.select().from(read.findings).where(eq(read.findings.repoId, repoId));
       const cve = rows.find((r) => r.id === cveId)!;
       const mal = rows.find((r) => r.id === malId)!;
-      expect((cve.riskFactors as { inputs: { reachability: string } }).inputs.reachability).toBe('imported');
+      expect((cve.riskFactors as { inputs: { reachability: string } }).inputs.reachability).toBe(
+        'imported',
+      );
       // H 1 × L 0.7 (confirmed, v3) × X 0.85 (prod-direct, imported)
       expect(Number(cve.effectiveRisk)).toBe(59.5);
       expect(mal.riskBand).toBe('act');
@@ -339,11 +374,26 @@ describeIfLiveInfra('risk.reprice', () => {
       const [row] = await db
         .insert(read.findings)
         .values({
-          workspaceId, repoId, scanRunId: runId, analysisRunId: null, pullRequestId: null,
-          dimension: 'compound', severity: 5, confidence: 4, title: dedupKey,
-          file: `src/${dedupKey}.ts`, lineStart: null, lineEnd: null, evidence: 'e',
-          recommendation: 'r', tier: 1, dedupKey, status: 'open',
-          scannerKey: 'chainer', ruleId: null, verifyStatus: 'unverified',
+          workspaceId,
+          repoId,
+          scanRunId: runId,
+          analysisRunId: null,
+          pullRequestId: null,
+          dimension: 'compound',
+          severity: 5,
+          confidence: 4,
+          title: dedupKey,
+          file: `src/${dedupKey}.ts`,
+          lineStart: null,
+          lineEnd: null,
+          evidence: 'e',
+          recommendation: 'r',
+          tier: 1,
+          dedupKey,
+          status: 'open',
+          scannerKey: 'chainer',
+          ruleId: null,
+          verifyStatus: 'unverified',
           yields: { member_finding_ids: [1, 2, 3], dimensions },
         })
         .returning();
@@ -352,7 +402,13 @@ describeIfLiveInfra('risk.reprice', () => {
     const securityId = await cluster('v4-security', ['code_health', 'sast', 'test_gap']);
     const healthId = await cluster('v4-health', ['code_health', 'performance', 'test_gap']);
     try {
-      await repriceFindings({ db, workspaceId, repoId, hotspots: new Map(), ruleFpRates: new Map() });
+      await repriceFindings({
+        db,
+        workspaceId,
+        repoId,
+        hotspots: new Map(),
+        ruleFpRates: new Map(),
+      });
       const rows = await db.select().from(read.findings).where(eq(read.findings.repoId, repoId));
       expect(rows.find((r) => r.id === securityId)!.riskBand).toBe('act');
       expect(rows.find((r) => r.id === healthId)!.riskBand).not.toBe('act');
@@ -360,6 +416,47 @@ describeIfLiveInfra('risk.reprice', () => {
       await db.delete(read.findingEvents).where(eq(read.findingEvents.workspaceId, workspaceId));
       await db.delete(read.findings).where(eq(read.findings.id, securityId));
       await db.delete(read.findings).where(eq(read.findings.id, healthId));
+    }
+  });
+
+  // W30-18: the repository's exposure tag reaches X on the nightly reprice.
+  it('reads the repository exposure tag; untagged prices as before', async () => {
+    const inputs = {
+      db,
+      workspaceId,
+      repoId,
+      hotspots: new Map([
+        ['src/hot.ts', 1],
+        ['src/cold.ts', 1],
+      ]),
+      ruleFpRates: new Map([['bpm-js-eval-dynamic', 0]]),
+    };
+    const score = async () => {
+      const [row] = await db.select().from(read.findings).where(eq(read.findings.id, hotFindingId));
+      return row!;
+    };
+    try {
+      await repriceFindings(inputs);
+      const untagged = await score();
+      expect(untagged.riskFactors).not.toHaveProperty('inputs.repo_exposure');
+
+      await db
+        .update(core.repos)
+        .set({ exposure: 'not_deployed' })
+        .where(eq(core.repos.id, repoId));
+      await repriceFindings(inputs);
+      const tagged = await score();
+      expect(Number(tagged.effectiveRisk)).toBeCloseTo(Number(untagged.effectiveRisk) * 0.4, 1);
+      expect(tagged.riskFactors).toMatchObject({
+        model_version: 'risk_model.v5',
+        inputs: { repo_exposure: 'not_deployed', repo_exposure_multiplier: 0.4 },
+      });
+
+      await db.update(core.repos).set({ exposure: null }).where(eq(core.repos.id, repoId));
+      await repriceFindings(inputs);
+      expect((await score()).effectiveRisk).toBe(untagged.effectiveRisk);
+    } finally {
+      await db.update(core.repos).set({ exposure: null }).where(eq(core.repos.id, repoId));
     }
   });
 });

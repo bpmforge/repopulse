@@ -540,6 +540,13 @@
       "when": 1794800016000,
       "tag": "0081_patch_test",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1794800017000,
+      "tag": "0082_repo_exposure",
+      "breakpoints": true
     }
   ]
 }

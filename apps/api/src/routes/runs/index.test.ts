@@ -523,6 +523,67 @@ describeIfLiveInfra('run it now (W16-10)', () => {
     });
   });
 
+  describe('PUT /repos/:id/exposure (W30-18)', () => {
+    const put = (exposure: unknown) =>
+      app.inject({
+        method: 'PUT',
+        url: `/repos/${repoId}/exposure`,
+        headers: CSRF,
+        payload: { exposure },
+      });
+    const stored = async () =>
+      (
+        await db
+          .select({ exposure: core.repos.exposure })
+          .from(core.repos)
+          .where(eq(core.repos.id, repoId))
+      )[0]!.exposure;
+
+    it('tags the repository and queues a reprice at once', async () => {
+      const res = await put('internal');
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toEqual({ exposure: 'internal', reprice: 'queued' });
+      expect(await stored()).toBe('internal');
+      expect(added).toHaveLength(1);
+      expect(added[0]).toMatchObject({
+        name: 'reprice',
+        data: { workspaceId, repoId, repriceOnly: true },
+      });
+      expect(added[0]!.jobId).toMatch(new RegExp(`^reprice-exposure-${repoId}-\\d+$`));
+    });
+
+    it('queues nothing when the tag did not change', async () => {
+      const res = await put('internal');
+      expect(res.json()).toEqual({ exposure: 'internal', reprice: 'unchanged' });
+      expect(added).toHaveLength(0);
+    });
+
+    it('null clears the tag', async () => {
+      const res = await put(null);
+      expect(res.json()).toEqual({ exposure: null, reprice: 'queued' });
+      expect(await stored()).toBeNull();
+    });
+
+    it('refuses a value outside the three tags, and a missing one', async () => {
+      for (const bad of ['public', 'INTERNAL', 1, undefined]) {
+        const res = await put(bad);
+        expect(res.statusCode).toBe(400);
+      }
+      expect(await stored()).toBeNull();
+      expect(added).toHaveLength(0);
+    });
+
+    it('404s for a repository outside the workspace', async () => {
+      const res = await app.inject({
+        method: 'PUT',
+        url: `/repos/999999999/exposure`,
+        headers: CSRF,
+        payload: { exposure: 'internal' },
+      });
+      expect(res.statusCode).toBe(404);
+    });
+  });
+
   it('404s for a repository outside the workspace', async () => {
     const res = await app.inject({
       method: 'POST',

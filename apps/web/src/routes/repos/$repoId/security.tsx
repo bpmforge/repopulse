@@ -9,6 +9,7 @@ import { LicensesPanel } from '../../../widgets/security/LicensesPanel.js';
 import { AiInventoryPanel } from '../../../widgets/security/AiInventoryPanel.js';
 import { ChainsPanel } from '../../../widgets/security/ChainsPanel.js';
 import { CoverageMap } from '../../../widgets/trust/CoverageMap.js';
+import { RepoExposure } from '../../../widgets/repo/RepoExposure.js';
 // W8-14. OUT OF THAT TICKET'S DECLARED WRITE SCOPE and mounted anyway: a
 // funnel widget nobody renders is a widget that does not exist, and FR-SEC-15
 // is about what the Security tab SHOWS. Declared in the handoff.
@@ -128,6 +129,16 @@ function SecurityTab() {
           />
         )}
         {data?.tooling && <ScanToolingNote tooling={data.tooling} />}
+      </WidgetFrame>
+
+      {/* W30-18: where the code runs feeds every finding's score here. */}
+      <WidgetFrame
+        title="Where this code runs"
+        state={state}
+        testId="security-exposure"
+        id="security-exposure"
+      >
+        <RepoExposure repoId={repoId} canEdit={isAdmin} />
       </WidgetFrame>
 
       {/* W20-13 (UX_TODO FND-32): the findings themselves sit right under
