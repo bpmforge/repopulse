@@ -18,3 +18,9 @@ router.get('/plans/:id', requireAdmin, async (req, res) => {
 router.get('/status', async (req, res) => {
   res.json(await Status.findByPk(1));
 });
+
+// The owner key comes from middleware that copied it from the token.
+router.delete('/cards/:id', async (req, res) => {
+  const card = await Card.destroy({ where: { id: req.params.id, UserId: req.body.UserId } });
+  res.json({ deleted: card });
+});

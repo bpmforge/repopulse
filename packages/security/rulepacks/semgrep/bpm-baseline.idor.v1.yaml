@@ -54,6 +54,9 @@ rules:
               metavariable: $FIND
               regex: ^(findById|findByPk|findOne|findUnique|findFirst|findOneBy|findByIdAndUpdate|findByIdAndDelete|findOneAndUpdate|findOneAndDelete|destroy|deleteOne|updateOne)$
           - pattern-not: $MODEL.$FIND(..., <... $U.user ...>, ...)
+          # An owner key in the lookup (Sequelize/Prisma/Mongoose where
+          # clauses): { id, UserId: ... } is already scoped to a user.
+          - pattern-not-regex: '(?i)\b(user_?id|owner_?id|owner|account_?id|tenant_?id)\s*:'
           - pattern-not-inside: |
               ($REQ, $RES, ...) => {
                 ...
