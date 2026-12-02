@@ -274,13 +274,16 @@ function statusOf(error: unknown): number | undefined {
   return (error as { status?: number } | null | undefined)?.status;
 }
 
-function FindingsExplorer() {
-  // THE URL IS THE STATE, not a mirror of it (W16-16). Reading it back rather
-  // than keeping a copy in useState is what makes the back button and a pasted
-  // link behave the same as a click. Since W20-03 that is true of the filters
-  // too (UX_TODO FND-03).
-  const navigate = useNavigate({ from: Route.fullPath });
-  const search = Route.useSearch();
+// W30-15: FindingsExplorer is split into hooks for its state (filters, list,
+// open finding) and one component per part of the screen. Every part reads
+// the same URL state; none keeps a copy.
+
+type FilterPatch = Partial<Record<keyof FindingsSearch, string | boolean>>;
+/** The search params as the route hands them over (the filters, the window and the repos). */
+type ExplorerSearch = ReturnType<typeof Route.useSearch>;
+
+/** Every filter's value, read back from the URL. Pure. */
+function filterValuesOf(search: ExplorerSearch) {
   const openId = search.finding ?? null;
   const dimension = search.dimension ?? '';
   // W20-08 (UX_TODO FND-49): "still to fix" by default, the definition the
@@ -301,15 +304,6 @@ function FindingsExplorer() {
   const sort = search.sort;
   const sortKey: FindingSortKey = sort ?? 'risk';
   const sortDir: SortDir = search.dir ?? SORT_DEFAULT_DIR[sortKey];
-  /** Press a header: the sorted column flips, another starts at its default way. */
-  const sortBy = (key: FindingSortKey) => {
-    const dir: SortDir =
-      key === sortKey ? (sortDir === 'asc' ? 'desc' : 'asc') : SORT_DEFAULT_DIR[key];
-    setFilters({
-      sort: key === 'risk' ? '' : key,
-      dir: dir === SORT_DEFAULT_DIR[key] ? '' : dir,
-    });
-  };
   const text = search.q ?? '';
   const kev = search.kev === true;
   const riskBand = search.risk_band ?? '';
@@ -323,9 +317,124 @@ function FindingsExplorer() {
   const foundByModel = search.found_by === 'model';
   const securityGroup = search.dimension_group === 'security';
   const severityExact = search.severity ? String(search.severity) : '';
+  // The global repository filter, at last read by a screen (W16-50). The API
+  // has supported repo_id since W6-04; the topbar has serialized `?repos=`
+  // since W4-02; nothing joined them.
+  const repos = search.repos;
+  return {
+    openId,
+    dimension,
+    status,
+    severityMin,
+    verifyStatus,
+    scannerKey,
+    inChain,
+    shadowMode,
+    ruleId,
+    folderFilter,
+    sort,
+    sortKey,
+    sortDir,
+    text,
+    kev,
+    riskBand,
+    cveId,
+    confidenceMin,
+    chainId,
+    idsFilter,
+    scanRunFilter,
+    closedByFilter,
+    passFilter,
+    foundByModel,
+    securityGroup,
+    severityExact,
+    repos,
+  };
+}
+
+type FilterValues = ReturnType<typeof filterValuesOf>;
+
+/** The API query for these filters. Pure. */
+function filterQueryOf(v: FilterValues, search: ExplorerSearch) {
+  const {
+    repos,
+    dimension,
+    status,
+    severityMin,
+    verifyStatus,
+    scannerKey,
+    inChain,
+    ruleId,
+    folderFilter,
+    shadowMode,
+    sort,
+    text,
+    kev,
+    riskBand,
+    cveId,
+    confidenceMin,
+    chainId,
+    idsFilter,
+    scanRunFilter,
+    closedByFilter,
+    passFilter,
+    foundByModel,
+    securityGroup,
+    severityExact,
+  } = v;
+  return {
+    ...(repos ? { repo_id: repos } : {}),
+    ...(dimension ? { dimension } : {}),
+    ...(status ? { status } : {}),
+    ...(severityMin ? { severity_min: severityMin } : {}),
+    ...(verifyStatus ? { verify_status: verifyStatus } : {}),
+    ...(scannerKey ? { scanner_key: scannerKey } : {}),
+    ...(inChain ? { in_chain: 'true' } : {}),
+    ...(ruleId ? { rule_id: ruleId } : {}),
+    ...(folderFilter ? { folder: folderFilter } : {}),
+    // Sent only off the default, so the default list keeps the query key (and
+    // the cache entry) every other screen of this list already shares.
+    ...(shadowMode !== 'exclude' ? { experimental: shadowMode } : {}),
+    ...(sort ? { sort } : {}),
+    ...(search.dir ? { dir: search.dir } : {}),
+    ...(text ? { q: text } : {}),
+    ...(kev ? { kev: 'true' } : {}),
+    ...(riskBand ? { risk_band: riskBand } : {}),
+    ...(cveId ? { cve_id: cveId } : {}),
+    ...(confidenceMin ? { confidence_min: confidenceMin } : {}),
+    ...(chainId ? { chain_id: chainId } : {}),
+    ...(idsFilter ? { ids: idsFilter } : {}),
+    ...(scanRunFilter ? { scan_run_id: scanRunFilter } : {}),
+    ...(closedByFilter ? { closed_by_scan_run: closedByFilter } : {}),
+    ...(passFilter ? { ai_pass_run_id: passFilter } : {}),
+    ...(foundByModel ? { found_by: 'model' } : {}),
+    ...(securityGroup ? { dimension_group: 'security' } : {}),
+    ...(severityExact ? { severity: severityExact } : {}),
+  } as const;
+}
+
+/** The filters, read back from the URL, and how to change them. */
+function useFindingFilters() {
+  // THE URL IS THE STATE, not a mirror of it (W16-16). Reading it back rather
+  // than keeping a copy in useState is what makes the back button and a pasted
+  // link behave the same as a click. Since W20-03 that is true of the filters
+  // too (UX_TODO FND-03).
+  const navigate = useNavigate({ from: Route.fullPath });
+  const search = Route.useSearch();
+  const v = filterValuesOf(search);
+  const { sortKey, sortDir, text } = v;
   // The search box's draft: the URL changes on Enter or Search, not per key.
   const [draft, setDraft] = useState(text);
   useEffect(() => setDraft(text), [text]);
+  /** Press a header: the sorted column flips, another starts at its default way. */
+  const sortBy = (key: FindingSortKey) => {
+    const dir: SortDir =
+      key === sortKey ? (sortDir === 'asc' ? 'desc' : 'asc') : SORT_DEFAULT_DIR[key];
+    setFilters({
+      sort: key === 'risk' ? '' : key,
+      dir: dir === SORT_DEFAULT_DIR[key] ? '' : dir,
+    });
+  };
   /**
    * Change filters by writing the URL. Pushed, so Back undoes a filter change;
    * the other search params (window, repos, the open finding) ride along. An
@@ -349,6 +458,23 @@ function FindingsExplorer() {
       search: (prev: Record<string, unknown>) => ({ ...prev, ...next }) as never,
     });
   };
+  return {
+    ...v,
+    navigate,
+    search,
+    sortBy,
+    draft,
+    setDraft,
+    setFilters,
+    filterQuery: filterQueryOf(v, search),
+  };
+}
+
+type FilterState = ReturnType<typeof useFindingFilters>;
+
+/** Opening, switching and closing a finding, and where focus goes (W16-16, W17-22). */
+function useOpenFindingNav(F: FilterState) {
+  const { navigate, openId } = F;
   /**
    * The row control that opened the current finding, so closing can hand
    * focus back to it (W17-22). Set on click, read once on close. Held as an
@@ -424,51 +550,25 @@ function FindingsExplorer() {
     if (overlay) detailRef.current?.focus();
     else detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [openId, overlay]);
-  const [triage, setTriage] = useState(false);
+  return { setOpenId, openFromRow, close, overlay, detailRef };
+}
 
-  // The global repository filter, at last read by a screen (W16-50). The API
-  // has supported repo_id since W6-04; the topbar has serialized `?repos=`
-  // since W4-02; nothing joined them.
-  const repos = search.repos;
+type OpenNav = ReturnType<typeof useOpenFindingNav>;
 
-  const filterQuery = {
-    ...(repos ? { repo_id: repos } : {}),
-    ...(dimension ? { dimension } : {}),
-    ...(status ? { status } : {}),
-    ...(severityMin ? { severity_min: severityMin } : {}),
-    ...(verifyStatus ? { verify_status: verifyStatus } : {}),
-    ...(scannerKey ? { scanner_key: scannerKey } : {}),
-    ...(inChain ? { in_chain: 'true' } : {}),
-    ...(ruleId ? { rule_id: ruleId } : {}),
-    ...(folderFilter ? { folder: folderFilter } : {}),
-    // Sent only off the default, so the default list keeps the query key (and
-    // the cache entry) every other screen of this list already shares.
-    ...(shadowMode !== 'exclude' ? { experimental: shadowMode } : {}),
-    ...(sort ? { sort } : {}),
-    ...(search.dir ? { dir: search.dir } : {}),
-    ...(text ? { q: text } : {}),
-    ...(kev ? { kev: 'true' } : {}),
-    ...(riskBand ? { risk_band: riskBand } : {}),
-    ...(cveId ? { cve_id: cveId } : {}),
-    ...(confidenceMin ? { confidence_min: confidenceMin } : {}),
-    ...(chainId ? { chain_id: chainId } : {}),
-    ...(idsFilter ? { ids: idsFilter } : {}),
-    ...(scanRunFilter ? { scan_run_id: scanRunFilter } : {}),
-    ...(closedByFilter ? { closed_by_scan_run: closedByFilter } : {}),
-    ...(passFilter ? { ai_pass_run_id: passFilter } : {}),
-    ...(foundByModel ? { found_by: 'model' } : {}),
-    ...(securityGroup ? { dimension_group: 'security' } : {}),
-    ...(severityExact ? { severity: severityExact } : {}),
-  } as const;
-
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const [showFixes, setShowFixes] = useState(false);
-  const readyFixCount = useReadyFixes(repos).data?.items?.length ?? 0;
-  const activeFilterCount = Object.keys(filterQuery).filter(
-    (k) => k !== 'repo_id' && k !== 'sort' && k !== 'dir',
-  ).length;
-
-  // Filters that only arrive by link are said, and can be removed.
+/** Filters that only arrive by link are said, and can be removed. */
+function linkFiltersOf(F: FilterValues) {
+  const {
+    cveId,
+    chainId,
+    folderFilter,
+    idsFilter,
+    scanRunFilter,
+    closedByFilter,
+    passFilter,
+    foundByModel,
+    securityGroup,
+    severityExact,
+  } = F;
   const count = (list: string) => list.split(',').length;
   const linkFilters: { key: keyof FindingsSearch; label: ReactNode; testId: string }[] = [
     ...(cveId
@@ -554,53 +654,26 @@ function FindingsExplorer() {
         ]
       : []),
   ];
+  return linkFilters;
+}
 
-  /**
-   * Keyset paging (W17-22). The API has returned `next_cursor` since W6-04 and
-   * the explorer showed the first fifty and no way to the fifty-first. The
-   * cursors walked so far are a stack: Next pushes the page's `next_cursor`,
-   * Previous pops. Held against the filters that produced them — a filter
-   * change is a new list, and a cursor into the old one would be a 400.
-   *
-   * Deliberately NOT in the URL: a cursor is opaque and encodes a position in
-   * a list that reorders as findings are triaged. The finding is what a link
-   * carries; the by-id fetch below covers a selection the page no longer holds.
-   */
-  const filterKey = JSON.stringify(filterQuery);
-  const [paging, setPaging] = useState<{ key: string; cursors: string[] }>({
-    key: filterKey,
-    cursors: [],
-  });
-  const cursors = paging.key === filterKey ? paging.cursors : [];
-  const cursor = cursors[cursors.length - 1];
-
-  const listDescriptor = {
-    endpoint: '/findings',
-    query: { ...filterQuery, ...(cursor ? { cursor } : {}) },
-  } as const;
-
-  const { data, isLoading, isError, error, refetch, isPlaceholderData } =
-    useApiQuery<FindingPage>(listDescriptor);
-  const { data: stats } = useApiQuery<FindingStats>({ endpoint: '/findings/stats' });
-  // The scanner facet is driven by the REGISTRY, not a hard-coded list: a
-  // scanner added in a later wave becomes filterable without touching this
-  // screen (SECURITY_SUITE §5).
-  const { data: scanners } = useApiQuery<{ items: { key: string; display_name: string }[] }>({
-    endpoint: '/scanners',
-  });
-  // W18-29: rules come from what findings carry, so a fast-lane rule with no
-  // registry row is filterable the day it raises its first finding.
-  const { data: facets } = useApiQuery<FindingFacets>({ endpoint: '/findings/facets' });
-  const scannerName = (key: string) =>
-    scanners?.items.find((s) => s.key === key)?.display_name ??
-    (key === 'other' ? 'Model review' : key);
-  const shadowHidden = data?.shadow_hidden ?? 0;
-
-  /**
-   * W28-04: every filter behind + Filter that is on, as a removable chip, so
-   * a filter that is set is never out of sight. `text` is the plain label for
-   * the remove button's accessible name.
-   */
+/**
+ * W28-04: every filter behind + Filter that is on, as a removable chip, so
+ * a filter that is set is never out of sight. `text` is the plain label for
+ * the remove button's accessible name.
+ */
+function chipsOf(F: FilterValues, scannerName: (key: string) => string) {
+  const {
+    dimension,
+    riskBand,
+    scannerKey,
+    verifyStatus,
+    ruleId,
+    shadowMode,
+    confidenceMin,
+    kev,
+    inChain,
+  } = F;
   const chip = (
     key: string,
     text: string,
@@ -647,9 +720,57 @@ function FindingsExplorer() {
     ...(kev ? [chip('kev', 'Known exploited (KEV)', { kev: false })] : []),
     ...(inChain ? [chip('in_chain', 'In an attack chain', { in_chain: false })] : []),
   ];
+  return chips;
+}
 
+/** The page of findings, its paging and selection, and the facets beside it. */
+function useFindingsList(F: FilterState) {
+  const { filterQuery, repos, search, ruleId, folderFilter, idsFilter } = F;
+  const readyFixCount = useReadyFixes(repos).data?.items?.length ?? 0;
+  const activeFilterCount = Object.keys(filterQuery).filter(
+    (k) => k !== 'repo_id' && k !== 'sort' && k !== 'dir',
+  ).length;
+  /**
+   * Keyset paging (W17-22). The API has returned `next_cursor` since W6-04 and
+   * the explorer showed the first fifty and no way to the fifty-first. The
+   * cursors walked so far are a stack: Next pushes the page's `next_cursor`,
+   * Previous pops. Held against the filters that produced them — a filter
+   * change is a new list, and a cursor into the old one would be a 400.
+   *
+   * Deliberately NOT in the URL: a cursor is opaque and encodes a position in
+   * a list that reorders as findings are triaged. The finding is what a link
+   * carries; the by-id fetch below covers a selection the page no longer holds.
+   */
+  const filterKey = JSON.stringify(filterQuery);
+  const [paging, setPaging] = useState<{ key: string; cursors: string[] }>({
+    key: filterKey,
+    cursors: [],
+  });
+  const cursors = paging.key === filterKey ? paging.cursors : [];
+  const cursor = cursors[cursors.length - 1];
+
+  const listDescriptor = {
+    endpoint: '/findings',
+    query: { ...filterQuery, ...(cursor ? { cursor } : {}) },
+  } as const;
+
+  const { data, isLoading, isError, error, refetch, isPlaceholderData } =
+    useApiQuery<FindingPage>(listDescriptor);
+  const { data: stats } = useApiQuery<FindingStats>({ endpoint: '/findings/stats' });
+  // The scanner facet is driven by the REGISTRY, not a hard-coded list: a
+  // scanner added in a later wave becomes filterable without touching this
+  // screen (SECURITY_SUITE §5).
+  const { data: scanners } = useApiQuery<{ items: { key: string; display_name: string }[] }>({
+    endpoint: '/scanners',
+  });
+  // W18-29: rules come from what findings carry, so a fast-lane rule with no
+  // registry row is filterable the day it raises its first finding.
+  const { data: facets } = useApiQuery<FindingFacets>({ endpoint: '/findings/facets' });
+  const scannerName = (key: string) =>
+    scanners?.items.find((s) => s.key === key)?.display_name ??
+    (key === 'other' ? 'Model review' : key);
+  const shadowHidden = data?.shadow_hidden ?? 0;
   const items = data?.items ?? [];
-
   /**
    * The selection, held against the list it was made in (W20-03, UX_TODO
    * FND-12). It survived paging and filter changes, so "12 selected" could
@@ -709,7 +830,50 @@ function FindingsExplorer() {
       setMatchingState({ pending: false, error });
     }
   };
+  return {
+    readyFixCount,
+    activeFilterCount,
+    filterKey,
+    setPaging,
+    cursors,
+    cursor,
+    listDescriptor,
+    data,
+    isLoading,
+    isError,
+    error,
+    refetch,
+    isPlaceholderData,
+    stats,
+    scanners,
+    facets,
+    scannerName,
+    shadowHidden,
+    items,
+    selectionKey,
+    setSelection,
+    selected,
+    setSelected,
+    selectedFindings,
+    allOnPage,
+    someOnPage,
+    setMatching,
+    matchingState,
+    allMatching,
+    total,
+    groupBy,
+    groupQuery,
+    selectAllMatching,
+  };
+}
 
+type ListState = ReturnType<typeof useFindingsList>;
+
+/** The open finding: from the list, or fetched by id when the list does not hold it. */
+function useOpenFindingDetail(F: FilterState, L: ListState, nav: OpenNav) {
+  const { openId } = F;
+  const { items, isLoading, listDescriptor } = L;
+  const { close } = nav;
   /**
    * The open finding, fetched by id when the LIST does not hold it (W16-32).
    *
@@ -738,18 +902,6 @@ function FindingsExplorer() {
     openFinding === undefined &&
     !fetched.isError &&
     (isLoading || fetched.isPending || fetched.isPlaceholderData);
-
-  /** A row is one wide click target; only the checkbox is exempt (W17-22). */
-  const onRowClick = (f: Finding) => (e: MouseEvent<HTMLTableRowElement>) => {
-    if ((e.target as HTMLElement).closest('input, a, label')) return;
-    openFromRow(f.id);
-  };
-  const onRowKey = (f: Finding) => (e: KeyboardEvent<HTMLTableRowElement>) => {
-    if (e.target !== e.currentTarget) return;
-    if (e.key !== 'Enter' && e.key !== ' ') return;
-    e.preventDefault();
-    openFromRow(f.id);
-  };
 
   const detail =
     openId === null ? null : openFinding ? (
@@ -794,6 +946,22 @@ function FindingsExplorer() {
         a different RepoPulse install.
       </div>
     );
+  return { detail, openFinding };
+}
+
+function FindingsExplorer() {
+  const F = useFindingFilters();
+  const nav = useOpenFindingNav(F);
+  const L = useFindingsList(F);
+  const { detail, openFinding } = useOpenFindingDetail(F, L, nav);
+  const { openId, setFilters, filterQuery, search } = F;
+  const { items, data, total, groupBy, groupQuery, activeFilterCount } = L;
+  const { setOpenId } = nav;
+  const [triage, setTriage] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [showFixes, setShowFixes] = useState(false);
+  const chips = chipsOf(F, L.scannerName);
+  const linkFilters = linkFiltersOf(F);
 
   return (
     <div className="flex flex-col gap-4" data-testid="findings">
@@ -859,6 +1027,59 @@ function FindingsExplorer() {
       >
         Filters ({activeFilterCount})
       </button>
+      <FindingFilters F={F} L={L} chips={chips} linkFilters={linkFilters} open={filtersOpen} />
+      <FindingsNotices
+        F={F}
+        L={L}
+        showFixes={showFixes}
+        setShowFixes={setShowFixes}
+        setOpenId={setOpenId}
+      />
+      <SelectAllMatching L={L} />
+      <FindingsBulkActions F={F} L={L} />
+
+      {groupBy !== 'none' ? (
+        <FindingGroupsPanel
+          by={groupBy}
+          query={groupQuery}
+          onShowGroup={(filter) => setFilters(filter)}
+          onUngroup={() => setFilters({ group_by: total > GROUP_THRESHOLD ? 'none' : '' })}
+          onOpen={(id) => setOpenId(id)}
+        />
+      ) : (
+        <FindingsTable F={F} L={L} nav={nav} />
+      )}
+
+      <FindingsTriage L={L} triage={triage} setTriage={setTriage} />
+      <FindingDetailFrame
+        detail={detail}
+        nav={nav}
+        title={openFinding?.title ?? `Finding #${openId}`}
+      />
+    </div>
+  );
+}
+
+type Chips = ReturnType<typeof chipsOf>;
+type LinkFilters = ReturnType<typeof linkFiltersOf>;
+
+/** Search, Status and Min severity up front; the rest behind + Filter; chips for what is on. */
+function FindingFilters({
+  F,
+  L,
+  chips,
+  linkFilters,
+  open: filtersOpen,
+}: {
+  F: FilterState;
+  L: ListState;
+  chips: Chips;
+  linkFilters: LinkFilters;
+  open: boolean;
+}) {
+  const { setFilters, draft, setDraft, status, severityMin } = F;
+  return (
+    <>
       {/* W28-04 (LW-6, choice overload): search, Status and Min severity up
           front, every other filter behind + Filter. The repository filter is
           the topbar's repository picker. A filter that is on shows as a chip
@@ -930,246 +1151,302 @@ function FindingsExplorer() {
               ))}
             </select>
           </label>
-          <Popover
-            label={chips.length > 0 ? `+ Filter (${chips.length})` : '+ Filter'}
-            testId="filters-add"
-            align="start-then-end"
-            panelClassName="grid w-[44rem] grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3"
-          >
-            <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted">
-              Dimension
-              <select
-                className="panel w-full px-2 py-1 text-sm"
-                data-testid="filter-dimension"
-                value={dimension}
-                onChange={(e) => setFilters({ dimension: e.target.value })}
-              >
-                <option value="">Any</option>
-                {DIMENSIONS.map((d) => (
-                  <option key={d} value={d}>
-                    {/* Marked in the option itself, so the cost of choosing it is
+          <MoreFilters F={F} L={L} chips={chips} />
+        </div>
+        <FilterChips chips={chips} linkFilters={linkFilters} setFilters={setFilters} />
+      </div>
+    </>
+  );
+}
+
+/** + Filter: every filter not up front. */
+function MoreFilters({ F, L, chips }: { F: FilterState; L: ListState; chips: Chips }) {
+  const { setFilters, dimension, riskBand, scannerKey, verifyStatus, ruleId } = F;
+  const { scanners, facets, scannerName } = L;
+  return (
+    <Popover
+      label={chips.length > 0 ? `+ Filter (${chips.length})` : '+ Filter'}
+      testId="filters-add"
+      align="start-then-end"
+      panelClassName="grid w-[44rem] grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3"
+    >
+      <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted">
+        Dimension
+        <select
+          className="panel w-full px-2 py-1 text-sm"
+          data-testid="filter-dimension"
+          value={dimension}
+          onChange={(e) => setFilters({ dimension: e.target.value })}
+        >
+          <option value="">Any</option>
+          {DIMENSIONS.map((d) => (
+            <option key={d} value={d}>
+              {/* Marked in the option itself, so the cost of choosing it is
                         visible BEFORE the click rather than as an empty table
                         afterwards (W9-14). */}
-                    {dimensionLabel(d)}
-                    {awaitingProducer(d) ? ' — not yet produced' : ''}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted">
-              Risk
-              <select
-                className="panel w-full px-2 py-1 text-sm"
-                data-testid="filter-risk-band"
-                value={riskBand}
-                onChange={(e) => setFilters({ risk_band: e.target.value })}
-              >
-                <option value="">Any</option>
-                {Object.entries(RISK_BAND_LABEL).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted">
-              Scanner
-              <select
-                className="panel w-full px-2 py-1 text-sm"
-                data-testid="filter-scanner"
-                value={scannerKey}
-                onChange={(e) => setFilters({ scanner_key: e.target.value })}
-              >
-                <option value="">Any source</option>
-                {(scanners?.items ?? []).map((s) => (
-                  <option key={s.key} value={s.key}>
-                    {s.display_name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted">
-              Verification
-              <select
-                className="panel w-full px-2 py-1 text-sm"
-                data-testid="filter-verify"
-                value={verifyStatus}
-                onChange={(e) => setFilters({ verify_status: e.target.value })}
-              >
-                <option value="">Any</option>
-                {Object.entries(VERIFY_FILTER_LABEL).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted">
-              Rule
-              <select
-                className="panel w-full px-2 py-1 text-sm"
-                data-testid="filter-rule"
-                value={ruleId}
-                onChange={(e) => setFilters({ rule_id: e.target.value })}
-              >
-                <option value="">Any rule</option>
-                {groupRules(facets?.rules ?? []).map(([scanner, rules]) => (
-                  <optgroup key={scanner} label={scannerName(scanner)}>
-                    {rules.map((r) => (
-                      <option key={r.rule_id} value={r.rule_id}>
-                        {r.rule_id} ({ruleCounts(r)})
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-            </label>
-            <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted">
-              Rule stage
-              <select
-                className="panel w-full px-2 py-1 text-sm"
-                data-testid="filter-shadow"
-                value={shadowMode}
-                onChange={(e) => setFilters({ experimental: e.target.value })}
-              >
-                {SHADOW_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                    {o.value === 'only' && facets ? ` (${facets.shadow_total})` : ''}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted">
-              Min confidence
-              <select
-                className="panel w-full px-2 py-1 text-sm"
-                data-testid="filter-confidence"
-                value={confidenceMin}
-                onChange={(e) => setFilters({ confidence_min: e.target.value })}
-              >
-                <option value="">Any</option>
-                {[5, 4, 3, 2].map((c) => (
-                  <option key={c} value={c}>
-                    {c}/5 and above
-                  </option>
-                ))}
-              </select>
-            </label>
-            {/* Below md the column headers are hidden, so sorting lives here;
-                from md up it lives in the headers (W26-05). */}
-            <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted md:hidden">
-              Sort
-              <select
-                className="panel w-full px-2 py-1 text-sm"
-                data-testid="filter-sort"
-                value={sort ?? ''}
-                onChange={(e) => setFilters({ sort: e.target.value, dir: '' })}
-              >
-                {SORT_COLUMNS.map((c) => (
-                  <option key={c.key} value={c.key === 'risk' ? '' : c.key}>
-                    {c.option}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {/* W25-14: roll the list up by rule or folder. A list over
-                GROUP_THRESHOLD opens grouped by rule on its own. */}
-            <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted">
-              Group
-              <select
-                className="panel w-full px-2 py-1 text-sm"
-                data-testid="group-by"
-                value={groupBy}
-                onChange={(e) => {
-                  const by = e.target.value as GroupBy;
-                  setFilters({ group_by: by === 'none' && total <= GROUP_THRESHOLD ? '' : by });
-                }}
-              >
-                <option value="none">No grouping</option>
-                <option value="rule">By rule</option>
-                <option value="folder">By folder</option>
-              </select>
-            </label>
-            <div className="flex flex-col justify-end gap-2">
-              {/* W25-14: the model-assisted tier's own filter. When on it is a
-                  chip ("Raised by a model"), in the grouped view and the list. */}
-              <label className="flex items-center gap-2 text-xs text-fg-muted">
-                <input
-                  type="checkbox"
-                  data-testid="filter-model-assisted"
-                  checked={foundByModel}
-                  onChange={(e) => setFilters({ found_by: e.target.checked ? 'model' : '' })}
-                />
-                Model-assisted only
-              </label>
-              <label className="flex items-center gap-2 text-xs text-fg-muted">
-                <input
-                  type="checkbox"
-                  data-testid="filter-kev"
-                  checked={kev}
-                  onChange={(e) => setFilters({ kev: e.target.checked })}
-                />
-                Known exploited (KEV)
-              </label>
-              <label className="flex items-center gap-2 text-xs text-fg-muted">
-                <input
-                  type="checkbox"
-                  data-testid="filter-in-chain"
-                  checked={inChain}
-                  onChange={(e) => setFilters({ in_chain: e.target.checked })}
-                />
-                In an attack chain
-              </label>
-            </div>
-          </Popover>
-        </div>
-        {/* Every filter that is on, as a chip: the ones behind + Filter and
-            the ones that only arrive by link. */}
-        {chips.length + linkFilters.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 text-sm" data-testid="filter-chips">
-            {chips.map((c) => (
-              <span
-                key={c.key}
-                className="inline-flex h-8 items-center gap-1 rounded-full border border-border bg-surface-2 pr-1 pl-3"
-                data-testid={`chip-${c.key}`}
-              >
-                {c.label}
-                <button
-                  type="button"
-                  className="inline-flex size-6 items-center justify-center rounded-full text-fg-muted hover:bg-surface hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-                  aria-label={`Remove filter: ${c.text}`}
-                  data-testid={`chip-remove-${c.key}`}
-                  onClick={() => setFilters(c.clear)}
-                >
-                  ×
-                </button>
-              </span>
-            ))}
-            {linkFilters.length > 0 && (
-              <span className="contents" data-testid="link-filters">
-                {linkFilters.map((f) => (
-                  <span
-                    key={f.key}
-                    className="inline-flex h-8 items-center gap-1 rounded-full border border-border bg-surface-2 pr-1 pl-3"
-                  >
-                    {f.label}
-                    <button
-                      type="button"
-                      className="rounded-full px-2 text-accent underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-                      data-testid={f.testId}
-                      onClick={() => setFilters({ [f.key]: '' })}
-                    >
-                      remove
-                    </button>
-                  </span>
-                ))}
-              </span>
-            )}
-          </div>
-        )}
-      </div>
+              {dimensionLabel(d)}
+              {awaitingProducer(d) ? ' — not yet produced' : ''}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted">
+        Risk
+        <select
+          className="panel w-full px-2 py-1 text-sm"
+          data-testid="filter-risk-band"
+          value={riskBand}
+          onChange={(e) => setFilters({ risk_band: e.target.value })}
+        >
+          <option value="">Any</option>
+          {Object.entries(RISK_BAND_LABEL).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted">
+        Scanner
+        <select
+          className="panel w-full px-2 py-1 text-sm"
+          data-testid="filter-scanner"
+          value={scannerKey}
+          onChange={(e) => setFilters({ scanner_key: e.target.value })}
+        >
+          <option value="">Any source</option>
+          {(scanners?.items ?? []).map((s) => (
+            <option key={s.key} value={s.key}>
+              {s.display_name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted">
+        Verification
+        <select
+          className="panel w-full px-2 py-1 text-sm"
+          data-testid="filter-verify"
+          value={verifyStatus}
+          onChange={(e) => setFilters({ verify_status: e.target.value })}
+        >
+          <option value="">Any</option>
+          {Object.entries(VERIFY_FILTER_LABEL).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted">
+        Rule
+        <select
+          className="panel w-full px-2 py-1 text-sm"
+          data-testid="filter-rule"
+          value={ruleId}
+          onChange={(e) => setFilters({ rule_id: e.target.value })}
+        >
+          <option value="">Any rule</option>
+          {groupRules(facets?.rules ?? []).map(([scanner, rules]) => (
+            <optgroup key={scanner} label={scannerName(scanner)}>
+              {rules.map((r) => (
+                <option key={r.rule_id} value={r.rule_id}>
+                  {r.rule_id} ({ruleCounts(r)})
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+      <MoreFilterOptions F={F} L={L} />
+    </Popover>
+  );
+}
 
+function MoreFilterOptions({ F, L }: { F: FilterState; L: ListState }) {
+  const { setFilters, shadowMode, confidenceMin, sort, foundByModel, kev, inChain } = F;
+  const { facets, groupBy, total } = L;
+  return (
+    <>
+      <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted">
+        Rule stage
+        <select
+          className="panel w-full px-2 py-1 text-sm"
+          data-testid="filter-shadow"
+          value={shadowMode}
+          onChange={(e) => setFilters({ experimental: e.target.value })}
+        >
+          {SHADOW_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+              {o.value === 'only' && facets ? ` (${facets.shadow_total})` : ''}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted">
+        Min confidence
+        <select
+          className="panel w-full px-2 py-1 text-sm"
+          data-testid="filter-confidence"
+          value={confidenceMin}
+          onChange={(e) => setFilters({ confidence_min: e.target.value })}
+        >
+          <option value="">Any</option>
+          {[5, 4, 3, 2].map((c) => (
+            <option key={c} value={c}>
+              {c}/5 and above
+            </option>
+          ))}
+        </select>
+      </label>
+      {/* Below md the column headers are hidden, so sorting lives here;
+                from md up it lives in the headers (W26-05). */}
+      <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted md:hidden">
+        Sort
+        <select
+          className="panel w-full px-2 py-1 text-sm"
+          data-testid="filter-sort"
+          value={sort ?? ''}
+          onChange={(e) => setFilters({ sort: e.target.value, dir: '' })}
+        >
+          {SORT_COLUMNS.map((c) => (
+            <option key={c.key} value={c.key === 'risk' ? '' : c.key}>
+              {c.option}
+            </option>
+          ))}
+        </select>
+      </label>
+      {/* W25-14: roll the list up by rule or folder. A list over
+                GROUP_THRESHOLD opens grouped by rule on its own. */}
+      <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted">
+        Group
+        <select
+          className="panel w-full px-2 py-1 text-sm"
+          data-testid="group-by"
+          value={groupBy}
+          onChange={(e) => {
+            const by = e.target.value as GroupBy;
+            setFilters({ group_by: by === 'none' && total <= GROUP_THRESHOLD ? '' : by });
+          }}
+        >
+          <option value="none">No grouping</option>
+          <option value="rule">By rule</option>
+          <option value="folder">By folder</option>
+        </select>
+      </label>
+      <div className="flex flex-col justify-end gap-2">
+        {/* W25-14: the model-assisted tier's own filter. When on it is a
+                  chip ("Raised by a model"), in the grouped view and the list. */}
+        <label className="flex items-center gap-2 text-xs text-fg-muted">
+          <input
+            type="checkbox"
+            data-testid="filter-model-assisted"
+            checked={foundByModel}
+            onChange={(e) => setFilters({ found_by: e.target.checked ? 'model' : '' })}
+          />
+          Model-assisted only
+        </label>
+        <label className="flex items-center gap-2 text-xs text-fg-muted">
+          <input
+            type="checkbox"
+            data-testid="filter-kev"
+            checked={kev}
+            onChange={(e) => setFilters({ kev: e.target.checked })}
+          />
+          Known exploited (KEV)
+        </label>
+        <label className="flex items-center gap-2 text-xs text-fg-muted">
+          <input
+            type="checkbox"
+            data-testid="filter-in-chain"
+            checked={inChain}
+            onChange={(e) => setFilters({ in_chain: e.target.checked })}
+          />
+          In an attack chain
+        </label>
+      </div>
+    </>
+  );
+}
+
+function FilterChips({
+  chips,
+  linkFilters,
+  setFilters,
+}: {
+  chips: Chips;
+  linkFilters: LinkFilters;
+  setFilters: (patch: FilterPatch) => void;
+}) {
+  return (
+    <>
+      {/* Every filter that is on, as a chip: the ones behind + Filter and
+            the ones that only arrive by link. */}
+      {chips.length + linkFilters.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 text-sm" data-testid="filter-chips">
+          {chips.map((c) => (
+            <span
+              key={c.key}
+              className="inline-flex h-8 items-center gap-1 rounded-full border border-border bg-surface-2 pr-1 pl-3"
+              data-testid={`chip-${c.key}`}
+            >
+              {c.label}
+              <button
+                type="button"
+                className="inline-flex size-6 items-center justify-center rounded-full text-fg-muted hover:bg-surface hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                aria-label={`Remove filter: ${c.text}`}
+                data-testid={`chip-remove-${c.key}`}
+                onClick={() => setFilters(c.clear)}
+              >
+                ×
+              </button>
+            </span>
+          ))}
+          {linkFilters.length > 0 && (
+            <span className="contents" data-testid="link-filters">
+              {linkFilters.map((f) => (
+                <span
+                  key={f.key}
+                  className="inline-flex h-8 items-center gap-1 rounded-full border border-border bg-surface-2 pr-1 pl-3"
+                >
+                  {f.label}
+                  <button
+                    type="button"
+                    className="rounded-full px-2 text-accent underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                    data-testid={f.testId}
+                    onClick={() => setFilters({ [f.key]: '' })}
+                  >
+                    remove
+                  </button>
+                </span>
+              ))}
+            </span>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Analysis quality, hidden shadow findings, and fixes ready to apply. */
+function FindingsNotices({
+  F,
+  L,
+  showFixes,
+  setShowFixes,
+  setOpenId,
+}: {
+  F: FilterState;
+  L: ListState;
+  showFixes: boolean;
+  setShowFixes: (update: (s: boolean) => boolean) => void;
+  setOpenId: (id: number | null) => void;
+}) {
+  const { shadowMode, setFilters, repos } = F;
+  const { stats, shadowHidden, readyFixCount } = L;
+  return (
+    <>
       {/* W28-04: three notices, one quiet line. Analysis quality is ACROSS
           THE WORKSPACE and says so (W16-50): a false-positive rate over one
           repository's three findings would be noise reported as a signal. */}
@@ -1244,7 +1521,15 @@ function FindingsExplorer() {
           <ReadyFixes repos={repos} onOpen={(id) => setOpenId(id)} />
         </div>
       )}
+    </>
+  );
+}
 
+/** "Select all N matching" (W20-08), once the whole page is selected. */
+function SelectAllMatching({ L }: { L: ListState }) {
+  const { allOnPage, total, items, allMatching, setMatching, matchingState, selectAllMatching } = L;
+  return (
+    <>
       {allOnPage && total > items.length && (
         <div
           className="flex flex-wrap items-center gap-2 text-xs"
@@ -1288,267 +1573,318 @@ function FindingsExplorer() {
           <ErrorNote error={matchingState.error} testId="select-all-matching-error" />
         </div>
       )}
+    </>
+  );
+}
 
-      <BulkActions
-        selected={selectedFindings}
-        allMatching={
-          allMatching ? { ids: allMatching.ids, truncated: allMatching.truncated } : null
-        }
-        onApplied={() => {
-          setSelection({ key: selectionKey, ids: [] });
-          setMatching(null);
-        }}
-        onShowIds={(ids) =>
-          void navigate({
-            search: (prev: Record<string, unknown>) =>
-              ({ ...prev, ids: ids.join(','), status: 'any', finding: undefined }) as never,
-          })
-        }
-        invalidate={[
-          queryKeyFor(listDescriptor),
-          queryKeyFor(LIST),
-          queryKeyFor({ endpoint: '/findings/stats' }),
-        ]}
-      />
+function FindingsBulkActions({ F, L }: { F: FilterState; L: ListState }) {
+  const { navigate } = F;
+  const { selectedFindings, allMatching, setSelection, selectionKey, setMatching, listDescriptor } =
+    L;
+  return (
+    <BulkActions
+      selected={selectedFindings}
+      allMatching={allMatching ? { ids: allMatching.ids, truncated: allMatching.truncated } : null}
+      onApplied={() => {
+        setSelection({ key: selectionKey, ids: [] });
+        setMatching(null);
+      }}
+      onShowIds={(ids) =>
+        void navigate({
+          search: (prev: Record<string, unknown>) =>
+            ({ ...prev, ids: ids.join(','), status: 'any', finding: undefined }) as never,
+        })
+      }
+      invalidate={[
+        queryKeyFor(listDescriptor),
+        queryKeyFor(LIST),
+        queryKeyFor({ endpoint: '/findings/stats' }),
+      ]}
+    />
+  );
+}
 
-      {groupBy !== 'none' ? (
-        <FindingGroupsPanel
-          by={groupBy}
-          query={groupQuery}
-          onShowGroup={(filter) => setFilters(filter)}
-          onUngroup={() => setFilters({ group_by: total > GROUP_THRESHOLD ? 'none' : '' })}
-          onOpen={(id) => setOpenId(id)}
-        />
-      ) : (
-        <WidgetFrame
-          title={shadowMode === 'only' ? 'Shadow findings' : 'Findings'}
-          state={frameState({
-            isLoading,
-            isError,
-            isEmpty: data !== undefined && items.length === 0,
-          })}
-          {...(error ? { errorMessage: error.message, error } : {})}
-          onRetry={() => void refetch()}
-          // A dimension nothing writes yet is not a clean repository, and the
-          // generic line ("findings appear once an analysis run completes") reads
-          // as though one more run would fix it. Name the actual reason instead.
-          emptyMessage={
-            awaitingProducer(dimension)
-              ? `Nothing writes ${dimensionLabel(dimension).toLowerCase()} findings yet, so this filter cannot return anything. ${DIMENSIONS_AWAITING_PRODUCER[dimension]}`
-              : shadowMode === 'only'
-                ? 'No shadow findings match these filters. Shadow findings come from rules still being measured; an admin promotes or retires them under Settings → Rules.'
-                : shadowHidden > 0
-                  ? 'No findings from active rules match these filters. The ones that do match come from rules still in shadow (see above).'
-                  : 'No findings match these filters. Findings appear once an analysis run completes for a repository.'
-          }
-        >
-          {/* W17-31: the table scrolls inside its own wrapper. Six columns of
+/** The list as a table, one row per finding, with paging under it. */
+function FindingsTable({ F, L, nav }: { F: FilterState; L: ListState; nav: OpenNav }) {
+  const { shadowMode, dimension } = F;
+  const { isLoading, isError, data, items, error, refetch, shadowHidden } = L;
+  return (
+    <WidgetFrame
+      title={shadowMode === 'only' ? 'Shadow findings' : 'Findings'}
+      state={frameState({
+        isLoading,
+        isError,
+        isEmpty: data !== undefined && items.length === 0,
+      })}
+      {...(error ? { errorMessage: error.message, error } : {})}
+      onRetry={() => void refetch()}
+      // A dimension nothing writes yet is not a clean repository, and the
+      // generic line ("findings appear once an analysis run completes") reads
+      // as though one more run would fix it. Name the actual reason instead.
+      emptyMessage={
+        awaitingProducer(dimension)
+          ? `Nothing writes ${dimensionLabel(dimension).toLowerCase()} findings yet, so this filter cannot return anything. ${DIMENSIONS_AWAITING_PRODUCER[dimension]}`
+          : shadowMode === 'only'
+            ? 'No shadow findings match these filters. Shadow findings come from rules still being measured; an admin promotes or retires them under Settings → Rules.'
+            : shadowHidden > 0
+              ? 'No findings from active rules match these filters. The ones that do match come from rules still in shadow (see above).'
+              : 'No findings match these filters. Findings appear once an analysis run completes for a repository.'
+      }
+    >
+      {/* W17-31: the table scrolls inside its own wrapper. Six columns of
               min-content pushed <main> 272px past a 390px viewport (and 134px
               past 768), so the whole Findings screen scrolled sideways — visible
               in the RP-01 baseline shot as a file column cut off mid-word. */}
-          {/* W28-05 (DT-4): from xl the table fits, so the box lets go of
+      {/* W28-05 (DT-4): from xl the table fits, so the box lets go of
               overflow and the header can stick to the page as it scrolls. */}
-          <div className="overflow-x-auto xl:overflow-visible">
-            {/* W20-21 (UX_TODO FND-43): below md each row is a stacked card
+      <div className="overflow-x-auto xl:overflow-visible">
+        {/* W20-21 (UX_TODO FND-43): below md each row is a stacked card
                 (CSS only, one markup), so a phone no longer scrolls sideways. */}
-            <table className="table-plain table-roomy w-full text-sm md:min-w-[48rem]">
-              <caption className="sr-only">Findings across every analysed repository</caption>
-              <thead className="max-md:sr-only">
-                <tr className="text-left text-xs text-fg-muted">
-                  <th scope="col">
-                    {/* Select the page (W20-03, UX_TODO FND-12). The page only:
+        <table className="table-plain table-roomy w-full text-sm md:min-w-[48rem]">
+          <caption className="sr-only">Findings across every analysed repository</caption>
+          <FindingsTableHead F={F} L={L} />
+          <tbody data-testid="finding-rows">
+            {items.map((f) => (
+              // THE WHOLE ROW OPENS IT (W17-22). The baseline capture clicked a
+              // row at 1440px and the URL did not change: the only control was
+              // the title text, and on a wide table most of a row is not the
+              // title. The button stays as the accessible control; the row is
+              // the pointer target around it. `aria-current` marks the open one
+              // so the list says which row the panel belongs to.
+              <FindingRow key={f.id} f={f} F={F} L={L} nav={nav} />
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <FindingsPaging L={L} />
+    </WidgetFrame>
+  );
+}
+
+function FindingsTableHead({ F, L }: { F: FilterState; L: ListState }) {
+  const { sortKey, sortDir, sortBy } = F;
+  const { allOnPage, someOnPage, items, setSelected } = L;
+  return (
+    <thead className="max-md:sr-only">
+      <tr className="text-left text-xs text-fg-muted">
+        <th scope="col">
+          {/* Select the page (W20-03, UX_TODO FND-12). The page only:
                         the selection never reaches past what is on screen. */}
-                    <input
-                      type="checkbox"
-                      aria-label="Select all findings on this page"
-                      data-testid="finding-select-page"
-                      checked={allOnPage}
-                      ref={(el) => {
-                        if (el) el.indeterminate = someOnPage;
-                      }}
-                      disabled={items.length === 0}
-                      onChange={(e) =>
-                        setSelected(() => (e.target.checked ? items.map((f) => f.id) : []))
-                      }
-                    />
-                  </th>
-                  {/* W26-02/W26-05: every column but Verification sorts from its
+          <input
+            type="checkbox"
+            aria-label="Select all findings on this page"
+            data-testid="finding-select-page"
+            checked={allOnPage}
+            ref={(el) => {
+              if (el) el.indeterminate = someOnPage;
+            }}
+            disabled={items.length === 0}
+            onChange={(e) => setSelected(() => (e.target.checked ? items.map((f) => f.id) : []))}
+          />
+        </th>
+        {/* W26-02/W26-05: every column but Verification sorts from its
                       header; the sorted one carries aria-sort and an arrow, and
                       pressing it again flips the direction. W20-13 (FND-19): the
                       list is sorted by risk by default, and no column showed it,
                       so the order looked random. */}
-                  {SORT_COLUMNS.map((c) => {
-                    const active = c.key === sortKey;
-                    // Age runs the other way from first-seen: youngest first is
-                    // "age ascending".
-                    const shown: SortDir | null = active
-                      ? c.invert
-                        ? sortDir === 'asc'
-                          ? 'desc'
-                          : 'asc'
-                        : sortDir
-                      : null;
-                    return (
-                      <th
-                        key={c.key}
-                        scope="col"
-                        {...(c.className ? { className: c.className } : {})}
-                        aria-sort={
-                          shown === null ? undefined : shown === 'asc' ? 'ascending' : 'descending'
-                        }
-                      >
-                        <SortHeader
-                          label={c.label}
-                          shown={shown}
-                          testId={`sort-${c.key}`}
-                          onSort={() => sortBy(c.key)}
-                        />
-                      </th>
-                    );
-                  })}
-                  <th scope="col">Verification</th>
-                </tr>
-              </thead>
-              <tbody data-testid="finding-rows">
-                {items.map((f) => (
-                  // THE WHOLE ROW OPENS IT (W17-22). The baseline capture clicked a
-                  // row at 1440px and the URL did not change: the only control was
-                  // the title text, and on a wide table most of a row is not the
-                  // title. The button stays as the accessible control; the row is
-                  // the pointer target around it. `aria-current` marks the open one
-                  // so the list says which row the panel belongs to.
-                  <tr
-                    key={f.id}
-                    // W26-04 (UI-35): on a phone each row is a card, title
-                    // first, with a divider and room between records.
-                    className={`cursor-pointer border-t border-border max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:gap-y-1 max-md:py-3 [&>th]:max-md:order-first [&>th]:max-md:basis-full ${f.id === openId ? 'bg-accent/5' : ''}`}
-                    data-testid={`finding-${f.id}`}
-                    aria-current={f.id === openId ? 'true' : undefined}
-                    onClick={onRowClick(f)}
-                    onKeyDown={onRowKey(f)}
-                  >
-                    <td className="py-1">
-                      {/* TG-1 (W28-03): the label is the 44 px hit area on a phone. */}
-                      <label className="inline-flex items-center max-md:min-h-11 max-md:min-w-11">
-                        <input
-                          type="checkbox"
-                          aria-label={`Select finding ${f.id}`}
-                          data-testid={`finding-select-${f.id}`}
-                          checked={selected.includes(f.id)}
-                          onChange={(e) =>
-                            setSelected((s) =>
-                              e.target.checked ? [...s, f.id] : s.filter((i) => i !== f.id),
-                            )
-                          }
-                        />
-                      </label>
-                    </td>
-                    {/* Paired mark + word — never colour alone (UX_SPEC §7). */}
-                    <td className="py-1 whitespace-nowrap">
-                      <FindingSeverityBadge severity={f.severity} />
-                    </td>
-                    <td
-                      className="py-1 text-xs whitespace-nowrap"
-                      data-testid={`finding-risk-${f.id}`}
-                    >
-                      {f.risk_band ? (RISK_BAND_LABEL[f.risk_band] ?? f.risk_band) : 'Not priced'}
-                      {f.kev ? ' · KEV' : ''}
-                    </td>
-                    <th scope="row" className="py-1 text-left font-normal">
-                      <button
-                        type="button"
-                        className="text-accent hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-                        data-testid={`finding-open-${f.id}`}
-                        aria-expanded={f.id === openId}
-                        onClick={(e) => {
-                          // The row handler would open it too; one navigation.
-                          e.stopPropagation();
-                          openFromRow(f.id);
-                        }}
-                      >
-                        {f.title}
-                      </button>
-                      {/* Marked in the row, whatever the facet: a mixed list must
-                          never leave the reader to guess which rows are proven. */}
-                      {f.experimental ? <ShadowBadge className="ml-2" /> : null}
-                      {/* W20-21 (UX_TODO AI-32): a model's finding is marked in
-                          the list, not only in the panel. */}
-                      {f.found_by?.kind === 'model' ? (
-                        <span
-                          className="ml-2 rounded-sm border border-border px-1 text-xs text-fg-muted"
-                          title={`Raised by your AI model ${f.found_by.model}; a person should confirm it`}
-                          data-testid={`finding-ai-${f.id}`}
-                        >
-                          AI
-                        </span>
-                      ) : null}
-                      {/* W20-18 (UX_TODO X-08): where the work is tracked. */}
-                      <TicketLink
-                        url={f.external_ticket_url}
-                        testId={`finding-ticket-${f.id}`}
-                        className="ml-2 text-xs text-fg-muted"
-                      />
-                    </th>
-                    <td className="py-1 text-xs">{f.repo.name}</td>
-                    <td className="py-1 font-mono text-xs" data-testid={`finding-file-${f.id}`}>
-                      <MiddlePath text={locationOf(f)} />
-                    </td>
-                    <td className="py-1 text-xs">{statusLabel(f.status)}</td>
-                    <td
-                      className={`py-1 text-xs whitespace-nowrap tabular-nums ${AGE_CELL}`}
-                      title={`First seen ${f.first_seen_at.slice(0, 10)}`}
-                    >
-                      {ageOf(f.first_seen_at)}
-                    </td>
-                    <td
-                      className="py-1 text-xs whitespace-nowrap"
-                      data-testid={`finding-verify-${f.id}`}
-                    >
-                      {VERIFY_LABEL[f.verify_status]}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {(cursors.length > 0 || data?.next_cursor) && (
-            <div className="mt-2 flex items-center gap-2 text-xs" data-testid="findings-paging">
-              <button
-                type="button"
-                className="rounded-md border border-border hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
-                data-testid="findings-prev-page"
-                disabled={cursors.length === 0}
-                onClick={() => setPaging({ key: filterKey, cursors: cursors.slice(0, -1) })}
-              >
-                Previous page
-              </button>
-              {/* W20-13 (FND-21): where this page sits in the whole list. */}
-              <span className="text-fg-muted" data-testid="findings-range">
-                {items.length > 0 && typeof data?.total === 'number'
-                  ? `${(cursors.length * FINDINGS_PAGE_SIZE + 1).toLocaleString()}–${(
-                      cursors.length * FINDINGS_PAGE_SIZE +
-                      items.length
-                    ).toLocaleString()} of ${data.total.toLocaleString()} matching`
-                  : `Page ${cursors.length + 1}`}
-              </span>
-              <button
-                type="button"
-                className="rounded-md border border-border hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
-                data-testid="findings-next-page"
-                disabled={!data?.next_cursor}
-                onClick={() => {
-                  if (data?.next_cursor) {
-                    setPaging({ key: filterKey, cursors: [...cursors, data.next_cursor] });
-                  }
-                }}
-              >
-                Next page
-              </button>
-            </div>
-          )}
-        </WidgetFrame>
-      )}
+        {SORT_COLUMNS.map((c) => {
+          const active = c.key === sortKey;
+          // Age runs the other way from first-seen: youngest first is
+          // "age ascending".
+          const shown: SortDir | null = active
+            ? c.invert
+              ? sortDir === 'asc'
+                ? 'desc'
+                : 'asc'
+              : sortDir
+            : null;
+          return (
+            <th
+              key={c.key}
+              scope="col"
+              {...(c.className ? { className: c.className } : {})}
+              aria-sort={shown === null ? undefined : shown === 'asc' ? 'ascending' : 'descending'}
+            >
+              <SortHeader
+                label={c.label}
+                shown={shown}
+                testId={`sort-${c.key}`}
+                onSort={() => sortBy(c.key)}
+              />
+            </th>
+          );
+        })}
+        <th scope="col">Verification</th>
+      </tr>
+    </thead>
+  );
+}
 
+function FindingRow({ f, F, L, nav }: { f: Finding; F: FilterState; L: ListState; nav: OpenNav }) {
+  const { openId } = F;
+  const { selected, setSelected } = L;
+  const { openFromRow } = nav;
+  /** A row is one wide click target; only the checkbox is exempt (W17-22). */
+  const onRowClick = (f: Finding) => (e: MouseEvent<HTMLTableRowElement>) => {
+    if ((e.target as HTMLElement).closest('input, a, label')) return;
+    openFromRow(f.id);
+  };
+  const onRowKey = (f: Finding) => (e: KeyboardEvent<HTMLTableRowElement>) => {
+    if (e.target !== e.currentTarget) return;
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    openFromRow(f.id);
+  };
+  return (
+    <tr
+      key={f.id}
+      // W26-04 (UI-35): on a phone each row is a card, title
+      // first, with a divider and room between records.
+      className={`cursor-pointer border-t border-border max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:gap-y-1 max-md:py-3 [&>th]:max-md:order-first [&>th]:max-md:basis-full ${f.id === openId ? 'bg-accent/5' : ''}`}
+      data-testid={`finding-${f.id}`}
+      aria-current={f.id === openId ? 'true' : undefined}
+      onClick={onRowClick(f)}
+      onKeyDown={onRowKey(f)}
+    >
+      <td className="py-1">
+        {/* TG-1 (W28-03): the label is the 44 px hit area on a phone. */}
+        <label className="inline-flex items-center max-md:min-h-11 max-md:min-w-11">
+          <input
+            type="checkbox"
+            aria-label={`Select finding ${f.id}`}
+            data-testid={`finding-select-${f.id}`}
+            checked={selected.includes(f.id)}
+            onChange={(e) =>
+              setSelected((s) => (e.target.checked ? [...s, f.id] : s.filter((i) => i !== f.id)))
+            }
+          />
+        </label>
+      </td>
+      {/* Paired mark + word — never colour alone (UX_SPEC §7). */}
+      <td className="py-1 whitespace-nowrap">
+        <FindingSeverityBadge severity={f.severity} />
+      </td>
+      <td className="py-1 text-xs whitespace-nowrap" data-testid={`finding-risk-${f.id}`}>
+        {f.risk_band ? (RISK_BAND_LABEL[f.risk_band] ?? f.risk_band) : 'Not priced'}
+        {f.kev ? ' · KEV' : ''}
+      </td>
+      <th scope="row" className="py-1 text-left font-normal">
+        <button
+          type="button"
+          className="text-accent hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          data-testid={`finding-open-${f.id}`}
+          aria-expanded={f.id === openId}
+          onClick={(e) => {
+            // The row handler would open it too; one navigation.
+            e.stopPropagation();
+            openFromRow(f.id);
+          }}
+        >
+          {f.title}
+        </button>
+        {/* Marked in the row, whatever the facet: a mixed list must
+                          never leave the reader to guess which rows are proven. */}
+        {f.experimental ? <ShadowBadge className="ml-2" /> : null}
+        {/* W20-21 (UX_TODO AI-32): a model's finding is marked in
+                          the list, not only in the panel. */}
+        {f.found_by?.kind === 'model' ? (
+          <span
+            className="ml-2 rounded-sm border border-border px-1 text-xs text-fg-muted"
+            title={`Raised by your AI model ${f.found_by.model}; a person should confirm it`}
+            data-testid={`finding-ai-${f.id}`}
+          >
+            AI
+          </span>
+        ) : null}
+        {/* W20-18 (UX_TODO X-08): where the work is tracked. */}
+        <TicketLink
+          url={f.external_ticket_url}
+          testId={`finding-ticket-${f.id}`}
+          className="ml-2 text-xs text-fg-muted"
+        />
+      </th>
+      <td className="py-1 text-xs">{f.repo.name}</td>
+      <td className="py-1 font-mono text-xs" data-testid={`finding-file-${f.id}`}>
+        <MiddlePath text={locationOf(f)} />
+      </td>
+      <td className="py-1 text-xs">{statusLabel(f.status)}</td>
+      <td
+        className={`py-1 text-xs whitespace-nowrap tabular-nums ${AGE_CELL}`}
+        title={`First seen ${f.first_seen_at.slice(0, 10)}`}
+      >
+        {ageOf(f.first_seen_at)}
+      </td>
+      <td className="py-1 text-xs whitespace-nowrap" data-testid={`finding-verify-${f.id}`}>
+        {VERIFY_LABEL[f.verify_status]}
+      </td>
+    </tr>
+  );
+}
+
+function FindingsPaging({ L }: { L: ListState }) {
+  const { cursors, data, setPaging, filterKey, items } = L;
+  return (
+    <>
+      {(cursors.length > 0 || data?.next_cursor) && (
+        <div className="mt-2 flex items-center gap-2 text-xs" data-testid="findings-paging">
+          <button
+            type="button"
+            className="rounded-md border border-border hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
+            data-testid="findings-prev-page"
+            disabled={cursors.length === 0}
+            onClick={() => setPaging({ key: filterKey, cursors: cursors.slice(0, -1) })}
+          >
+            Previous page
+          </button>
+          {/* W20-13 (FND-21): where this page sits in the whole list. */}
+          <span className="text-fg-muted" data-testid="findings-range">
+            {items.length > 0 && typeof data?.total === 'number'
+              ? `${(cursors.length * FINDINGS_PAGE_SIZE + 1).toLocaleString()}–${(
+                  cursors.length * FINDINGS_PAGE_SIZE +
+                  items.length
+                ).toLocaleString()} of ${data.total.toLocaleString()} matching`
+              : `Page ${cursors.length + 1}`}
+          </span>
+          <button
+            type="button"
+            className="rounded-md border border-border hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
+            data-testid="findings-next-page"
+            disabled={!data?.next_cursor}
+            onClick={() => {
+              if (data?.next_cursor) {
+                setPaging({ key: filterKey, cursors: [...cursors, data.next_cursor] });
+              }
+            }}
+          >
+            Next page
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
+function FindingsTriage({
+  L,
+  triage,
+  setTriage,
+}: {
+  L: ListState;
+  triage: boolean;
+  setTriage: (on: boolean) => void;
+}) {
+  const {
+    data,
+    isPlaceholderData,
+    selectionKey,
+    items,
+    setPaging,
+    filterKey,
+    cursors,
+    listDescriptor,
+  } = L;
+  return (
+    <>
       {/* Mounted only on a settled page, and keyed by it: the queue takes its
           set when it opens, and "Continue with the next page" must open on
           the next page's findings, not on the previous page still on screen
@@ -1563,7 +1899,23 @@ function FindingsExplorer() {
           invalidate={[queryKeyFor(listDescriptor), queryKeyFor({ endpoint: '/findings/stats' })]}
         />
       )}
+    </>
+  );
+}
 
+/** The open finding: an overlay sheet on a narrow screen, a panel below the list on a wide one. */
+function FindingDetailFrame({
+  detail,
+  nav,
+  title,
+}: {
+  detail: ReactNode;
+  nav: OpenNav;
+  title: string;
+}) {
+  const { overlay, detailRef, close } = nav;
+  return (
+    <>
       {detail !== null &&
         (overlay ? (
           <div
@@ -1573,7 +1925,7 @@ function FindingsExplorer() {
             className="fixed inset-0 z-40 overflow-auto bg-bg p-4"
             role="dialog"
             aria-modal="true"
-            aria-label={openFinding?.title ?? `Finding #${openId}`}
+            aria-label={title}
             tabIndex={-1}
             data-testid="finding-overlay"
             onKeyDown={(e) => {
@@ -1600,7 +1952,7 @@ function FindingsExplorer() {
         ) : (
           <div ref={detailRef}>{detail}</div>
         ))}
-    </div>
+    </>
   );
 }
 
