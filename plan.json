@@ -371,7 +371,13 @@
         "packages/analysis/checklists/**",
         "packages/analysis/src/specialists/**",
         "docs/design/SECURITY_SUITE.md",
-        "plan.json"
+        "plan.json",
+        "packages/security/src/scanners/semgrep/**",
+        "packages/security/src/benchmark/**",
+        "packages/security/src/index/**",
+        "apps/api/src/workers/**",
+        "docs/design/CLOSE_THE_LOOP.md",
+        "docs/benchmarks/**"
       ],
       "depends_on": [
         "W22-01",
@@ -383,10 +389,11 @@
         "Measured on Juice Shop and WebGoat with every hit read"
       ],
       "points": 8,
-      "status": "todo",
+      "status": "in_progress",
       "notes": [
         "Planned 2026-10-28 from the owner's 'close the loop' request; design in docs/design/CLOSE_THE_LOOP.md.",
-        "2026-12-01 W30 build thread (Brad: 'do what you recommend', fold order from the review thread): kept, scheduled last in the W30 build order. Carried forward into W30."
+        "2026-12-01 W30 build thread (Brad: 'do what you recommend', fold order from the review thread): kept, scheduled last in the W30 build order. Carried forward into W30.",
+        "2026-12-02 claimed (W30 build thread, Brad: 'continue'). Slice 1: shadow IDOR rules for Express, Spring, Django/Flask, Rails, Gin, ASP.NET with RED/GREEN fixtures. Slice 2: authorization specialist reading route/guard facts. Slice 3: Juice Shop and WebGoat measurement on the Mac."
       ]
     },
     {
