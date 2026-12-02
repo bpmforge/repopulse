@@ -867,32 +867,6 @@
       ]
     },
     {
-      "id": "W30-15",
-      "title": "Split the five most complex functions",
-      "phase": 30,
-      "module": "web",
-      "stories": [],
-      "write_scope": [
-        "apps/web/src/routes/findings",
-        "packages/security/src/scanners/anti-slop",
-        "apps/api/src/workers/ai-pass-processor.ts",
-        "apps/api/src/workers/ai-judge.ts",
-        "plan.json"
-      ],
-      "depends_on": [],
-      "acceptance": [
-        "FindingsExplorer, testIntegrity, runAntiSlopScan, the AI pass process function and runJudge are each split so that no resulting function is over complexity 30 or 150 lines",
-        "Behaviour is unchanged: existing tests pass without edits to their expectations",
-        "One pull request per function"
-      ],
-      "points": 8,
-      "status": "in_progress",
-      "notes": [
-        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only.",
-        "2026-12-02: built as one commit per function on the build branch (claude/project-thread-gsnxk4 is the only branch this thread may push), each separately revertable, instead of five PRs."
-      ]
-    },
-    {
       "id": "W30-26",
       "title": "Measure the fixer on known vulnerable and fixed pairs",
       "phase": 30,
