@@ -195,7 +195,7 @@ function RunRow({
           {' '}
           {run.trigger === 'scheduled' ? ' · scheduled' : ''}
           {run.trigger === 'after_scan' && (run.mode ?? 'paths') === 'paths'
-            ? ' · first look after the first scan'
+            ? ' · AI hunt after a scan'
             : ''}{' '}
           · {localDateTime(run.created_at)}
           {run.requested_by ? ` · started by ${run.requested_by}` : ''}

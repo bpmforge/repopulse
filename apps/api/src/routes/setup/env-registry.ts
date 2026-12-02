@@ -557,6 +557,36 @@ export const ENV_REGISTRY: readonly EnvVar[] = [
     default: 'on',
   },
   {
+    name: 'AI_HUNT_INTERVAL_HOURS',
+    scope: 'worker',
+    required: false,
+    purpose:
+      "After a repository's first look succeeds, the same AI pass hunts again after a later scan at most once in this many hours (W22-04), reading the files changed since the AI last read them, then files it never read, then files it read before the rolling window. 0 = the first look only. Same caps, egress rules and monthly call cap as the first look.",
+    ifWrong:
+      'Too low and a busy repository spends its monthly calls on the hunt; too high or 0 and new code is only reviewed when someone starts a pass.',
+    default: '24',
+  },
+  {
+    name: 'AI_HUNT_WINDOW_DAYS',
+    scope: 'worker',
+    required: false,
+    purpose:
+      "The AI hunt's rolling window (W22-04): a file the AI read within this many days and that has not changed since is not read again; older ones come due. 1 to 365.",
+    ifWrong:
+      'Too short and the hunt rereads unchanged files instead of new ones; too long and code read once is not looked at again for months.',
+    default: '30',
+  },
+  {
+    name: 'AI_HUNT_SKIP_LANGS',
+    scope: 'worker',
+    required: false,
+    purpose:
+      "Languages the first look and the AI hunt never read: a comma list of 'javascript', 'typescript' or extensions such as '.vue'; 'none' reads every language (W22-04). Passes a person starts are not affected.",
+    ifWrong:
+      'JavaScript and TypeScript are left out by default because on the staged benchmark the hunt there cost far more precision than it added recall; with them on, expect more AI findings a person dismisses.',
+    default: 'javascript,typescript',
+  },
+  {
     name: 'AI_QUICK_VERDICTS',
     scope: 'shared',
     required: false,

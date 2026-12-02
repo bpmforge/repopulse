@@ -33,6 +33,8 @@ import {
   firstLookConfigFromEnv,
   queueFirstLookAfterScan,
   rankFirstLookPaths,
+  huntRankConfigFromEnv,
+  FIRST_LOOK_CANDIDATES,
 } from './ai-first-look.js';
 import { fixConfigFor } from './ai-fix.js';
 import { createSecondModelVerifier, cveVerifyHook, inBackground } from './second-model.js';
@@ -252,7 +254,15 @@ async function main(): Promise<void> {
     AI_JUDGE_SKIP_SAMPLE: process.env.AI_JUDGE_SKIP_SAMPLE,
   });
   // W25-01: the first-look pass after a repository's first scan.
-  const firstLookConfig = firstLookConfigFromEnv({ AI_FIRST_LOOK: process.env.AI_FIRST_LOOK });
+  const firstLookConfig = firstLookConfigFromEnv({
+    AI_FIRST_LOOK: process.env.AI_FIRST_LOOK,
+    AI_HUNT_INTERVAL_HOURS: process.env.AI_HUNT_INTERVAL_HOURS,
+  });
+  // W22-04: the hunt's rolling window and the languages it leaves out.
+  const huntRank = huntRankConfigFromEnv({
+    AI_HUNT_WINDOW_DAYS: process.env.AI_HUNT_WINDOW_DAYS,
+    AI_HUNT_SKIP_LANGS: process.env.AI_HUNT_SKIP_LANGS,
+  });
   // W22-09: verified fixes for the top confirmed findings, drafted in the
   // judge run after judging and within its budget.
   const fixConfig = fixConfigFor(judgeConfig);
@@ -1527,7 +1537,7 @@ async function main(): Promise<void> {
         },
         // W25-01: a first look's files, ranked from our database when it starts.
         rankFirstLook: ({ workspaceId, repoId }) =>
-          rankFirstLookPaths(db, workspaceId, repoId, new Date()),
+          rankFirstLookPaths(db, workspaceId, repoId, new Date(), FIRST_LOOK_CANDIDATES, huntRank),
         loadSources: snapshotSources({
           db,
           forgeFor: (workspaceId, repoId) => providerForRepo(scanForgeDeps, workspaceId, repoId),

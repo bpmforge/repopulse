@@ -663,7 +663,7 @@ async function loadPathsInput(a: {
       return finish('skipped', {
         reasonCode: 'nothing_to_rank',
         reason:
-          'The first scan left no open finding and no recent commit on a file type the AI reads, so there was nothing to choose files from.',
+          'Nothing to read: every file of a type the AI hunt reads was read in the rolling window and has not changed since, or the scan left no open finding, recent commit or code map entry on such a file (JavaScript and TypeScript are left out unless AI_HUNT_SKIP_LANGS says otherwise).',
       });
     }
   }

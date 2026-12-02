@@ -39,6 +39,11 @@ import {
   queueFirstLookAfterScan,
   rankFirstLookPaths,
   rankPaths,
+  rankHunt,
+  reviewGroup,
+  huntNotDue,
+  huntRankConfigFromEnv,
+  firstLookConfigFromEnv,
 } from './ai-first-look.js';
 import type { PassEgress } from '../lib/ai-pass-egress.js';
 import { MIN_CALLS_TO_START } from './ai-pass-scheduler.js';
@@ -848,6 +853,140 @@ describeIfLiveInfra('the AI pass processor (W19-09)', () => {
         expect(await rankFirstLookPaths(db, OTHER, REPO, new Date())).toEqual([]);
       } finally {
         await db.delete(read.codeIndexes).where(eq(read.codeIndexes.id, idx!.id));
+      }
+    });
+
+    it('W22-04: hunts again after a scan once per interval after the first look succeeded', async () => {
+      const t0 = new Date('2026-12-01T00:00:00Z');
+      const queueAt = (at: Date) =>
+        queueFirstLookAfterScan(
+          {
+            db,
+            config: { enabled: true, huntIntervalHours: 24 },
+            egress: local,
+            now: () => at,
+            enqueue: async () => {},
+          },
+          { workspaceId: WS, repoId: REPO },
+        );
+      const first = await queueAt(t0);
+      expect(first.queued).toBe(true);
+      await db
+        .update(read.aiPassRuns)
+        .set({ status: 'succeeded' })
+        .where(eq(read.aiPassRuns.id, (first as { runId: number }).runId));
+      const hour = 60 * 60 * 1000;
+      expect(await queueAt(new Date(t0.getTime() + 23 * hour))).toMatchObject({
+        queued: false,
+        code: 'hunt_not_due',
+      });
+      expect((await queueAt(new Date(t0.getTime() + 25 * hour))).queued).toBe(true);
+    });
+
+    it('W22-04: ranks by the repo map: changed since read, then never read (entry points and confirmed neighbours first), then due; skips what was read inside the window', async () => {
+      const now = new Date('2026-12-02T00:00:00Z');
+      const day = 24 * 60 * 60 * 1000;
+      await db.delete(read.codeIndexes).where(eq(read.codeIndexes.repoId, REPO));
+      const [idx] = await db
+        .insert(read.codeIndexes)
+        .values({
+          workspaceId: WS,
+          repoId: REPO,
+          commitSha: 'abc',
+          extractor: 'test',
+          fileCount: 7,
+          defCount: 7,
+          refCount: 0,
+          callCount: 1,
+          importCount: 0,
+          buildMs: 1,
+        })
+        .returning({ id: read.codeIndexes.id });
+      const indexId = idx!.id;
+      const names = ['a', 'b', 'c', 'conf', 'd', 'near', 'routes'];
+      try {
+        await db.insert(read.codeIndexFiles).values(
+          names.map((n) => ({
+            workspaceId: WS,
+            indexId,
+            path: `${n}.go`,
+            contentHash: `h-${n}`,
+            language: 'go',
+            method: 'tree-sitter',
+            lineCount: 10,
+          })),
+        );
+        await db.insert(read.codeIndexDefs).values(
+          names.map((n) => ({
+            workspaceId: WS,
+            indexId,
+            path: `${n}.go`,
+            symbol: `fn_${n}`,
+            kind: 'function',
+            startLine: 1,
+            endLine: 5,
+          })),
+        );
+        // near.go calls a function defined in conf.go, which holds a confirmed finding.
+        await db
+          .insert(read.codeIndexCalls)
+          .values({
+            workspaceId: WS,
+            indexId,
+            path: 'near.go',
+            caller: 'fn_near',
+            callee: 'fn_conf',
+            line: 2,
+          });
+        await db.insert(read.codeIndexFacts).values({
+          workspaceId: WS,
+          indexId,
+          path: 'routes.go',
+          kind: 'route',
+          framework: 'gin',
+          detail: 'GET /x',
+          ruleId: 'bpm-fact-route-gin',
+          startLine: 3,
+          endLine: 3,
+        });
+        await ruleFinding({ file: 'conf.go', status: 'confirmed' });
+        // Read 2 days ago: a.go unchanged since (not read again), b.go changed since.
+        // Read 40 days ago: c.go, now due.
+        await db.insert(read.aiPassRuns).values([
+          {
+            workspaceId: WS,
+            repoId: REPO,
+            paths: ['a.go', 'b.go'],
+            status: 'succeeded',
+            fileHashes: { 'a.go': 'h-a', 'b.go': 'h-b-old' },
+            createdAt: new Date(now.getTime() - 2 * day),
+          },
+          {
+            workspaceId: WS,
+            repoId: REPO,
+            paths: ['c.go'],
+            status: 'succeeded',
+            fileHashes: { 'c.go': 'h-c' },
+            createdAt: new Date(now.getTime() - 40 * day),
+          },
+        ]);
+        const hunt = { windowDays: 30, skipExtensions: [] };
+        expect(await rankFirstLookPaths(db, WS, REPO, now, 120, hunt)).toEqual([
+          'b.go',
+          'conf.go',
+          'near.go',
+          'routes.go',
+          'd.go',
+          'c.go',
+        ]);
+        // AI_HUNT_SKIP_LANGS: a left-out language is never picked.
+        expect(
+          await rankFirstLookPaths(db, WS, REPO, now, 120, { ...hunt, skipExtensions: ['.go'] }),
+        ).toEqual([]);
+        // Law 5: another workspace sees nothing of this map or history.
+        expect(await rankFirstLookPaths(db, OTHER, REPO, now, 120, hunt)).toEqual([]);
+      } finally {
+        await db.delete(read.codeIndexes).where(eq(read.codeIndexes.id, indexId));
       }
     });
 
@@ -2234,6 +2373,84 @@ describe('inScope', () => {
     expect(inScope('src/a.ts', ['src/'])).toBe(true);
     expect(inScope('srcs/a.ts', ['src'])).toBe(false);
     expect(inScope('lib/a.ts', ['src'])).toBe(false);
+  });
+});
+
+describe('the AI hunt (W22-04)', () => {
+  const day = 24 * 60 * 60 * 1000;
+  const now = Date.parse('2026-12-02T00:00:00Z');
+
+  it('huntNotDue: first look until one succeeds, then once per interval', () => {
+    const at = (h: number) => new Date(now - h * 60 * 60 * 1000);
+    expect(huntNotDue([], 24, new Date(now))).toBeNull();
+    expect(huntNotDue([{ status: 'running', createdAt: at(48) }], 24, new Date(now))).toBe(
+      'already_done',
+    );
+    const failed = [1, 2, 3].map((h) => ({ status: 'failed', createdAt: at(h) }));
+    expect(huntNotDue(failed, 24, new Date(now))).toBe('attempts_used');
+    const done = [{ status: 'succeeded', createdAt: at(30) }];
+    expect(huntNotDue(done, 0, new Date(now))).toBe('already_done');
+    expect(huntNotDue(done, 24, new Date(now))).toBeNull();
+    expect(huntNotDue([{ status: 'failed', createdAt: at(2) }, ...done], 24, new Date(now))).toBe(
+      'hunt_not_due',
+    );
+  });
+
+  it('reviewGroup: changed, never read, due, or read inside the window', () => {
+    const s = {
+      now,
+      windowMs: 30 * day,
+      reviewed: new Map([
+        ['same.go', { at: now - 2 * day, hash: 'h1' }],
+        ['edited.go', { at: now - 2 * day, hash: 'old' }],
+        ['committed.go', { at: now - 2 * day, hash: 'h3' }],
+        ['old.go', { at: now - 40 * day, hash: 'h4' }],
+      ]),
+      current: new Map<string, { hash?: string; touchedAt?: number }>([
+        ['same.go', { hash: 'h1' }],
+        ['edited.go', { hash: 'new' }],
+        ['committed.go', { touchedAt: now - day }],
+        ['old.go', { hash: 'h4' }],
+      ]),
+    };
+    expect(reviewGroup('edited.go', s)).toBe(0);
+    expect(reviewGroup('committed.go', s)).toBe(0);
+    expect(reviewGroup('never.go', s)).toBe(1);
+    expect(reviewGroup('old.go', s)).toBe(2);
+    expect(reviewGroup('same.go', s)).toBeNull();
+  });
+
+  it('rankHunt: tier first, then group, then the boost, then key order; skipped languages left out', () => {
+    const ranked = rankHunt({
+      lists: [
+        [
+          { path: 'src/a.rs' },
+          { path: 'src/b.rs' },
+          { path: 'web/app.ts' },
+          { path: 'src/a_test.go' },
+        ],
+      ],
+      limit: 10,
+      boost: new Set(['src/b.rs']),
+      skipExtensions: ['.ts'],
+    });
+    expect(ranked).toEqual(['src/b.rs', 'src/a.rs', 'src/a_test.go']);
+  });
+
+  it('AI_HUNT_* settings: defaults, none, extensions and bad values', () => {
+    expect(huntRankConfigFromEnv({})).toEqual({
+      windowDays: 30,
+      skipExtensions: ['.js', '.jsx', '.mjs', '.cjs', '.ts', '.tsx', '.mts', '.cts'],
+    });
+    expect(huntRankConfigFromEnv({ AI_HUNT_SKIP_LANGS: 'none' }).skipExtensions).toEqual([]);
+    expect(
+      huntRankConfigFromEnv({ AI_HUNT_SKIP_LANGS: 'typescript, .vue, cobol' }).skipExtensions,
+    ).toEqual(['.ts', '.tsx', '.mts', '.cts', '.vue']);
+    expect(huntRankConfigFromEnv({ AI_HUNT_WINDOW_DAYS: '0' }).windowDays).toBe(30);
+    expect(huntRankConfigFromEnv({ AI_HUNT_WINDOW_DAYS: '7' }).windowDays).toBe(7);
+    expect(firstLookConfigFromEnv({}).huntIntervalHours).toBe(24);
+    expect(firstLookConfigFromEnv({ AI_HUNT_INTERVAL_HOURS: '0' }).huntIntervalHours).toBe(0);
+    expect(firstLookConfigFromEnv({ AI_HUNT_INTERVAL_HOURS: 'soon' }).huntIntervalHours).toBe(24);
   });
 });
 
