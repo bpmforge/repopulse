@@ -901,7 +901,9 @@
         "packages/reports/src",
         "packages/security/src/catalogue.ts",
         "docs/design/REPORTS.md",
-        "plan.json"
+        "plan.json",
+        "packages/reports/package.json",
+        "docs/STATUS.md"
       ],
       "depends_on": [],
       "acceptance": [
@@ -910,7 +912,7 @@
         "A requirement no scanner covers reads as not assessed, never as passed"
       ],
       "points": 8,
-      "status": "todo",
+      "status": "in_progress",
       "notes": [
         "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only."
       ]
@@ -925,7 +927,10 @@
         "docs/RELEASE.md",
         "docs/release-notes",
         "scripts",
-        "plan.json"
+        "plan.json",
+        "tools/rule-lab/self-scan.test.ts",
+        "tools/rule-lab/tsconfig.json",
+        "docs/STATUS.md"
       ],
       "depends_on": [],
       "acceptance": [
@@ -934,7 +939,7 @@
         "Any finding of high risk is fixed or explained before the tag"
       ],
       "points": 3,
-      "status": "todo",
+      "status": "in_progress",
       "notes": [
         "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only."
       ]
