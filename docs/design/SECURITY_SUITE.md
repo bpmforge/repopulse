@@ -519,6 +519,14 @@ the AI review reads the route and guard facts (W22-05 slice 2). RED/GREEN fixtur
 `fixtures/idor/{triggering,clean}`, the expectation inline (`ruleid:` comments), golden-tested
 by `idor-pack.test.ts`.
 
+**The AI side (slice 2).** Every AI pass reads the code map's route and auth-guard facts
+for the files it reviews (`routeFactsFor`, workspace-filtered). When a file in a chunk has a
+route, the security prompt (single-specialist and combined) adds the authorization checklist
+(`packages/analysis/checklists/authz.v1.md`) and lists each route and guard with its line, at
+most 40 per file: the model compares every handler with its neighbours' guards and ownership
+checks and reports the one that lacks them, quoting its line. A chunk with no route pays
+nothing. Findings go through the second model like every AI finding (W22-04 slice 3 on a hunt).
+
 ## 4. Scheduling & triggers (FR-SEC-9)
 
 | Trigger | Scanners (enabled repos) | Queue / idempotency key |

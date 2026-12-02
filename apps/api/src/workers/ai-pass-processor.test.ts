@@ -31,6 +31,7 @@ import {
   smallReviewTokens,
   firstLookQuickReasoning,
   firstLookSecurityReasoning,
+  routeFactsFor,
   type AiPassDeps,
   type AiPassJobData,
   type LoadedSources,
@@ -2088,6 +2089,58 @@ describeIfLiveInfra('the AI pass processor (W19-09)', () => {
       status: 'skipped',
       code: 'already_started',
     });
+  });
+
+  it('W22-05: the security review gets the code map routes and guards of the files it reads, and no other workspace sees them', async () => {
+    await db.delete(read.codeIndexes).where(eq(read.codeIndexes.repoId, REPO));
+    const [idx] = await db
+      .insert(read.codeIndexes)
+      .values({
+        workspaceId: WS,
+        repoId: REPO,
+        commitSha: 'abc',
+        extractor: 'test',
+        fileCount: 1,
+        defCount: 0,
+        refCount: 0,
+        callCount: 0,
+        importCount: 0,
+        buildMs: 1,
+      })
+      .returning({ id: read.codeIndexes.id });
+    try {
+      const fact = (kind: string, detail: string, line: number) => ({
+        workspaceId: WS,
+        indexId: idx!.id,
+        path: 'src/routes/users.ts',
+        kind,
+        framework: 'express',
+        detail,
+        ruleId: `bpm-fact-${kind}-express`,
+        startLine: line,
+        endLine: line,
+      });
+      await db
+        .insert(read.codeIndexFacts)
+        .values([fact('route', 'get /u/:id', 2), fact('sink', 'sql', 3)]);
+      const facts = await routeFactsFor(db, WS, REPO, ['src/routes/users.ts', 'src/other.ts']);
+      expect([...facts.keys()]).toEqual(['src/routes/users.ts']);
+      expect(facts.get('src/routes/users.ts')).toEqual([
+        { kind: 'route', framework: 'express', detail: 'get /u/:id', line: 2 },
+      ]);
+      expect((await routeFactsFor(db, OTHER, REPO, ['src/routes/users.ts'])).size).toBe(0);
+
+      const runId = await newRun();
+      const { d, gw } = deps();
+      expect((await aiPassProcessor(d)(job(runId))).status).toBe('succeeded');
+      const security = gw.calls.filter((c) =>
+        c.prompt.includes('Routes and guards in these files'),
+      );
+      expect(security.length).toBeGreaterThan(0);
+      expect(security[0]!.prompt).toContain('line 2: route get /u/:id [express]');
+    } finally {
+      await db.delete(read.codeIndexes).where(eq(read.codeIndexes.id, idx!.id));
+    }
   });
 
   it('W21-03: a second model judges what the specialists raised; a contradiction marks, never dismisses, and its calls count on the pass', async () => {

@@ -6,6 +6,7 @@ import {
   type SkippedFile,
 } from '../chunker/index.js';
 import { buildChunkPrompt } from '../chunker/prompt.js';
+import type { RouteFacts } from '../chunker/authz.js';
 import type { AnalysisGateway, Dimension } from '../gateway/types.js';
 import { FindingParseError, validateFindings, type Finding } from '../schema/finding.js';
 import type { RouteRecord } from '../routing/index.js';
@@ -31,6 +32,11 @@ import { toCombinedDiffFiles, toDiffFiles, toDiffFilesFor, type ReviewInput } fr
 
 export interface SpecialistRunDeps {
   gateway: AnalysisGateway;
+  /**
+   * W22-05: the routes and auth guards the code map found, by file; the
+   * security prompt adds the authorization review for chunks with a route.
+   */
+  routeFacts?: RouteFacts;
   /** Probed context window of the model that will serve this specialist; null = unknown. */
   contextWindowFor?: (id: SpecialistId) => number | null;
   /** Hard cap on gateway calls for the whole run. Later waves are dropped first. */
@@ -234,6 +240,7 @@ export async function runSpecialists(
           prTitle: deps.prTitle,
           prBody: deps.prBody ?? null,
           version: specialist.checklistVersion,
+          ...(deps.routeFacts ? { routeFacts: deps.routeFacts } : {}),
         });
         const meta = {
           repoId: deps.meta.repoId,
@@ -584,6 +591,7 @@ async function runCombinedGroup(
       chunk,
       title: deps.prTitle,
       scope,
+      ...(deps.routeFacts ? { routeFacts: deps.routeFacts } : {}),
     });
     let attemptPrompt = prompt.text;
     let lastError = '';

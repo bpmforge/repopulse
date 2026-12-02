@@ -33,6 +33,8 @@ import {
   type SpecialistId,
   type SecondModelVerify,
   type T2Host,
+  type ReviewInput,
+  type RouteFact,
 } from '@repopulse/analysis';
 import {
   carryForwardReview,
@@ -896,8 +898,16 @@ async function runPassSpecialists(a: {
   loaded: PassInput;
   firstLook: boolean;
   maxCalls: number;
+  db: Database;
 }): Promise<PassSpecialists> {
   const { wg, run, firstLook, maxCalls } = a;
+  // W22-05: the code map's routes and guards for the files read.
+  const routeFacts = await routeFactsFor(
+    a.db,
+    run.workspaceId,
+    run.repoId,
+    reviewedPaths(a.loaded.input),
+  );
   const { input, incremental, pathsIncremental, promptTitle } = a.loaded;
   const window = (id: SpecialistId): number | null =>
     contextWindowForRole(wg.routing, specialistById(id).role as LlmRole, wg.hosts);
@@ -924,6 +934,7 @@ async function runPassSpecialists(a: {
         };
   return await runSpecialists(input, {
     gateway: reviewGateway,
+    ...(routeFacts.size > 0 ? { routeFacts } : {}),
     contextWindowFor: window,
     // W27-05: a first look is one combined review per chunk, small budget.
     maxCalls: firstLook
@@ -952,6 +963,52 @@ async function runPassSpecialists(a: {
           : 'ai-pass:review',
     },
   });
+}
+
+/** The paths a review input holds (file, module or diff). Pure. */
+export function reviewedPaths(input: ReviewInput): string[] {
+  if (input.kind === 'file') return [input.path];
+  return input.files.map((f) => f.path);
+}
+
+/**
+ * W22-05: the routes and auth guards the repository's code map found in these
+ * files, for the authorization review. Workspace- and repository-filtered
+ * (Law 5); an empty map when the repository has no code map.
+ */
+export async function routeFactsFor(
+  db: Database,
+  workspaceId: number,
+  repoId: number,
+  paths: readonly string[],
+): Promise<Map<string, RouteFact[]>> {
+  const out = new Map<string, RouteFact[]>();
+  if (paths.length === 0) return out;
+  const f = read.codeIndexFacts;
+  const rows = await db
+    .select({
+      path: f.path,
+      kind: f.kind,
+      framework: f.framework,
+      detail: f.detail,
+      line: f.startLine,
+    })
+    .from(f)
+    .innerJoin(
+      read.codeIndexes,
+      and(eq(read.codeIndexes.id, f.indexId), eq(read.codeIndexes.workspaceId, f.workspaceId)),
+    )
+    .where(
+      and(
+        eq(f.workspaceId, workspaceId),
+        eq(read.codeIndexes.repoId, repoId),
+        inArray(f.kind, ['route', 'auth_guard']),
+        inArray(f.path, [...paths]),
+      ),
+    )
+    .orderBy(f.path, f.startLine);
+  for (const { path, ...fact } of rows) out.set(path, [...(out.get(path) ?? []), fact]);
+  return out;
 }
 
 /** What the specialists did, as the run row records it. */
@@ -1331,7 +1388,7 @@ export function aiPassProcessor(deps: AiPassDeps) {
       if (!('input' in loaded)) return loaded;
       await recordScope(db, run, runId, loaded);
 
-      const spec = await runPassSpecialists({ wg, run, loaded, firstLook, maxCalls });
+      const spec = await runPassSpecialists({ wg, run, loaded, firstLook, maxCalls, db: deps.db });
       // W30-11: copies of one problem (same file, area and overlapping lines)
       // become one finding before anything is stored or verified; the other
       // copies' quotes ride on its provenance row.
