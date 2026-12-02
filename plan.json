@@ -867,6 +867,32 @@
       ]
     },
     {
+      "id": "W30-32",
+      "title": "AI judge labels findings and never discounts them; batch 16",
+      "phase": 30,
+      "module": "api",
+      "stories": [],
+      "write_scope": [
+        "apps/api/src/workers/ai-judge.ts",
+        "apps/api/src/workers/ai-judge.test.ts",
+        "docs/design/AI_LAYER.md",
+        "docs/CONFIG.md",
+        "docs/STATUS.md",
+        "plan.json"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "A judge verdict of likely false positive is shown on the finding but does not change its verify status, score or band; a person decides",
+        "The judge batches 16 hits of one rule per call by default on a local model",
+        "The decision and the Haiku measurement behind it are recorded in the AI layer design doc"
+      ],
+      "points": 2,
+      "status": "in_progress",
+      "notes": [
+        "2026-12-02 Brad (decision card): \"Label only, batch 16\". Haiku staged run: judge precision 73.5% before and after on 335 findings, it dropped 14 real for 5 false; batch 16 used 31 calls vs 88 for batch 4 with 74% agreement."
+      ]
+    },
+    {
       "id": "W30-15",
       "title": "Split the five most complex functions",
       "phase": 30,
