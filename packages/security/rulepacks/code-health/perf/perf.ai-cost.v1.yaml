@@ -1,0 +1,240 @@
+# bpm-rulepacks — model-call cost, JavaScript/TypeScript and Python (W30-06).
+#
+# Shapes that spend model calls or tokens the same work could do without:
+# one request per item where one batched request would do, a large fixed
+# prompt written inline in the call (sent and billed in full every time, with
+# nothing marking it for prompt caching), a request whose input never changes
+# (its answer can be kept), and a top-tier model asked for a few tokens (a yes
+# or no).
+#
+# PROVENANCE: written for RepoPulse. Nothing here is copied or adapted from the
+# Semgrep registry (DESIGN_REVIEW.md G-18).
+#
+# NEAR MISSES that must stay quiet (fixtures/perf/clean/ai_cost.*): an agent's
+# `while` tool loop (it calls the model until done, not once per item); a loop
+# that only builds batch requests; a short inline system prompt; a large prompt
+# held in a module constant and marked cache_control; a top-tier model asked
+# for a long answer; a small model for a yes or no; a request whose input
+# varies.
+#
+# Lifecycle `candidate`: shadow until the promotion gate (§8.2).
+rules:
+  - id: bpm-perf-ai-call-in-loop
+    languages: [javascript, typescript]
+    severity: INFO
+    message: >-
+      A model call once per element of a collection: one request, and one
+      round trip, per item. Put the items in one request where the API takes
+      a list (embeddings take an array of inputs), or send them as one batch
+      (Anthropic Message Batches, OpenAI Batch), which is also billed lower.
+    metadata:
+      source: W30-06
+      category: performance
+      cost: model calls
+      lifecycle: candidate
+      provenance: written for RepoPulse; not derived from any registry pack
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              for (const $X of $ITEMS) { ... }
+          - pattern-inside: |
+              for (let $X of $ITEMS) { ... }
+          - pattern-inside: |
+              for (const $X in $ITEMS) { ... }
+          - pattern-inside: |
+              for ($INIT; $COND; $STEP) { ... }
+          - pattern-inside: $ITEMS.forEach(...)
+          - pattern-inside: $ITEMS.map(...)
+          - pattern-inside: $ITEMS.flatMap(...)
+      - pattern-either:
+          - pattern: $C.messages.create(...)
+          - pattern: $C.chat.completions.create(...)
+          - pattern: $C.responses.create(...)
+          - pattern: $C.completions.create(...)
+          - pattern: $C.embeddings.create(...)
+          - pattern: $C.models.generateContent(...)
+          - pattern: $C.generateContent(...)
+          - pattern: generateText(...)
+          - pattern: generateObject(...)
+          - pattern: embed(...)
+
+  - id: bpm-perf-ai-call-in-loop-py
+    languages: [python]
+    severity: INFO
+    message: >-
+      A model call once per element of a collection: one request, and one
+      round trip, per item. Put the items in one request where the API takes
+      a list (embeddings take a list of inputs), or send them as one batch
+      (Anthropic Message Batches, OpenAI Batch), which is also billed lower.
+    metadata:
+      source: W30-06
+      category: performance
+      cost: model calls
+      lifecycle: candidate
+      provenance: written for RepoPulse; not derived from any registry pack
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              for $X in $ITEMS:
+                  ...
+          - pattern-inside: |
+              [$E for $X in $ITEMS]
+          - pattern-inside: |
+              {$K: $V for $X in $ITEMS}
+      - pattern-either:
+          - pattern: $C.messages.create(...)
+          - pattern: $C.chat.completions.create(...)
+          - pattern: $C.responses.create(...)
+          - pattern: $C.completions.create(...)
+          - pattern: $C.embeddings.create(...)
+          - pattern: $C.models.generate_content(...)
+          - pattern: $C.generate_content(...)
+          - pattern: litellm.completion(...)
+          - pattern: litellm.embedding(...)
+
+  - id: bpm-perf-ai-large-inline-prompt
+    languages: [javascript, typescript]
+    severity: INFO
+    message: >-
+      A large fixed prompt written inline in the model call: it is built and
+      sent, and billed in full, on every call, with nothing marking it for
+      prompt caching. Hold it once in a module constant and mark it cacheable
+      (Anthropic cache_control; OpenAI caches a repeated prefix of 1,024 tokens
+      or more automatically when it comes first).
+    metadata:
+      source: W30-06
+      category: performance
+      cost: input tokens
+      lifecycle: candidate
+      provenance: written for RepoPulse; not derived from any registry pack
+    patterns:
+      - pattern-either:
+          - pattern: |
+              $C.messages.create({..., system: "$P", ...})
+          - pattern: |
+              $C.chat.completions.create({..., messages: [{..., role: "system", content: "$P", ...}, ...], ...})
+          - pattern: |
+              $C.responses.create({..., instructions: "$P", ...})
+      - metavariable-regex:
+          metavariable: $P
+          regex: (?s)^.{1000,}$
+
+  - id: bpm-perf-ai-large-inline-prompt-py
+    languages: [python]
+    severity: INFO
+    message: >-
+      A large fixed prompt written inline in the model call: it is built and
+      sent, and billed in full, on every call, with nothing marking it for
+      prompt caching. Hold it once in a module constant and mark it cacheable
+      (Anthropic cache_control; OpenAI caches a repeated prefix of 1,024 tokens
+      or more automatically when it comes first).
+    metadata:
+      source: W30-06
+      category: performance
+      cost: input tokens
+      lifecycle: candidate
+      provenance: written for RepoPulse; not derived from any registry pack
+    patterns:
+      - pattern-either:
+          - pattern: $C.messages.create(..., system="$P", ...)
+          - pattern: |
+              $C.chat.completions.create(..., messages=[{..., "role": "system", "content": "$P", ...}, ...], ...)
+          - pattern: $C.responses.create(..., instructions="$P", ...)
+      - metavariable-regex:
+          metavariable: $P
+          regex: (?s)^.{1000,}$
+
+  - id: bpm-perf-ai-constant-request
+    languages: [javascript, typescript]
+    severity: INFO
+    message: >-
+      An embeddings request whose input is a fixed string: it returns the same
+      vector every time, so each call pays for an answer already known. Compute
+      it once (at start-up, or cached) and reuse it.
+    metadata:
+      source: W30-06
+      category: performance
+      cost: model calls
+      lifecycle: candidate
+      provenance: written for RepoPulse; not derived from any registry pack
+    pattern-either:
+      - pattern: |
+          $C.embeddings.create({..., input: "$T", ...})
+      - pattern: |
+          $C.models.embedContent({..., contents: "$T", ...})
+
+  - id: bpm-perf-ai-constant-request-py
+    languages: [python]
+    severity: INFO
+    message: >-
+      An embeddings request whose input is a fixed string: it returns the same
+      vector every time, so each call pays for an answer already known. Compute
+      it once (at start-up, or cached) and reuse it.
+    metadata:
+      source: W30-06
+      category: performance
+      cost: model calls
+      lifecycle: candidate
+      provenance: written for RepoPulse; not derived from any registry pack
+    pattern-either:
+      - pattern: $C.embeddings.create(..., input="$T", ...)
+      - pattern: $C.models.embed_content(..., contents="$T", ...)
+      - pattern: litellm.embedding(..., input="$T", ...)
+
+  - id: bpm-perf-ai-top-tier-for-yes-no
+    languages: [javascript, typescript]
+    severity: INFO
+    message: >-
+      A top-tier model asked for a handful of output tokens, which is a yes or
+      no or a label. A small model (Haiku, a mini or flash model) usually
+      answers those as well, at a fraction of the price per token. Measure it
+      on your own cases before switching.
+    metadata:
+      source: W30-06
+      category: performance
+      cost: price per token
+      lifecycle: candidate
+      provenance: written for RepoPulse; not derived from any registry pack
+    patterns:
+      - pattern-either:
+          - pattern: |
+              $C.$API.create({..., model: "$M", ..., max_tokens: $N, ...})
+          - pattern: |
+              $C.$API.create({..., max_tokens: $N, ..., model: "$M", ...})
+          - pattern: |
+              $C.$API.create({..., model: "$M", ..., max_completion_tokens: $N, ...})
+          - pattern: |
+              $C.$API.create({..., max_completion_tokens: $N, ..., model: "$M", ...})
+      - metavariable-regex:
+          metavariable: $M
+          regex: ^(claude-(3-)?opus[a-z0-9.-]*|claude-opus-[a-z0-9.-]+|gpt-4o|gpt-4\.1|gpt-4-turbo|gpt-4|gpt-5|gpt-5\.\d+|o1|o1-pro|o3|o3-pro|gemini-[0-9.]+-pro[a-z0-9.-]*)$
+      - metavariable-comparison:
+          metavariable: $N
+          comparison: $N <= 16
+
+  - id: bpm-perf-ai-top-tier-for-yes-no-py
+    languages: [python]
+    severity: INFO
+    message: >-
+      A top-tier model asked for a handful of output tokens, which is a yes or
+      no or a label. A small model (Haiku, a mini or flash model) usually
+      answers those as well, at a fraction of the price per token. Measure it
+      on your own cases before switching.
+    metadata:
+      source: W30-06
+      category: performance
+      cost: price per token
+      lifecycle: candidate
+      provenance: written for RepoPulse; not derived from any registry pack
+    patterns:
+      - pattern-either:
+          - pattern: $C.$API.create(..., model="$M", ..., max_tokens=$N, ...)
+          - pattern: $C.$API.create(..., max_tokens=$N, ..., model="$M", ...)
+          - pattern: $C.$API.create(..., model="$M", ..., max_completion_tokens=$N, ...)
+          - pattern: $C.$API.create(..., max_completion_tokens=$N, ..., model="$M", ...)
+      - metavariable-regex:
+          metavariable: $M
+          regex: ^(claude-(3-)?opus[a-z0-9.-]*|claude-opus-[a-z0-9.-]+|gpt-4o|gpt-4\.1|gpt-4-turbo|gpt-4|gpt-5|gpt-5\.\d+|o1|o1-pro|o3|o3-pro|gemini-[0-9.]+-pro[a-z0-9.-]*)$
+      - metavariable-comparison:
+          metavariable: $N
+          comparison: $N <= 16

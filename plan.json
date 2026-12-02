@@ -830,33 +830,6 @@
       ]
     },
     {
-      "id": "W30-06",
-      "title": "Model cost rules in shadow: wasted model calls in the customer's code",
-      "phase": 30,
-      "module": "security",
-      "stories": [],
-      "write_scope": [
-        "packages/security/rulepacks/code-health",
-        "packages/security/src/scanners/code-health",
-        "packages/security/fixtures/benchmark",
-        "plan.json"
-      ],
-      "depends_on": [
-        "W30-05"
-      ],
-      "acceptance": [
-        "Rules for JS/TS and Python flag a model call inside a loop, a large fixed prompt rebuilt on every call, no reuse of an identical request, and a top-tier model used for a yes or no answer",
-        "They enter as shadow rules and follow the normal promotion rule",
-        "Each rule has labelled true and near-miss cases in the benchmark corpus, and its precision is reported",
-        "Run on Repo Pulse's own code, the result is recorded in the ticket notes"
-      ],
-      "points": 8,
-      "status": "todo",
-      "notes": [
-        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only."
-      ]
-    },
-    {
       "id": "W30-07",
       "title": "Rule pack in shadow for AI applications and agent config files",
       "phase": 30,

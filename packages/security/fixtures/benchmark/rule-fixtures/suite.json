@@ -1552,6 +1552,236 @@
       "dimension": "performance",
       "expect": "finding",
       "note": "acc = acc + [x] in a loop copies the list per element: O(k²)."
+    },
+    {
+      "id": "perf-ai-loop",
+      "tree": "perf/triggering",
+      "file": "ai_cost.ts",
+      "lines": [13, 13],
+      "rule": "bpm-perf-ai-call-in-loop",
+      "dimension": "performance",
+      "expect": "finding",
+      "note": "messages.create once per doc in a for...of."
+    },
+    {
+      "id": "perf-ai-loop-map",
+      "tree": "perf/triggering",
+      "file": "ai_cost.ts",
+      "lines": [24, 24],
+      "rule": "bpm-perf-ai-call-in-loop",
+      "dimension": "performance",
+      "expect": "finding",
+      "note": "embeddings.create per text in a map; the API takes an array."
+    },
+    {
+      "id": "perf-ai-inline-prompt",
+      "tree": "perf/triggering",
+      "file": "ai_cost.ts",
+      "lines": [29, 29],
+      "rule": "bpm-perf-ai-large-inline-prompt",
+      "dimension": "performance",
+      "expect": "finding",
+      "note": "~1,700-character system prompt inline in the call, uncached."
+    },
+    {
+      "id": "perf-ai-constant",
+      "tree": "perf/triggering",
+      "file": "ai_cost.ts",
+      "lines": [39, 39],
+      "rule": "bpm-perf-ai-constant-request",
+      "dimension": "performance",
+      "expect": "finding",
+      "note": "embedding of a fixed string on every call."
+    },
+    {
+      "id": "perf-ai-top-tier",
+      "tree": "perf/triggering",
+      "file": "ai_cost.ts",
+      "lines": [44, 44],
+      "rule": "bpm-perf-ai-top-tier-for-yes-no",
+      "dimension": "performance",
+      "expect": "finding",
+      "note": "Opus with max_tokens 5 for a yes or no."
+    },
+    {
+      "id": "perf-ai-loop-py",
+      "tree": "perf/triggering",
+      "file": "ai_cost.py",
+      "lines": [12, 12],
+      "rule": "bpm-perf-ai-call-in-loop-py",
+      "dimension": "performance",
+      "expect": "finding",
+      "note": "messages.create once per doc in a for loop."
+    },
+    {
+      "id": "perf-ai-loop-comp-py",
+      "tree": "perf/triggering",
+      "file": "ai_cost.py",
+      "lines": [22, 22],
+      "rule": "bpm-perf-ai-call-in-loop-py",
+      "dimension": "performance",
+      "expect": "finding",
+      "note": "embeddings.create per text in a list comprehension."
+    },
+    {
+      "id": "perf-ai-inline-prompt-py",
+      "tree": "perf/triggering",
+      "file": "ai_cost.py",
+      "lines": [26, 26],
+      "rule": "bpm-perf-ai-large-inline-prompt-py",
+      "dimension": "performance",
+      "expect": "finding",
+      "note": "~1,700-character system= inline, uncached."
+    },
+    {
+      "id": "perf-ai-constant-py",
+      "tree": "perf/triggering",
+      "file": "ai_cost.py",
+      "lines": [35, 35],
+      "rule": "bpm-perf-ai-constant-request-py",
+      "dimension": "performance",
+      "expect": "finding",
+      "note": "embedding of a fixed string on every call."
+    },
+    {
+      "id": "perf-ai-top-tier-py",
+      "tree": "perf/triggering",
+      "file": "ai_cost.py",
+      "lines": [39, 39],
+      "rule": "bpm-perf-ai-top-tier-for-yes-no-py",
+      "dimension": "performance",
+      "expect": "finding",
+      "note": "gpt-4o with max_tokens 3 for a yes or no."
+    },
+    {
+      "id": "perf-ai-near-batch",
+      "tree": "perf/clean",
+      "file": "ai_cost.ts",
+      "lines": [10, 10],
+      "rule": "bpm-perf-ai-call-in-loop",
+      "dimension": "performance",
+      "expect": "none",
+      "note": "One embeddings request for the whole list."
+    },
+    {
+      "id": "perf-ai-near-agent-loop",
+      "tree": "perf/triggering",
+      "file": "ai_cost.ts",
+      "lines": [56, 56],
+      "rule": "bpm-perf-ai-call-in-loop",
+      "dimension": "performance",
+      "expect": "none",
+      "note": "An agent tool loop (while) calls the model until done: not per item."
+    },
+    {
+      "id": "perf-ai-near-short-prompt",
+      "tree": "perf/clean",
+      "file": "ai_cost.ts",
+      "lines": [33, 33],
+      "rule": "bpm-perf-ai-large-inline-prompt",
+      "dimension": "performance",
+      "expect": "none",
+      "note": "A short inline system prompt; a small model for a yes or no."
+    },
+    {
+      "id": "perf-ai-near-cached",
+      "tree": "perf/clean",
+      "file": "ai_cost.ts",
+      "lines": [22, 22],
+      "rule": "bpm-perf-ai-large-inline-prompt",
+      "dimension": "performance",
+      "expect": "none",
+      "note": "Large prompt held in a module constant and marked cache_control."
+    },
+    {
+      "id": "perf-ai-near-long-answer",
+      "tree": "perf/clean",
+      "file": "ai_cost.ts",
+      "lines": [43, 43],
+      "rule": "bpm-perf-ai-top-tier-for-yes-no",
+      "dimension": "performance",
+      "expect": "none",
+      "note": "Opus asked for up to 4,000 tokens: not a yes or no."
+    },
+    {
+      "id": "perf-ai-near-varying",
+      "tree": "perf/clean",
+      "file": "ai_cost.ts",
+      "lines": [48, 48],
+      "rule": "bpm-perf-ai-constant-request",
+      "dimension": "performance",
+      "expect": "none",
+      "note": "The input varies."
+    },
+    {
+      "id": "perf-ai-near-agent-loop-py",
+      "tree": "perf/clean",
+      "file": "ai_cost.py",
+      "lines": [18, 18],
+      "rule": "bpm-perf-ai-call-in-loop-py",
+      "dimension": "performance",
+      "expect": "none",
+      "note": "An agent tool loop (while True): not per item."
+    },
+    {
+      "id": "perf-ai-near-cached-py",
+      "tree": "perf/clean",
+      "file": "ai_cost.py",
+      "lines": [24, 24],
+      "rule": "bpm-perf-ai-large-inline-prompt-py",
+      "dimension": "performance",
+      "expect": "none",
+      "note": "Prompt in a module constant, cache_control."
+    },
+    {
+      "id": "perf-ai-near-mini-py",
+      "tree": "perf/clean",
+      "file": "ai_cost.py",
+      "lines": [33, 33],
+      "rule": "bpm-perf-ai-top-tier-for-yes-no-py",
+      "dimension": "performance",
+      "expect": "none",
+      "note": "gpt-4o-mini for a yes or no."
+    },
+    {
+      "id": "perf-ai-near-varying-py",
+      "tree": "perf/clean",
+      "file": "ai_cost.py",
+      "lines": [41, 41],
+      "rule": "bpm-perf-ai-constant-request-py",
+      "dimension": "performance",
+      "expect": "none",
+      "note": "The input varies."
+    },
+    {
+      "id": "perf-ai-incidental-1",
+      "tree": "perf/triggering",
+      "file": "ai_cost.ts",
+      "lines": [13, 13],
+      "rule": "bpm-perf-await-in-loop",
+      "dimension": "performance",
+      "expect": "finding",
+      "note": "Incidental: the per-doc request is awaited one at a time."
+    },
+    {
+      "id": "perf-ai-incidental-2",
+      "tree": "perf/triggering",
+      "file": "ai_cost.ts",
+      "lines": [24, 24],
+      "rule": "bpm-perf-unbounded-promise-all",
+      "dimension": "performance",
+      "expect": "finding",
+      "note": "Incidental: one request per text, all at once."
+    },
+    {
+      "id": "perf-ai-incidental-3",
+      "tree": "perf/triggering",
+      "file": "ai_cost.ts",
+      "lines": [56, 56],
+      "rule": "bpm-perf-await-in-loop",
+      "dimension": "performance",
+      "expect": "finding",
+      "note": "Incidental: an agent loop awaits each turn; sequential by nature, reported by the general rule."
     }
   ]
 }
