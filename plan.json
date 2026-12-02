@@ -997,35 +997,6 @@
       ]
     },
     {
-      "id": "W30-27",
-      "title": "Rule Lab: scan a pinned set of public repositories on our own install",
-      "phase": 30,
-      "module": "infra",
-      "stories": [],
-      "write_scope": [
-        "tools/rule-lab",
-        "docs/design/RULE_LAB.md",
-        "docs/STATUS.md",
-        "plan.json",
-        "pnpm-workspace.yaml",
-        "pnpm-lock.yaml",
-        "vitest.config.ts"
-      ],
-      "depends_on": [],
-      "acceptance": [
-        "A runner scans a pinned list of public repositories through the product's own tarball path on a bpmforge install; no customer data is involved and nothing is cloned (C1)",
-        "The list records each repository's licence and commit; results are stored per rule and per repository",
-        "Forge calls go through the budgeted client and stay inside its rate budget",
-        "docs/design/RULE_LAB.md states the loop: find, draft, test on pairs, measure wide, publish"
-      ],
-      "points": 8,
-      "status": "in_progress",
-      "notes": [
-        "Filed 2026-12-01 from the product review Part 3 and Brad's decisions that day (\"do all recommended\", then \"yes\" to the judge skip). Not started; tickets only.",
-        "Claimed 2026-12-02 (build thread). A dependency-free runner in tools/rule-lab that drives a Repo Pulse install over its own API (local sign-in, add by owner/name, POST /repos/:id/scan, scan-runs, findings/groups by rule): the install's tarball path and budgeted client do every forge call, the runner makes none. Added to the pnpm workspace and vitest projects like tools/repopulse-cli."
-      ]
-    },
-    {
       "id": "W30-28",
       "title": "Rule Lab: draft rules from public CVE fix commits",
       "phase": 30,

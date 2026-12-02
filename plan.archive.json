@@ -14854,6 +14854,36 @@
         "2026-12-02 claimed.",
         "2026-12-02 done. Patch prompt v3 asks, for JS/TS/Python/Go files, for one test at a fixed new path beside the file (x.repopulse-fix.test.ts, test_x_repopulse_fix.py, x_repopulse_fix_test.go) that fails before and passes after; patches/fix-test.ts keeps it only at that path, non-empty, <=16 KB, as a new-file diff (verified_patches.test_path/test_diff, migration 0081). Never run by Repo Pulse (N-2). Results come back from the customer: POST /findings/:id/fix/test-result {before, after, commit_sha} with the pr_findings:read token (route flag testReport, the one token POST; route walk and CLI tests updated) or a session; `repopulse fix report FINDING --before --after --sha` in the CLI; MCP verify_fix takes test_result instead of a diff. Fail-before/pass-after sets ci_tests with reporter and commit; any other pair is recorded with why it does not count and returns the level to what the re-scan/second check earned. fix apply adds the test as a new file only (never over an existing one). Drawer shows the test, 'Repo Pulse has not run it', and the reported result. Note: the ticket named `repopulse check`; the report is a `fix` subcommand beside `fix apply`. Gate: lint, typecheck clean; tests 6351 passed, 3 failed (the 2 cloud-only deploy tests and the pre-existing bpm-inj-path-java fixture FP), 93 skipped."
       ]
+    },
+    {
+      "id": "W30-27",
+      "title": "Rule Lab: scan a pinned set of public repositories on our own install",
+      "phase": 30,
+      "module": "infra",
+      "stories": [],
+      "write_scope": [
+        "tools/rule-lab",
+        "docs/design/RULE_LAB.md",
+        "docs/STATUS.md",
+        "plan.json",
+        "pnpm-workspace.yaml",
+        "pnpm-lock.yaml",
+        "vitest.config.ts"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "A runner scans a pinned list of public repositories through the product's own tarball path on a bpmforge install; no customer data is involved and nothing is cloned (C1)",
+        "The list records each repository's licence and commit; results are stored per rule and per repository",
+        "Forge calls go through the budgeted client and stay inside its rate budget",
+        "docs/design/RULE_LAB.md states the loop: find, draft, test on pairs, measure wide, publish"
+      ],
+      "points": 8,
+      "status": "done",
+      "notes": [
+        "Filed 2026-12-01 from the product review Part 3 and Brad's decisions that day (\"do all recommended\", then \"yes\" to the judge skip). Not started; tickets only.",
+        "Claimed 2026-12-02 (build thread). A dependency-free runner in tools/rule-lab that drives a Repo Pulse install over its own API (local sign-in, add by owner/name, POST /repos/:id/scan, scan-runs, findings/groups by rule): the install's tarball path and budgeted client do every forge call, the runner makes none. Added to the pnpm workspace and vitest projects like tools/repopulse-cli.",
+        "2026-12-02 done. tools/rule-lab/rule-lab.mjs (one file, no deps, @ts-check; workspace package + vitest project like the CLI): signs in locally, adds listed repos by owner/name (POST /connections/:id/repos repo_full_names), presses Run scans, waits on scan-runs (re-presses on 409 until a deadline), reads /findings/groups?by=rule for active and shadow rules, writes results.json (counts per rule per repo, licence, pinned vs scanned commit, drift; totals per rule) outside the repo by default. Makes no forge call: the install's budgeted client and tarball path do all of it (tested: only /auth and /api/v1 paths). repos.json seeded with the three public projects whose licence and commit the benchmark already records; --pin writes scanned commits back. docs/design/RULE_LAB.md states the loop. Not yet run against a live Lab install (none set up yet; the Mac install can serve). Gate: lint, typecheck clean; tests 6361 passed, 3 failed (the 2 cloud-only deploy tests and the pre-existing bpm-inj-path-java fixture FP), 93 skipped."
+      ]
     }
   ]
 }

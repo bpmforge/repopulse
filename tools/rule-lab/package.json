@@ -1,0 +1,15 @@
+{
+  "name": "@repopulse/rule-lab",
+  "version": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "description": "Rule Lab runner (W30-27): scans a pinned list of public repositories on a Repo Pulse install through its own API. One dependency-free file.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lab": "node rule-lab.mjs"
+  }
+}

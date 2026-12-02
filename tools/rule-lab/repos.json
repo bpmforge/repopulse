@@ -1,0 +1,23 @@
+{
+  "description": "Rule Lab list (W30-27): public repositories scanned on a bpmforge install to measure rules wide. Each entry records the project's licence, read from its LICENSE, and the commit the published figures were measured at (rule-lab scan --pin writes it; never typed from memory). Seeded with the three public projects whose licence and commit the benchmark corpus already records; add real-world projects the same way.",
+  "repos": [
+    {
+      "full_name": "juice-shop/juice-shop",
+      "licence": "MIT",
+      "commit": "e39a3bdb8c61295c31fa4e0a03485e68a8ca12a4",
+      "note": "Deliberately vulnerable; the benchmark's juice-shop suite pins the same commit."
+    },
+    {
+      "full_name": "OWASP-Benchmark/BenchmarkJava",
+      "licence": "GPL-2.0",
+      "commit": "0a3113b7054a56a072e694ab65a2f8cd7405aeb7",
+      "note": "Deliberately vulnerable test cases; the owasp-benchmark suite pins the same commit."
+    },
+    {
+      "full_name": "bpmforge/slop-scorecard",
+      "licence": "MIT",
+      "commit": "f3ed52573aebe6c873d580551e5986aa743c7ca1",
+      "note": "Ours; the sampleco suite pins the same commit."
+    }
+  ]
+}

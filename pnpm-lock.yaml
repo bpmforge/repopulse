@@ -481,6 +481,8 @@ importers:
 
   tools/repopulse-cli: {}
 
+  tools/rule-lab: {}
+
 packages:
 
   '@adobe/css-tools@4.5.0':
