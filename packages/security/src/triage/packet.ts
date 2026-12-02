@@ -225,6 +225,31 @@ const STEP_WORDS: Record<DataflowStep['role'], string> = {
   sink: 'reaches',
 };
 
+interface Section {
+  fits: (t: string) => boolean;
+  take: (t: string) => void;
+  where: (file: string) => string;
+  lines: Map<string, string>;
+  leftOut: string[];
+}
+
+function renderTrace(steps: readonly DataflowStep[], o: Section): void {
+  const head = "### How the value reaches the flagged line (the engine's taint trace)";
+  if (!o.fits(head)) {
+    o.leftOut.push('the taint trace');
+    return;
+  }
+  o.take(head);
+  for (const s of steps) {
+    const what = s.what ? ` (\`${s.what.replace(/\s+/g, ' ').slice(0, 80)}\`)` : '';
+    const line = `- ${STEP_WORDS[s.role]}: ${o.where(s.file)} line ${s.line}${what}\n  ${s.line}| ${s.text.trim()}`;
+    if (o.fits(line)) {
+      o.take(line);
+      o.lines.set(`${s.file}:${s.line}`, s.text);
+    } else o.leftOut.push(`the ${s.role} step at ${s.file}:${s.line} of the taint trace`);
+  }
+}
+
 const KIND_WORDS: Record<DefinitionKind, string> = {
   class_field: 'class field',
   module_const: 'module-level constant',
@@ -263,18 +288,7 @@ export function renderContextPacket(
 
   // 0. The taint trace: the engine's own account of how the value got here.
   if (packet.dataflow && packet.dataflow.length > 0) {
-    const head = "### How the value reaches the flagged line (the engine's taint trace)";
-    if (fits(head)) {
-      take(head);
-      for (const s of packet.dataflow) {
-        const what = s.what ? ` (\`${s.what.replace(/\s+/g, ' ').slice(0, 80)}\`)` : '';
-        const line = `- ${STEP_WORDS[s.role]}: ${where(s.file)} line ${s.line}${what}\n  ${s.line}| ${s.text.trim()}`;
-        if (fits(line)) {
-          take(line);
-          lines.set(`${s.file}:${s.line}`, s.text);
-        } else leftOut.push(`the ${s.role} step at ${s.file}:${s.line} of the taint trace`);
-      }
-    } else leftOut.push('the taint trace');
+    renderTrace(packet.dataflow, { fits, take, where, lines, leftOut });
   }
 
   // 1. Definitions.
