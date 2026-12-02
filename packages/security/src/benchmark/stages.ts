@@ -48,6 +48,13 @@ export interface JudgeEvidence {
   graph: GraphContext | null;
 }
 
+/** What --evidence plugs in: a label for the report and the builder. */
+export interface StageEvidence {
+  label: string;
+  /** Built once for every finding the judge will read, same order. */
+  of: (items: { finding: BenchFinding; treeDir: string }[]) => Promise<(JudgeEvidence | null)[]>;
+}
+
 export interface StageModel {
   /** Display name, recorded with the numbers. */
   model: string;
@@ -299,6 +306,22 @@ export function judgeSample(
   return out;
 }
 
+/** W22-02: the evidence for every finding the judge reads; empty when not asked for. */
+async function judgeEvidence(
+  list: BenchFinding[],
+  dirOf: (f: BenchFinding) => string,
+  evidence: StageEvidence | undefined,
+): Promise<Map<BenchFinding, JudgeEvidence | null>> {
+  const out = new Map<BenchFinding, JudgeEvidence | null>();
+  if (!evidence) return out;
+  // Evidence is extra: a failure to build it judges each file alone.
+  const built = await evidence
+    .of(list.map((finding) => ({ finding, treeDir: dirOf(finding) })))
+    .catch(() => list.map(() => null));
+  list.forEach((f, i) => out.set(f, built[i] ?? null));
+  return out;
+}
+
 export async function runStages(
   input: StageInput,
   model: StageModel,
@@ -310,13 +333,7 @@ export async function runStages(
     /** Most rule findings the judge reads per suite, sampled evenly. */
     judgeMaxPerSuite?: number;
     /** W22-02: the packet and code map per finding; absent = the file alone. */
-    evidence?: {
-      label: string;
-      /** Built once for every finding the judge will read, same order. */
-      of: (
-        items: { finding: BenchFinding; treeDir: string }[],
-      ) => Promise<(JudgeEvidence | null)[]>;
-    };
+    evidence?: StageEvidence;
   } = {},
 ): Promise<StagesReport> {
   const read = opts.read ?? ((abs: string) => readFileSync(abs, 'utf8'));
@@ -357,15 +374,11 @@ export async function runStages(
   let judgeErrors = 0;
   const toJudge = judgeSample(findings, opts.judgeMaxPerSuite);
   const dirOf = (f: BenchFinding) => treeDir.get(`${f.suite}/${f.tree}`)!;
-  const evidenceOf = new Map<BenchFinding, JudgeEvidence | null>();
-  if (opts.evidence) {
-    const list = findings.filter((f) => toJudge.has(f));
-    // Evidence is extra: a failure to build it judges each file alone.
-    const built = await opts.evidence
-      .of(list.map((finding) => ({ finding, treeDir: dirOf(finding) })))
-      .catch(() => list.map(() => null));
-    list.forEach((f, i) => evidenceOf.set(f, built[i] ?? null));
-  }
+  const evidenceOf = await judgeEvidence(
+    findings.filter((f) => toJudge.has(f)),
+    dirOf,
+    opts.evidence,
+  );
   const judged = await pool(findings, async (f) => {
     if (!toJudge.has(f)) return null;
     try {
