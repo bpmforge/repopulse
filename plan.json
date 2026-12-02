@@ -1039,7 +1039,15 @@
         "packages/security/src/rules/lifecycle.ts",
         "packages/security/rulepacks",
         "docs/BENCHMARKS.md",
-        "plan.json"
+        "plan.json",
+        "packages/security/src/rules",
+        "packages/security/src/index.ts",
+        "packages/security/package.json",
+        "apps/api/src/lib/rule-precision.ts",
+        "apps/api/src/routes/rules/index.ts",
+        "docs/benchmarks",
+        "docs/design/RULE_LAB.md",
+        "docs/RELEASE.md"
       ],
       "depends_on": [
         "W30-27",
@@ -1052,9 +1060,10 @@
         "The judge calls and tokens the measurement used are reported"
       ],
       "points": 8,
-      "status": "todo",
+      "status": "in_progress",
       "notes": [
-        "Filed 2026-12-01 from the product review Part 3 and Brad's decisions that day (\"do all recommended\", then \"yes\" to the judge skip). Not started; tickets only."
+        "Filed 2026-12-01 from the product review Part 3 and Brad's decisions that day (\"do all recommended\", then \"yes\" to the judge skip). Not started; tickets only.",
+        "Claimed 2026-12-02 (build thread)."
       ]
     }
   ]
