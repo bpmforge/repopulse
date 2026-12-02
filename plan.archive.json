@@ -14544,6 +14544,39 @@
         "2026-12-02 claimed and built: GET /api/v1/findings/:id/fix (pr_findings:read CI token or session; token repos only; verified fix for the current snapshot, Repo Pulse's own first, else agent-proven) + `repopulse fix apply FINDING [--dry-run]` in the one-file CLI: prints proof + diff, refuses (exit 5) when the proven commit is missing, the file differs from it, the patch touches any other file, or git apply --check fails; applies with git apply; never commits/pushes/opens a PR (tested against a real git repo). The CLI's single GET helper keeps the no-forge-write test's GET-only check. CI_INTEGRATION §8: developer flow + GitHub Actions flow where the workflow's own token pushes and opens the PR.",
         "2026-12-02 done. Gate: lint, typecheck clean; 6196 passed (6195 in the full run, plus the pulls route-walk allowlist fix re-run alone), 2 known cloud-only ops failures, 150 skipped."
       ]
+    },
+    {
+      "id": "W30-08",
+      "title": "Judge batch size follows the model's window",
+      "phase": 30,
+      "module": "api",
+      "stories": [],
+      "write_scope": [
+        "apps/api/src/workers/ai-judge.ts",
+        "packages/security/src/triage",
+        "docs/CONFIG.md",
+        "plan.json",
+        "apps/api/src/routes/setup/env-registry.ts",
+        "apps/api/src/workers/ai-judge.test.ts",
+        "packages/security/src/benchmark",
+        "packages/security/package.json",
+        "docs/benchmarks/judge-batch.md",
+        "docs/BENCHMARKS.md"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "The number of same-rule hits per judge call is derived from the routed model's prompt window, with AI_JUDGE_BATCH_SIZE still able to cap it",
+        "A local model keeps today's default of 4",
+        "On a hosted model a repository with 100 open hits is judged in at most 15 calls, shown by a test with a fixture gateway",
+        "Verdict agreement between batch 4 and the larger batch is measured on the demo repository and recorded"
+      ],
+      "points": 5,
+      "status": "done",
+      "notes": [
+        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only.",
+        "2026-12-01: claimed. Batch from the routed window on hosted models; local keeps 4.",
+        "2026-12-02 criterion 4 measured on the M5 (Haiku, 300 findings over 19 rules from the benchmark suites rather than the demo repository, which has too few hits to compare): batch 4 = 88 calls, batch 16 = 31 calls; verdicts agree on 74.0%; batch 16 dropped 31 false / 6 real vs 26 / 4. Recorded in docs/benchmarks/judge-batch.md and docs/BENCHMARKS.md."
+      ]
     }
   ]
 }

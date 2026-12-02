@@ -711,6 +711,38 @@ findings, kept as written because they are why the follow-up exists:
   missed for the reasons given above. Its 8.3% recall is a measure of how much of AI slop
   needs the T2 layer, which is out of scope here.
 
+## Each stage, per language (W22-10, first run 2026-12-02)
+
+What the AI layers add on top of the rules, measured on the same labelled corpus with a
+cloud model (Haiku through the Claude Code CLI backend; local models are not measured,
+Brad 2026-12-01). Full tables: [`docs/benchmarks/stages.md`](benchmarks/stages.md).
+Corpus SHAs: juice-shop `e39a3bdb8c61`, owasp-benchmark `0a3113b7054a`, sampleco
+`f3ed52573aeb`; juliet-java and the change suite are ours.
+
+| Stage | Precision | Recall |
+|---|--:|--:|
+| Rules alone | 75.2% | 56.1% |
+| Rules + AI judge | 75.3% | 55.8% |
+| Rules + AI judge + AI hunt | 70.3% | 56.9% |
+
+What it says, plainly:
+
+- **The judge did not move precision.** On the 335 findings it read (an even sample of
+  4,555), precision was 73.5% before and after. It dropped 14 real findings and 5 false
+  ones. Three answers were refused by the grounding check (quotes not on the cited line).
+- **The hunt adds recall at a high price.** Overall 19 more real findings and 151 more
+  false ones. In JavaScript precision fell from 91% to 41%, in TypeScript from 100% to
+  16%; Java was nearly flat.
+- **Not yet covered:** WebGoat, Damn Vulnerable C Program and the Swift, Kotlin and Rust
+  samples are not in the corpus yet, so W22-10 stays open for them.
+
+### Judge batch size (W30-08)
+
+Batching 16 same-rule hits a call instead of 4 used 31 calls instead of 88 on 300
+findings. Verdicts agreed on 74%. Batch 16 dropped 31 false findings and 6 real ones;
+batch 4 dropped 26 and 4. Full table: [`docs/benchmarks/judge-batch.md`](benchmarks/judge-batch.md).
+Measured on the benchmark suites, not the demo repository.
+
 ## In the product (W18-22)
 
 The rules screen (`/admin/rules`, "Rule precision") and the finding drawer show
