@@ -2,7 +2,16 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { byRule, labClient, parseList, ruleCounts, scanRepo } from './rule-lab.mjs';
+import {
+  byRule,
+  insideRepository,
+  labClient,
+  main,
+  parseList,
+  REPO_ROOT,
+  ruleCounts,
+  scanRepo,
+} from './rule-lab.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SHA = 'a'.repeat(40);
@@ -188,5 +197,28 @@ describe('rule lab runner (W30-27)', () => {
         ]),
       ]),
     ).toEqual({ a: { repos: 2, active: 3, shadow: 1 }, b: { repos: 1, active: 0, shadow: 3 } });
+  });
+
+  it('refuses to write results inside this repository (W30-30)', async () => {
+    expect(insideRepository(REPO_ROOT)).toBe(true);
+    expect(insideRepository(path.join(REPO_ROOT, 'docs/benchmarks'))).toBe(true);
+    expect(insideRepository(path.join(REPO_ROOT, '..', 'elsewhere'))).toBe(false);
+    process.env.RULE_LAB_EMAIL = 'e';
+    process.env.RULE_LAB_PASSWORD = 'p';
+    try {
+      const code = await main([
+        'scan',
+        '--server',
+        'https://lab.example',
+        '--connection',
+        '3',
+        '--out',
+        path.join(REPO_ROOT, 'lab-out'),
+      ]);
+      expect(code).toBe(2);
+    } finally {
+      delete process.env.RULE_LAB_EMAIL;
+      delete process.env.RULE_LAB_PASSWORD;
+    }
   });
 });

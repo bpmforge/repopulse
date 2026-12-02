@@ -149,6 +149,19 @@ export function byRule(repos) {
   return Object.fromEntries(Object.entries(out).sort(([a], [b]) => (a < b ? -1 : 1)));
 }
 
+/** This repository's root: two levels above this file. */
+export const REPO_ROOT = path.resolve(HERE, '../..');
+
+/**
+ * W30-30: Lab results never go inside this repository, so they cannot be
+ * committed by accident (docs/DISCLOSURE.md).
+ * @param {string} dir
+ */
+export function insideRepository(dir) {
+  const rel = path.relative(REPO_ROOT, path.resolve(dir));
+  return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+}
+
 /** @param {string[]} argv @param {string} name */
 function flag(argv, name) {
   const i = argv.indexOf(`--${name}`);
@@ -367,6 +380,12 @@ export async function main(argv) {
   const max = Number(flag(argv, 'max-repos') ?? Infinity);
   const timeoutMs = Number(flag(argv, 'timeout-minutes') ?? 90) * 60_000;
   const out = path.resolve(flag(argv, 'out') ?? DEFAULT_OUT);
+  if (insideRepository(out)) {
+    console.error(
+      `--out ${out} is inside this repository. Lab results stay out of git (docs/DISCLOSURE.md); pick a directory elsewhere.`,
+    );
+    return 2;
+  }
 
   const api = labClient({ server });
   await api.login(email, password);
