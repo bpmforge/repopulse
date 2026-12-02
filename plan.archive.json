@@ -15104,6 +15104,50 @@
         "2026-12-02 slice 3 (W30 build thread): Brad chose 'Merge and release 0.2.0'. bpmforge/lodestone#11 merged (ff0d3eb, version 0.2.0): Kotlin and Swift grammars, tree-sitter refs, imports and call receivers for all 14 grammars (isCrossFileGraphReliable true for each), bodiless C struct no longer a def; 337 Lodestone tests. Vendored as vendor/lodestone/bpmforge-lodestone-0.2.0-ff0d3eb.tgz, CODE_INDEX_EXTRACTOR lodestone@0.2.0-ff0d3eb, code_index_calls.receiver (migration 0084) returned by callersOf. The cloud session may not create tags or releases (HTTP 403), so the v0.2.0 tag and GitHub release are left to the owner. Left: that tag, Rails and ASP.NET facts, measurements on gin, axum, nowinandroid, mastodon-ios and the six walkthrough repos (Mac; the cloud proxy refuses codeload).",
         "2026-12-02 DONE (slice 4, W30 build thread): 10 Rails and ASP.NET fact rules (31 in all) with RED/GREEN fixtures, golden test exact both ways. Lodestone v0.2.0 tagged and released by Brad (https://github.com/bpmforge/lodestone/releases/tag/v0.2.0, ff0d3eb), which the vendored tarball is packed from. Measured on the six walkthrough repos (gin, axum, nowinandroid, mastodon-ios, outline, saleor) on the M5 Max: build 0.3 to 7.7 s, map 0.8 to 29 MB, every file of the four new-grammar repos via tree-sitter; table in CLOSE_THE_LOOP.md. Node 24 Wasm out-of-memory on the Swift grammar filed as W30-33 (images use Node 22). Gate: lint and typecheck clean; pnpm test 6439 passed, 3 known cloud failures (slice 3 run), security package 2160 passed with the same corpus failure after slice 4."
       ]
+    },
+    {
+      "id": "W22-02",
+      "title": "Triage context packer: callers, callees, route and dataflow trace",
+      "phase": 22,
+      "module": "security",
+      "stories": [],
+      "write_scope": [
+        "packages/security/src/triage/**",
+        "packages/security/src/index/**",
+        "packages/security/src/excerpt.ts",
+        "packages/security/src/excerpt.test.ts",
+        "packages/insights/src/findings/store.ts",
+        "packages/insights/src/findings/context.ts",
+        "packages/insights/src/findings/context.integration.test.ts",
+        "packages/shared/src/db/schema/read/findings.ts",
+        "packages/shared/drizzle/**",
+        "apps/api/src/workers/ai-pass-processor.ts",
+        "docs/design/CLOSE_THE_LOOP.md",
+        "plan.json",
+        "apps/api/src/workers/ai-judge.ts",
+        "packages/security/src/scanners/semgrep/**"
+      ],
+      "depends_on": [
+        "W22-01"
+      ],
+      "acceptance": [
+        "The packer extends Lodestone evidencePacket (enclosing chunk, callers, callees, crossFileGraphReliable) rather than replacing it, and passes the reliability flag to the model",
+        "Triage prompts carry the enclosing function, callee definitions, up to N callers, the route and middleware chain and, where Opengrep reports one, the dataflow trace, packed to the model's probed context window",
+        "Before/after triage accuracy on the labelled eval set is recorded; the packer never sends more than the window allows and says what it left out"
+      ],
+      "points": 5,
+      "status": "done",
+      "notes": [
+        "Planned 2026-10-28 from the owner's 'close the loop' request; design in docs/design/CLOSE_THE_LOOP.md.",
+        "2026-10-28: builds on Lodestone evidencePacket; see CLOSE_THE_LOOP.md \"Build on what we own\".",
+        "Slice 1 (2026-10-29), ahead of W22-01 (owner: 'complete our loops'; outline judge run: 6 verdicts in 31 minutes, all needs-a-human because the stored window did not show where this.workingTable and BATCH_SIZE were defined): the scan-runner captures an evidence packet per rule hit while the snapshot exists (security/index/capture.ts, called from attachExcerpts): the enclosing function (bounded), the definitions of the names on the flagged lines (class fields, module constants, parameters, callees, one hop through relative TS imports, Python imports and in-module Go packages) as path:line + lines, names not followed and why, and the callers of the enclosing function (name-matched, capped, crossFileGraphReliable=false). Stored on findings.context_packet (migration 0061), set/replaced/cleared with context_lines and by the same retention sweep; triageCandidateOf passes it to runTriage, which renders it within the probed window (at most 4,000 tokens) and names what it left out; citations of packet lines are checked against our copy. Findings without a packet get the prompt they got before. Write scope widened to the excerpt hook, the findings store/retention, the findings schema and the migration folder that this needed.",
+        "Slice 1 does not consume Lodestone (reasons in CLOSE_THE_LOOP.md 'W22-02 slice 1'): private repo with no published package or built dist (no install without GitHub credentials in a Docker build), native better-sqlite3/sqlite-vec deps, and its regex symbol table does not record class fields or non-exported/module constants, the very definitions the outline judge needed. Left for W22-02: Lodestone behind capturePackets (same ContextPacket shape) once W22-01 runs it in the scan-runner, reliable callers and a callee list from its graph, TS path aliases, route + middleware chain, Opengrep dataflow trace, and the before/after accuracy on the labelled eval set (needs a live model).",
+        "2026-12-01 claim released (health check after 0.3.0): marked in progress with nobody working on it since mid November. The slices above stay landed; set it back to in_progress when it is picked up again (CLAUDE.md law 1).",
+        "2026-12-01 W30 build thread (Brad: 'do what you recommend', fold order from the review thread): kept, scheduled last in the W30 build order. Carried forward into W30.",
+        "2026-12-02 claimed (W30 build thread, Brad: 'continue'). Plan: slice 2 reads the code map at triage time (callers with receivers and the reliability flag per language, callees with where they are defined, route and auth-guard facts for the file), names and lines only; slice 3 the Opengrep dataflow trace; slice 4 the before/after accuracy on the labelled eval set (Mac, cloud model).",
+        "2026-12-02 slice 2: graphContextOf (security/index/graph-context.ts) reads the stored code map at triage time for a flagged file:line: innermost enclosing definition, graph callers (receiver, definitions sharing the name, crossFileGraphReliable = Lodestone's flag and the file parsed by tree-sitter), callees into the repo's own code with their definitions, route/guard facts in the file and sinks/sanitizers in the function. renderGraphContext (triage/graph.ts) adds a 'From the code map' section (<=1,500 tokens, what does not fit is named); graph callers replace the packet's name-matched ones, keeping scan-time caller lines. Wired into the judge, the AI pass triage and second opinions via triageCandidatesWithMap. No map = byte-identical prompt (tested). Gate: lint, typecheck; pnpm test 6445 passed, 3 known cloud failures. Opengrep dataflow traces: local semgrep 1.187 OSS emits none even with --dataflow-traces, so slice 3 needs opengrep on the Mac to confirm the JSON shape first.",
+        "2026-12-02 DONE (slices 3 and 4, W30 build thread). Slice 3: opengrep runs with --dataflow-traces (accepted by 1.25.0 and the image's 1.27.1; 52 of 52 taint results on the injection fixtures carried a trace, Mac); traceOf reads source/intermediate/sink as places, the finding carries them to the excerpt hook, capturePackets reads each step's line into context_packet.dataflow (<=12 steps, secrets dropped, middle steps cut first), rendered first in the judge prompt and citable. Slice 4 (docs/benchmarks/judge-evidence.md): Haiku, 235 judged findings, same sample: file alone 78.6% sample precision after the judge, 30 needs-human, 17 real/8 false dropped; with packet + code map + facts 79.6%, 18 needs-human, 23 real/11 false dropped. Not a clear win on single-file corpora; the judge only labels (Brad 2026-12-02). Gate: lint, typecheck; pnpm test 6452 passed, 3 known cloud failures."
+      ]
     }
   ]
 }

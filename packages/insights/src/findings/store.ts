@@ -57,6 +57,17 @@ export interface IncomingFinding {
    */
   contextPacket?: Record<string, unknown> | null;
   /**
+   * W22-02 slice 3: the engine's taint trace (source, variables, sink) as
+   * places; the excerpt hook reads their lines into the packet. Never stored
+   * on its own: it lives in context_packet once read.
+   */
+  dataflow?: readonly {
+    role: 'source' | 'through' | 'sink';
+    file: string;
+    line: number;
+    what?: string;
+  }[];
+  /**
    * W18-24: the external tool's own stable identity for this result (SARIF
    * partialFingerprints, a code-scanning alert number). Keys the finding in
    * place of evidence + line bucket — see dedupKey. Our own scanners do not

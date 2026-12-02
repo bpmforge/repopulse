@@ -297,9 +297,26 @@ bar for rules with no public benchmark); every model call goes through the gatew
   selection as the stored map). The report records what the judge was given and each judged
   finding's verdict (`judge.byFinding`), so a run without and a run with, on the same
   `--judge-max-per-suite` sample, compare finding by finding.
-- **Left for W22-02:** the Opengrep dataflow trace (slice 3: local Semgrep 1.187 OSS emits no
-  trace even with `--dataflow-traces`, so the JSON shape is checked on the Mac's opengrep
-  first), and the before/after numbers themselves (slice 4, Mac, cloud model).
+- **Before/after** (Haiku, Mac, 235 judged findings; `docs/benchmarks/judge-evidence.md`):
+  sample precision after the judge 78.6% with the file alone, 79.6% with the evidence; "needs a
+  human" 30 -> 18; but 23 real findings called false against 17. Not a clear win on a corpus of
+  single-file test cases; the judge only labels (Brad, 2026-12-02), so a wrong call costs a label.
+
+### W22-02 slice 3 (2026-12-02): the engine's taint trace
+
+- **Engine.** Opengrep runs with `--dataflow-traces`. Checked on the Mac (opengrep 1.25.0 and
+  the scan image's 1.27.1, identical): accepted, and all 52 taint results on the injection
+  fixtures carried `extra.dataflow_trace` (34 with intermediate variables). Local Semgrep 1.187
+  OSS gives none, so the cloud cannot see it.
+- **Read** by `traceOf` (`scanners/semgrep/output.ts`): `taint_source` and `taint_sink` as
+  `CliLoc` (or `CliCall`, by its first location), `intermediate_vars` in between, as places
+  (file, line, the engine's fragment). An unknown shape is no trace, never a failed parse.
+- **Packet.** The finding carries the places to the excerpt hook (`IncomingFinding.dataflow`,
+  never stored on its own); `capturePackets` reads each step's line from the snapshot into
+  `context_packet.dataflow` (at most 12 steps, credential-looking lines dropped, middle steps cut
+  first when over the cap). A hit with a trace and nothing else still gets a packet.
+- **Prompt.** The trace renders first ("How the value reaches the flagged line"), each step
+  citable like any packet line.
 
 ### W22-06 first slice (2026-10-29): AI false-positive verdicts feed the rule tweaks
 

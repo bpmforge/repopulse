@@ -244,3 +244,70 @@ describe('capturePackets: bounds', () => {
     expect(small.omitted.length).toBeGreaterThan(0);
   });
 });
+
+describe('capturePackets: the taint trace (W22-02 slice 3)', () => {
+  it("reads each step's line into the packet, source first, and renders it before the definitions", async () => {
+    const [p] = await capturePackets(dir, [
+      {
+        file: 'app/mover.py',
+        lineStart: 13,
+        lineEnd: 13,
+        dataflow: [
+          { role: 'source', file: 'app/jobs.py', line: 5, what: 'conn' },
+          { role: 'through', file: 'app/mover.py', line: 12 },
+          { role: 'sink', file: 'app/mover.py', line: 13 },
+          { role: 'through', file: 'app/missing.py', line: 1 },
+        ],
+      },
+    ]);
+    expect(p!.dataflow!.map((s) => `${s.role}:${s.file}:${s.line}`)).toEqual([
+      'source:app/jobs.py:5',
+      'through:app/mover.py:12',
+      'sink:app/mover.py:13',
+    ]);
+    expect(p!.dataflow![0]!.text).toContain('Mover(conn).move(1)');
+    const r = renderContextPacket(p!, 'app/mover.py', 4_000);
+    expect(r.text).toContain(
+      "### How the value reaches the flagged line (the engine's taint trace)",
+    );
+    expect(r.text).toContain('- comes from: app/jobs.py line 5 (`conn`)');
+    expect(r.text.indexOf('taint trace')).toBeLessThan(r.text.indexOf('Where the names'));
+    // A trace line can be cited like any packet line.
+    expect(r.lines.get('app/jobs.py:5')).toContain('Mover(conn)');
+  });
+
+  it('a hit with a trace and nothing else still gets a packet; a credential-looking step is dropped', async () => {
+    const [p] = await capturePackets(dir, [
+      {
+        file: 'go.mod',
+        lineStart: 1,
+        lineEnd: 1,
+        dataflow: [{ role: 'sink', file: 'app/settings.py', line: 1 }],
+      },
+    ]);
+    expect(p?.dataflow).toEqual([
+      { role: 'sink', file: 'app/settings.py', line: 1, text: 'TABLE_NAME = "events"' },
+    ]);
+    const kept = fitPacket(
+      {
+        v: 1,
+        enclosing: null,
+        definitions: [],
+        unresolved: [],
+        callers: null,
+        omitted: [],
+        dataflow: Array.from({ length: 12 }, (_, i) => ({
+          role: i === 0 ? ('source' as const) : i === 11 ? ('sink' as const) : ('through' as const),
+          file: 'a.py',
+          line: i + 1,
+          text: 'x'.repeat(250),
+        })),
+      },
+      1_500,
+    );
+    // Over the cap, the middle steps go first; source and sink stay.
+    expect(kept.dataflow![0]!.role).toBe('source');
+    expect(kept.dataflow!.at(-1)!.role).toBe('sink');
+    expect(kept.omitted.some((o) => o.startsWith('a taint-trace step'))).toBe(true);
+  });
+});

@@ -40,6 +40,20 @@ export type PacketDefinition = {
 
 export type PacketCaller = { symbol: string; file: string; line: number; text: string };
 
+/**
+ * W22-02 slice 3: one step of the engine's taint trace (Opengrep
+ * `--dataflow-traces`): where the value came from, the variables it passed
+ * through, and the sink. `text` is that line of the file; `what` is the
+ * engine's own fragment (`request.args`), when it gave one.
+ */
+export type DataflowStep = {
+  role: 'source' | 'through' | 'sink';
+  file: string;
+  line: number;
+  text: string;
+  what?: string;
+};
+
 /** Stored on findings.context_packet (jsonb). A type alias so it is a plain JSON record. */
 export type ContextPacket = {
   v: 1;
@@ -69,6 +83,8 @@ export type ContextPacket = {
   } | null;
   /** What capture left out to stay inside the stored cap, in words. */
   omitted: string[];
+  /** W22-02 slice 3: the taint trace, source first; absent when the engine gave none. */
+  dataflow?: DataflowStep[];
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> =>
@@ -152,7 +168,34 @@ export function parseContextPacket(raw: unknown): ContextPacket | null {
     };
   }
   const omitted = Array.isArray(raw.omitted) ? raw.omitted.filter(isStr) : [];
-  return { v: 1, enclosing, definitions, unresolved, callers, omitted };
+  const dataflow = Array.isArray(raw.dataflow)
+    ? raw.dataflow.flatMap((s): DataflowStep[] =>
+        isObj(s) &&
+        (s.role === 'source' || s.role === 'through' || s.role === 'sink') &&
+        isStr(s.file) &&
+        isInt(s.line) &&
+        isStr(s.text)
+          ? [
+              {
+                role: s.role,
+                file: s.file,
+                line: s.line,
+                text: s.text,
+                ...(isStr(s.what) ? { what: s.what } : {}),
+              },
+            ]
+          : [],
+      )
+    : [];
+  return {
+    v: 1,
+    enclosing,
+    definitions,
+    unresolved,
+    callers,
+    omitted,
+    ...(dataflow.length > 0 ? { dataflow } : {}),
+  };
 }
 
 export interface RenderedPacket {
@@ -175,6 +218,12 @@ function numbered(seg: PacketSegment, width: number): string {
 function remember(lines: Map<string, string>, file: string, seg: PacketSegment): void {
   seg.lines.split('\n').forEach((l, i) => lines.set(`${file}:${seg.startLine + i}`, l));
 }
+
+const STEP_WORDS: Record<DataflowStep['role'], string> = {
+  source: 'comes from',
+  through: 'passes through',
+  sink: 'reaches',
+};
 
 const KIND_WORDS: Record<DefinitionKind, string> = {
   class_field: 'class field',
@@ -211,6 +260,22 @@ export function renderContextPacket(
     used += estimateTokens(text);
   };
   const where = (file: string): string => (file === flaggedFile ? 'this file' : file);
+
+  // 0. The taint trace: the engine's own account of how the value got here.
+  if (packet.dataflow && packet.dataflow.length > 0) {
+    const head = "### How the value reaches the flagged line (the engine's taint trace)";
+    if (fits(head)) {
+      take(head);
+      for (const s of packet.dataflow) {
+        const what = s.what ? ` (\`${s.what.replace(/\s+/g, ' ').slice(0, 80)}\`)` : '';
+        const line = `- ${STEP_WORDS[s.role]}: ${where(s.file)} line ${s.line}${what}\n  ${s.line}| ${s.text.trim()}`;
+        if (fits(line)) {
+          take(line);
+          lines.set(`${s.file}:${s.line}`, s.text);
+        } else leftOut.push(`the ${s.role} step at ${s.file}:${s.line} of the taint trace`);
+      }
+    } else leftOut.push('the taint trace');
+  }
 
   // 1. Definitions.
   if (packet.definitions.length > 0 || packet.unresolved.length > 0) {

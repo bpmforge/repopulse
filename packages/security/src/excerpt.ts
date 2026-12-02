@@ -129,7 +129,12 @@ export async function attachExcerpts(
     dir,
     withContext.map((f) =>
       f.context && f.file !== null && f.lineStart !== null
-        ? { file: f.file, lineStart: f.lineStart, lineEnd: f.lineEnd ?? f.lineStart }
+        ? {
+            file: f.file,
+            lineStart: f.lineStart,
+            lineEnd: f.lineEnd ?? f.lineStart,
+            ...(f.dataflow?.length ? { dataflow: f.dataflow } : {}),
+          }
         : null,
     ),
   );
