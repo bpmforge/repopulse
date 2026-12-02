@@ -15001,6 +15001,33 @@
         "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only.",
         "2026-12-02 done: scripts/self-scan.mjs (RELEASE.md step 6b) scans bpmforge/repopulse at the release commit on the smoke-test install through its API (rule-lab client), writes docs/release-notes/vX.Y.Z-self-scan.md (scanner commits, open findings by area x risk band, act-band list with reasons, benchmark accuracy), exits 1 on an unexplained act-band finding (docs/release-notes/self-scan-explained.json, rule id + file) or a scanner on another commit or failed. Not yet run for real: needs the next release's smoke install (Mac)."
       ]
+    },
+    {
+      "id": "W30-32",
+      "title": "AI judge labels findings and never discounts them; batch 16",
+      "phase": 30,
+      "module": "api",
+      "stories": [],
+      "write_scope": [
+        "apps/api/src/workers/ai-judge.ts",
+        "apps/api/src/workers/ai-judge.test.ts",
+        "docs/design/AI_LAYER.md",
+        "docs/CONFIG.md",
+        "docs/STATUS.md",
+        "plan.json"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "A judge verdict of likely false positive is shown on the finding but does not change its verify status, score or band; a person decides",
+        "The judge batches 16 hits of one rule per call by default on a local model",
+        "The decision and the Haiku measurement behind it are recorded in the AI layer design doc"
+      ],
+      "points": 2,
+      "status": "done",
+      "notes": [
+        "2026-12-02 Brad (decision card): \"Label only, batch 16\". Haiku staged run: judge precision 73.5% before and after on 335 findings, it dropped 14 real for 5 false; batch 16 used 31 calls vs 88 for batch 4 with 74% agreement.",
+        "2026-12-02 done: verifyOf maps likely_false_positive (fast and full) to unverified with a label reason; score and band unchanged (tested). JUDGE_DEFAULT_BATCH_SIZE 16; env registry + CONFIG.md updated. ai-judge tests updated for the decided behaviour (verifyStatus unverified, batch 16: 100 local hits in 8 calls, was 28)."
+      ]
     }
   ]
 }

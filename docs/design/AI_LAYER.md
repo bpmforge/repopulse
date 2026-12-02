@@ -856,3 +856,26 @@ routing makes it on by default and bounded by wall-clock minutes per workspace (
 monthly call cap); a hosted link needs the W19-12 schedule opt-in and stays on the cap.
 Verdicts are triage suggestions as before and also set `verify_status`; nothing is dismissed.
 Design and details: `CLOSE_THE_LOOP.md`, "W22-03 as built".
+
+## W30-32: the judge labels, it never discounts (owner decision, 2026-12-02)
+
+Measured first (W22-10 staged run, Haiku through the Claude Code CLI, the published
+benchmark suites): on the 335 rule findings the judge read, precision was 73.5% before it
+and 73.5% after. Calling a finding a likely false positive set `verify_status =
+contradicted`, which prices it at x0.15 and takes it out of "act"; that dropped 14 real
+findings for 5 false ones. Brad chose "label only, batch 16".
+
+- A `likely_false_positive` verdict (quick first look or full pass) is stored as before (the
+  `ai_triage_verdicts` row, rationale and cited lines, shown on the finding) but leaves the
+  finding `unverified`, with the reason "the AI judged this rule hit a likely false
+  positive. This is a label only: it does not lower the finding's score; a person decides."
+  Score and band stay as priced. `real` still confirms; `needs_human` is unchanged.
+- The run summary still counts these verdicts under `contradicted` (what the model said).
+- `AI_JUDGE_BATCH_SIZE` unset is now 16 hits of one rule per call on a local model (was 4).
+  On the same run batch 16 made 31 calls against 88 and agreed with batch 4 on 74% of 300
+  hits; with labels only, a disagreement costs no finding. Hosted models keep the W30-08
+  window table.
+- The benchmark's judge stage (`bench:stages`) still reports what dropping would do, so the
+  case for or against letting a better model discount can be re-measured.
+- The AI hunt stays off for JavaScript and TypeScript (same run: JS precision 91% to 41%,
+  TS 100% to 16%).

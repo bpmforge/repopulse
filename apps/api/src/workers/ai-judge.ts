@@ -49,13 +49,14 @@ import { TEST_PATH_PATTERN } from './code-kind.js';
 // raised, with stored code context and no AI verdict yet, ranked by effective
 // risk and grouped by rule, are put to the triage checklist until the budget
 // is spent: several hits of one rule per call (W22-14, AI_JUDGE_BATCH_SIZE,
-// default 4 on a local model and by the window on a hosted one, W30-08; 1 =
+// default 16 on a local model (W30-32) and by the window on a hosted one, W30-08; 1 =
 // one hit per call), each answered, validated and stored on its
 // own, and a hit whose part of a batched answer is missing or rejected asked
 // again alone in the same run. Each answer is stored as an ai_triage_verdicts
 // row (rationale and OUR copy of each cited line) and sets the finding's
-// verify_status: real -> confirmed (x1.0), likely_false_positive ->
-// contradicted (x0.15), needs_human -> left unverified with the reason.
+// verify_status: real -> confirmed (x1.0), likely_false_positive -> left
+// unverified with the AI's label (W30-32: a label, never a discount),
+// needs_human -> left unverified with the reason.
 //
 // WHEN IT RUNS (decisions 1 and 2):
 //   - ON BY DEFAULT when every model the triage role routes to is on the
@@ -113,9 +114,12 @@ export const JUDGE_DEFAULT_FAST_MIN_CONFIDENCE = 0.8;
 /**
  * W22-14: hits of one rule per model call on a LOCAL model unless
  * AI_JUDGE_BATCH_SIZE says otherwise (1 = one per call, as before batching).
+ * W30-32 (owner decision 2026-12-02): 16, up from 4. On the Haiku staged run
+ * batch 16 made 31 calls against 88 for batch 4 and agreed on 74% of 300 hits;
+ * with the judge labelling only (verifyOf), a disagreement costs no finding.
  * A hosted model's batch follows its window instead (W30-08, judgeBatchSize).
  */
-export const JUDGE_DEFAULT_BATCH_SIZE = 4;
+export const JUDGE_DEFAULT_BATCH_SIZE = 16;
 /**
  * W30-08: hits of one rule per call on a HOSTED model, by the routed triage
  * window (the smallest window of the route; see contextWindowForRole). Read
@@ -151,7 +155,7 @@ export interface JudgeConfig {
   /**
    * W22-14: most hits of one rule asked in one model call (1-16). Absent or 1 =
    * one hit per call, exactly as before batching. The server reads
-   * AI_JUDGE_BATCH_SIZE (default 4).
+   * AI_JUDGE_BATCH_SIZE (default 16, W30-32).
    */
   batchSize?: number;
   /**
@@ -673,11 +677,23 @@ export function verifyOf(p: {
 }): FindingVerify {
   const base = { model: p.model, providerId: null, connection: p.connection };
   const why = p.rationale.slice(0, 900);
-  if (p.verdict === 'likely_false_positive' && p.pass === 'fast') {
+  // W30-32 (owner decision 2026-12-02): a likely false positive is a LABEL.
+  // It used to set `contradicted`, which prices a finding at x0.15 and drops it
+  // out of "act"; on the Haiku staged run that dropped 14 real findings for 5
+  // false ones and left precision where it was (73.5% before and after, 335
+  // findings). The verdict row still says what the AI thinks; the finding
+  // stays unverified, at its own score, until a person decides.
+  if (p.verdict === 'likely_false_positive') {
+    const first =
+      p.pass === 'fast' ? 'On a quick first look (a smaller, faster model), the AI' : 'The AI';
     return {
       ...base,
-      status: 'contradicted',
-      reason: `On a quick first look (a smaller, faster model), the AI judged this rule hit a likely false positive: ${why}`,
+      status: 'unverified',
+      reason:
+        `${first} judged this rule hit a likely false positive. This is a label only: it does not lower the finding's score; a person decides. ${why}`.slice(
+          0,
+          1200,
+        ),
     };
   }
   // Still confirmed (the hit is real); the reason says it is small, and why.
@@ -695,13 +711,6 @@ export function verifyOf(p: {
   }
   if (p.verdict === 'real') {
     return { ...base, status: 'confirmed', reason: `The AI judged this rule hit real: ${why}` };
-  }
-  if (p.verdict === 'likely_false_positive') {
-    return {
-      ...base,
-      status: 'contradicted',
-      reason: `The AI judged this rule hit a likely false positive: ${why}`,
-    };
   }
   return {
     ...base,

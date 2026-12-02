@@ -86,7 +86,7 @@ describe('judgeConfigFromEnv', () => {
       minutesPerDay: 240,
       scanMinutes: 30,
       fastMinConfidence: 0.8,
-      batchSize: 4,
+      batchSize: 16,
       batchFromWindow: true,
       reasoning: 'full',
       skip: { minVerdicts: 50, minRealShare: 0.95, sampleEvery: 10 },
@@ -124,7 +124,7 @@ describe('judgeConfigFromEnv', () => {
     // W22-14: 1-16 hits a call (W30-08 raised it from 8); anything else is the default.
     expect(judgeConfigFromEnv({ AI_JUDGE_BATCH_SIZE: '16' }).batchSize).toBe(16);
     for (const bad of ['0', '17', '2.5', 'many', '-1']) {
-      expect(judgeConfigFromEnv({ AI_JUDGE_BATCH_SIZE: bad }).batchSize).toBe(4);
+      expect(judgeConfigFromEnv({ AI_JUDGE_BATCH_SIZE: bad }).batchSize).toBe(16);
     }
   });
 });
@@ -132,9 +132,9 @@ describe('judgeConfigFromEnv', () => {
 describe('judgeBatchSize (W30-08)', () => {
   const unset = judgeConfigFromEnv({});
   const set = (n: string) => judgeConfigFromEnv({ AI_JUDGE_BATCH_SIZE: n });
-  it('a local model keeps 4 whatever its window, and a set size as before', () => {
+  it('a local model keeps 16 whatever its window (W30-32), and a set size as before', () => {
     for (const w of [null, 8192, 32768, 262_144]) {
-      expect(judgeBatchSize({ config: unset, hosted: false, contextWindow: w })).toBe(4);
+      expect(judgeBatchSize({ config: unset, hosted: false, contextWindow: w })).toBe(16);
     }
     expect(judgeBatchSize({ config: set('1'), hosted: false, contextWindow: 200_000 })).toBe(1);
     expect(judgeBatchSize({ config: set('8'), hosted: false, contextWindow: null })).toBe(8);
@@ -689,7 +689,7 @@ describeIfLiveInfra('the AI judge after a scan (W22-03)', () => {
     });
     expect(await finding(mid)).toMatchObject({ verifyStatus: 'confirmed' });
     expect(await finding(perf)).toMatchObject({ verifyStatus: 'confirmed' });
-    expect(await finding(low)).toMatchObject({ verifyStatus: 'contradicted' });
+    expect(await finding(low)).toMatchObject({ verifyStatus: 'unverified' });
     expect((await finding(low)).verifyReason).toMatch(/likely false positive/);
     // needs_human leaves it unverified, with the reason.
     expect(await finding(slop)).toMatchObject({ verifyStatus: 'unverified' });
@@ -762,9 +762,13 @@ describeIfLiveInfra('the AI judge after a scan (W22-03)', () => {
     const { runId } = await queue();
     await processor(scripted({ verdictFor: () => 'likely_false_positive' }))(job(runId!));
     const after = await finding(id);
-    expect(after.verifyStatus).toBe('contradicted');
+    // W30-32: a label, never a discount. The score and band stay as priced.
+    expect(after.verifyStatus).toBe('unverified');
+    expect(after.verifyReason).toMatch(/likely false positive\. This is a label only/);
     expect(after).toMatchObject({
       status: before.status,
+      effectiveRisk: before.effectiveRisk,
+      riskBand: before.riskBand,
       dismissReason: before.dismissReason,
       dedupKey: before.dedupKey,
     });
@@ -1025,7 +1029,7 @@ describeIfLiveInfra('the AI judge after a scan (W22-03)', () => {
       // W22-14: no quick first look, so nothing kept beside the verdict.
       for (const id of [a, b, c]) expect((await verdictsOf(id))[0]!.fastPass).toBeNull();
       expect((await verdictsOf(a))[0]).toMatchObject({ pass: 'full', model: 'scripted-model' });
-      expect(await finding(a)).toMatchObject({ verifyStatus: 'contradicted', status: 'open' });
+      expect(await finding(a)).toMatchObject({ verifyStatus: 'unverified', status: 'open' });
       expect((await finding(a)).verifyReason).not.toMatch(/quick first look/);
       expect(await finding(b)).toMatchObject({ verifyStatus: 'confirmed' });
       expect(await finding(c)).toMatchObject({ verifyStatus: 'unverified' });
@@ -1097,7 +1101,7 @@ describeIfLiveInfra('the AI judge after a scan (W22-03)', () => {
         fastPass: null,
       });
       const c = await finding(cleared);
-      expect(c).toMatchObject({ verifyStatus: 'contradicted', status: 'open' });
+      expect(c).toMatchObject({ verifyStatus: 'unverified', status: 'open' });
       expect(c.verifyReason).toMatch(/^On a quick first look \(a smaller, faster model\)/);
       // Escalated: one stored verdict each, the main model's.
       for (const id of [real, unsure, shaky, garbled]) {
@@ -1241,7 +1245,7 @@ describeIfLiveInfra('the AI judge after a scan (W22-03)', () => {
       expect(plain.efforts).toEqual([undefined]);
     });
 
-    it('W30-08: on a hosted 200k model 100 open hits take at most 15 calls; a local model keeps 4 a call', async () => {
+    it('W30-08: on a hosted 200k model 100 open hits take at most 15 calls; a local model keeps 16 a call (W30-32)', async () => {
       const seed = async () => {
         for (let r = 0; r < 4; r++) {
           for (let i = 0; i < 25; i++) {
@@ -1288,7 +1292,7 @@ describeIfLiveInfra('the AI judge after a scan (W22-03)', () => {
       expect(gw.prompts.length).toBeLessThanOrEqual(15);
       expect(gw.hits).toEqual([16, 9, 16, 9, 16, 9, 16, 9]);
 
-      // The same 100 hits on a local model: 4 a call, as before W30-08.
+      // The same 100 hits on a local model: 16 a call since W30-32 (4 before).
       await clear();
       await seed();
       const local = scripted();
@@ -1296,10 +1300,11 @@ describeIfLiveInfra('the AI judge after a scan (W22-03)', () => {
       await processor(local, { config })(job(q2.runId!));
       expect(await judgeOf(q2.runId!)).toMatchObject({
         budget: 'time',
-        batch_size: 4,
+        batch_size: 16,
         judged: 100,
       });
-      expect(local.prompts).toHaveLength(28);
+      // 28 calls at 4 a call; 8 at 16.
+      expect(local.prompts).toHaveLength(8);
     });
 
     it('W30-09: the same rule on the same code takes the remembered verdict with no call, linked to the original', async () => {
@@ -1337,7 +1342,7 @@ describeIfLiveInfra('the AI judge after a scan (W22-03)', () => {
       expect(reused!.citations).toEqual(
         original!.citations.map((c) => ({ ...c, file: 'src/routes/admin.ts', line: c.line + 30 })),
       );
-      expect(await finding(b)).toMatchObject({ verifyStatus: 'contradicted' });
+      expect(await finding(b)).toMatchObject({ verifyStatus: 'unverified' });
       expect((await judgeOf(q2.runId!)).reused).toBe(1);
 
       // A rescan of the unchanged repository that raises the same hit again as a
@@ -1566,7 +1571,7 @@ describeIfLiveInfra('the AI judge after a scan (W22-03)', () => {
       }
       expect((await verdictsOf(x[1]!))[0]!.verdict).toBe('likely_false_positive');
       // Same verify mapping as one hit per call; no status moves.
-      expect(await finding(x[1]!)).toMatchObject({ verifyStatus: 'contradicted', status: 'open' });
+      expect(await finding(x[1]!)).toMatchObject({ verifyStatus: 'unverified', status: 'open' });
       expect(await finding(x[0]!)).toMatchObject({ verifyStatus: 'confirmed', status: 'open' });
       expect(await finding(y[0]!)).toMatchObject({ verifyStatus: 'unverified', status: 'open' });
     });
@@ -1653,7 +1658,7 @@ describeIfLiveInfra('the AI judge after a scan (W22-03)', () => {
         fastPass: { verdict: null, reason: 'rejected', model: null },
       });
       expect(typeof (await fastOf(shaky)).fastPass!.ms).toBe('number');
-      expect(await finding(clear1)).toMatchObject({ verifyStatus: 'contradicted', status: 'open' });
+      expect(await finding(clear1)).toMatchObject({ verifyStatus: 'unverified', status: 'open' });
       expect(await finding(real)).toMatchObject({ verifyStatus: 'confirmed', status: 'open' });
     });
 
