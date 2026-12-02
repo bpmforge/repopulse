@@ -563,7 +563,7 @@ export const ENV_REGISTRY: readonly EnvVar[] = [
     purpose:
       "Short yes/no model calls (the CVE second opinion and the AI judge's verdicts on rule hits) ask the model for no long reasoning (reasoning_effort: none) (W25-19). Measured on LM Studio: one CVE check went from 125 s to 17 s with the same verdict. A model that rejects the field is asked again without it. 'off' sends every call with the model's default reasoning.",
     ifWrong:
-      "Off and a local reasoning model spends minutes thinking on each yes/no verdict, so CVE checks and the judge take hours on a one-slot host; on and a model whose verdicts need long reasoning may judge less carefully (compare on your model before relying on it).",
+      'Off and a local reasoning model spends minutes thinking on each yes/no verdict, so CVE checks and the judge take hours on a one-slot host; on and a model whose verdicts need long reasoning may judge less carefully (compare on your model before relying on it).',
     default: 'on',
   },
   {
@@ -615,6 +615,16 @@ export const ENV_REGISTRY: readonly EnvVar[] = [
     ifWrong:
       'Full is the measured default: on a local 27B model a 3-file pull request took 6 calls and 44 minutes, and found every planted problem. Lower settings answer faster but are not yet measured for what they miss.',
     default: 'full',
+  },
+  {
+    name: 'AI_SMALL_REVIEW_TOKENS',
+    scope: 'worker',
+    required: false,
+    purpose:
+      "A pull request, commit-range or incremental review whose code is at most this many tokens (about 4 characters each) is read in ONE model call with every area's checklist, instead of one call per area (W30-10). 0 turns it off. Larger reviews are unchanged.",
+    ifWrong:
+      'Too high and a big review is crammed into one call, which a smaller model answers less thoroughly; 0 makes every small pull request cost one call per area (six on a typical change). Outside 0-100000 the default is used.',
+    default: '8000',
   },
   {
     name: 'AI_JUDGE_BATCH_SIZE',

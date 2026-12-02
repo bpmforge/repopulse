@@ -1,6 +1,7 @@
 import {
   budgetForContext,
   chunkDiff,
+  estimateTokens,
   type ChunkBudget,
   type SkippedFile,
 } from '../chunker/index.js';
@@ -58,6 +59,17 @@ export interface SpecialistRunDeps {
    * (2026-11-18) it returned an empty list for every call.
    */
   quickReasoning?: 'none' | 'low';
+  /**
+   * W30-10: a review whose code is at most this many tokens is read in ONE
+   * combined call (every planned checklist, the review's own reasoning)
+   * instead of one call per area. Above it nothing changes. Absent or 0 = off.
+   */
+  smallReviewTokens?: number;
+}
+
+/** W30-10: the code a review sends, in tokens (what decides a small review). */
+export function reviewTokens(input: ReviewInput): number {
+  return toDiffFiles(input).reduce((t, f) => t + estimateTokens(f.patch ?? ''), 0);
 }
 
 export interface SpecialistFinding extends Finding {
@@ -104,6 +116,8 @@ export interface SpecialistRunResult {
   combinedLead?: SpecialistId;
   /** W27-05, combined runs only: files in chunks the call budget left out. */
   leftForBudget?: string[];
+  /** W30-10: the review was small enough for one combined call (all areas together). */
+  smallReview?: boolean;
 }
 
 /** Strips a code fence or prose around the JSON object, which models add. */
@@ -169,6 +183,11 @@ export async function runSpecialists(
   };
   const maxCalls = deps.maxCalls ?? Number.POSITIVE_INFINITY;
   if (deps.combined) return runCombined(input, files, plan, result, maxCalls, deps);
+  const small = deps.smallReviewTokens ?? 0;
+  if (small > 0 && reviewTokens(input) <= small) {
+    result.smallReview = true;
+    return runCombined(input, files, plan, result, maxCalls, deps, small);
+  }
   // W27-08: whether a file is an area's kind is decided on the whole file, even
   // when the area then reads only part of it.
   const wholeText = new Map(files.map((f) => [f.path, f.patch]));
@@ -378,6 +397,8 @@ async function runCombined(
   result: SpecialistRunResult,
   maxCalls: number,
   deps: SpecialistRunDeps,
+  /** W30-10: set for a small review: one group, every area, read whole. */
+  smallTokens?: number,
 ): Promise<SpecialistRunResult> {
   const planned: Specialist[] = plan.waves
     .flatMap((w) => w.specialists.map((p) => p.specialist))
@@ -404,29 +425,45 @@ async function runCombined(
   // with reasoning low instead of unbounded.
   const quickCap = Math.ceil(maxCalls / 2);
   const secReasoning = deps.securityReasoning ?? 'low';
-  type Group = { members: Specialist[]; reasoning?: 'none' | 'low' | 'medium'; chunkTokens: number; cap: () => number };
-  const groups: Group[] = [
-    ...(rest.length > 0
+  type Group = {
+    members: Specialist[];
+    reasoning?: 'none' | 'low' | 'medium';
+    chunkTokens: number;
+    cap: () => number;
+  };
+  // W30-10: a small review is ONE group led by security (its route serves the
+  // call), with the review's own reasoning, read in one chunk where it fits.
+  const groups: Group[] =
+    smallTokens !== undefined
       ? [
           {
-            members: rest,
-            reasoning: deps.quickReasoning ?? ('none' as const),
-            chunkTokens: COMBINED_QUICK_CHUNK_TOKENS,
-            cap: () => Math.min(maxCalls, quickCap),
-          },
-        ]
-      : []),
-    ...(security.length > 0
-      ? [
-          {
-            members: security,
-            ...(secReasoning === 'full' ? {} : { reasoning: secReasoning }),
-            chunkTokens: COMBINED_CHUNK_TOKENS,
+            members: [...security, ...rest],
+            chunkTokens: Math.max(COMBINED_CHUNK_TOKENS, smallTokens),
             cap: () => maxCalls,
           },
         ]
-      : []),
-  ];
+      : [
+          ...(rest.length > 0
+            ? [
+                {
+                  members: rest,
+                  reasoning: deps.quickReasoning ?? ('none' as const),
+                  chunkTokens: COMBINED_QUICK_CHUNK_TOKENS,
+                  cap: () => Math.min(maxCalls, quickCap),
+                },
+              ]
+            : []),
+          ...(security.length > 0
+            ? [
+                {
+                  members: security,
+                  ...(secReasoning === 'full' ? {} : { reasoning: secReasoning }),
+                  chunkTokens: COMBINED_CHUNK_TOKENS,
+                  cap: () => maxCalls,
+                },
+              ]
+            : []),
+        ];
   const state: CombinedState = {
     answered: false,
     firstCallError: null,

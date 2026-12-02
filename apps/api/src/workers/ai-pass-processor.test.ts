@@ -26,6 +26,7 @@ import {
   FIRST_LOOK_MAX_CALLS,
   firstLookMaxCalls,
   reviewReasoning,
+  smallReviewTokens,
   firstLookQuickReasoning,
   firstLookSecurityReasoning,
   type AiPassDeps,
@@ -1572,6 +1573,42 @@ describeIfLiveInfra('the AI pass processor (W19-09)', () => {
     const raised = await aiFindings();
     expect(raised.length).toBeGreaterThan(0);
     expect(raised.every((f) => f.pullRequestId === pr!.id)).toBe(true);
+  });
+
+  it('a small pull request is one model call with every area (W30-10); AI_SMALL_REVIEW_TOKENS=0 restores one call per area', async () => {
+    const reviewCalls = async () => {
+      const runId = await newDiffRun();
+      const { d, gw } = deps({ loadDiff: async () => okDiff() });
+      expect((await aiPassProcessor(d)(job(runId))).status).toBe('succeeded');
+      const run = await runOf(runId);
+      return {
+        calls: gw.calls.filter((c) => c.role !== 'triage'),
+        combined: (run.specialists as { combined?: { smallReview?: boolean } }).combined,
+      };
+    };
+    const small = await reviewCalls();
+    expect(small.calls).toHaveLength(1);
+    expect(small.calls[0]!.prompt).toContain('## Checklist: security');
+    expect(small.combined).toMatchObject({ smallReview: true });
+    const before = process.env.AI_SMALL_REVIEW_TOKENS;
+    process.env.AI_SMALL_REVIEW_TOKENS = '0';
+    try {
+      const perArea = await reviewCalls();
+      expect(perArea.calls.length).toBeGreaterThan(1);
+      expect(perArea.combined).toBeUndefined();
+    } finally {
+      if (before === undefined) delete process.env.AI_SMALL_REVIEW_TOKENS;
+      else process.env.AI_SMALL_REVIEW_TOKENS = before;
+    }
+  });
+
+  it('reads AI_SMALL_REVIEW_TOKENS: a whole number 0-100000, else 8000', () => {
+    expect(smallReviewTokens({})).toBe(8000);
+    expect(smallReviewTokens({ AI_SMALL_REVIEW_TOKENS: '0' })).toBe(0);
+    expect(smallReviewTokens({ AI_SMALL_REVIEW_TOKENS: '20000' })).toBe(20000);
+    for (const bad of ['-1', '1.5', 'big', '100001']) {
+      expect(smallReviewTokens({ AI_SMALL_REVIEW_TOKENS: bad })).toBe(8000);
+    }
   });
 
   it('a commit-range pass passes the base and head through and records them', async () => {

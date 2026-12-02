@@ -138,6 +138,22 @@ export function reviewReasoning(
   return v === 'medium' || v === 'low' ? v : 'full';
 }
 
+/** W30-10: the default size (tokens of code) under which a review is one combined call. */
+export const SMALL_REVIEW_TOKENS_DEFAULT = 8_000;
+
+/**
+ * W30-10: AI_SMALL_REVIEW_TOKENS. A pull request, commit-range or incremental
+ * review whose code is at most this many tokens is read in one call with every
+ * area's checklist instead of one call per area. 0 turns it off; anything that
+ * is not a whole number from 0 to 100000 is the default.
+ */
+export function smallReviewTokens(env: Record<string, string | undefined>): number {
+  const raw = (env.AI_SMALL_REVIEW_TOKENS ?? '').trim();
+  if (raw === '') return SMALL_REVIEW_TOKENS_DEFAULT;
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= 0 && n <= 100_000 ? n : SMALL_REVIEW_TOKENS_DEFAULT;
+}
+
 /** W27-16: FIRST_LOOK_CALLS = 1 to 30 model calls for a first look (default FIRST_LOOK_MAX_CALLS). */
 export function firstLookMaxCalls(env: Record<string, string | undefined>): number {
   const n = Number((env.FIRST_LOOK_CALLS ?? '').trim());
@@ -825,6 +841,11 @@ export function aiPassProcessor(deps: AiPassDeps) {
               quickReasoning: firstLookQuickReasoning(globalThis.process.env),
             }
           : {}),
+        // W30-10: a small pull request or incremental review is one call.
+        ...(!firstLook &&
+        (input.kind === 'diff' || incremental !== null || pathsIncremental !== null)
+          ? { smallReviewTokens: smallReviewTokens(globalThis.process.env) }
+          : {}),
         prTitle: promptTitle,
         // W30-12: the initiator names the step, for the per-step call log.
         meta: {
@@ -845,7 +866,13 @@ export function aiPassProcessor(deps: AiPassDeps) {
           failures: spec.failures,
           rejected: spec.rejected.length,
           ...(spec.combinedLead
-            ? { combined: { lead: spec.combinedLead, leftForBudget: spec.leftForBudget ?? [] } }
+            ? {
+                combined: {
+                  lead: spec.combinedLead,
+                  leftForBudget: spec.leftForBudget ?? [],
+                  ...(spec.smallReview ? { smallReview: true } : {}),
+                },
+              }
             : {}),
           filesRead,
           ...(filesSkipped ? { filesSkipped } : {}),
@@ -1053,7 +1080,13 @@ export function aiPassProcessor(deps: AiPassDeps) {
           failures: spec.failures,
           rejected: spec.rejected.length,
           ...(spec.combinedLead
-            ? { combined: { lead: spec.combinedLead, leftForBudget: spec.leftForBudget ?? [] } }
+            ? {
+                combined: {
+                  lead: spec.combinedLead,
+                  leftForBudget: spec.leftForBudget ?? [],
+                  ...(spec.smallReview ? { smallReview: true } : {}),
+                },
+              }
             : {}),
           filesRead,
           ...(filesSkipped ? { filesSkipped } : {}),

@@ -178,6 +178,22 @@ describe('AiPassPanel', () => {
     expect(line).toMatch(/A full pass reviews them/);
   });
 
+  it('says a small change was reviewed in one call, not that it was a first look (W30-10)', () => {
+    state.runs = [
+      run({
+        specialists: {
+          usage: { security: { calls: 1, findings: 1 } },
+          combined: { lead: 'security', leftForBudget: [], smallReview: true },
+        },
+      } as Partial<AiPassRun>),
+    ];
+    render(<AiPassPanel repoId="3" />);
+    expect(screen.getByTestId('ai-pass-small-review').textContent).toMatch(
+      /every checklist reviewed it together in one model call/,
+    );
+    expect(screen.queryByTestId('ai-pass-combined')).toBeNull();
+  });
+
   it('shows no combined line for an ordinary pass', () => {
     state.runs = [run()];
     render(<AiPassPanel repoId="3" />);

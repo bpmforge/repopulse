@@ -361,7 +361,11 @@ function RunRow({
               dimensions.
             </li>
           ) : null}
-          {run.specialists?.combined ? (
+          {run.specialists?.combined?.smallReview ? (
+            <li data-testid="ai-pass-small-review">
+              A small change: every checklist reviewed it together in one model call.
+            </li>
+          ) : run.specialists?.combined ? (
             <li data-testid="ai-pass-combined">
               A quick first look: security read its code first, then one combined review covered the
               other checklists.

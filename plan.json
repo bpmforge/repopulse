@@ -1045,7 +1045,13 @@
       "write_scope": [
         "packages/analysis/src/specialists",
         "apps/api/src/workers/ai-pass-processor.ts",
-        "plan.json"
+        "plan.json",
+        "apps/api/src/workers/ai-pass-processor.test.ts",
+        "apps/api/src/routes/setup/env-registry.ts",
+        "docs/CONFIG.md",
+        "apps/web/src/widgets/repo/AiPassPanel.tsx",
+        "apps/web/src/widgets/repo/AiPassPanel.test.tsx",
+        "apps/web/src/widgets/findings/aiContracts.ts"
       ],
       "depends_on": [],
       "acceptance": [

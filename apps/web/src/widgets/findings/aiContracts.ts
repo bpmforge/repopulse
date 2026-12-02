@@ -183,7 +183,8 @@ export interface AiPassRun {
      * is the specialist whose model served it; `leftForBudget` the files in
      * chunks its small call budget did not reach.
      */
-    combined?: { lead: string; leftForBudget: string[] };
+    /** W30-10: smallReview = a small change read in one call with every checklist. */
+    combined?: { lead: string; leftForBudget: string[]; smallReview?: boolean };
     /** Specialists whose answer was malformed even after a retry, or that timed out or errored, with the paths they were given and why. */
     failures?: { specialist: string; paths: string[]; error: string }[];
     /** Findings the evidence validator refused (a quote not in the source, a line out of range). */
