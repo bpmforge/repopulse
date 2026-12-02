@@ -16,6 +16,7 @@ import { sendProblem } from '../../lib/problem.js';
 import { scannerRuns } from '../../lib/scan-schedule.js';
 import vexRoutes from './vex.js';
 import externalFindingsRoutes from './external.js';
+import aiInventoryRoutes from './ai-inventory.js';
 
 // Security posture API (W8-10, SECURITY_SUITE.md §5, FR-SEC-10 / NFR-15).
 //
@@ -265,6 +266,8 @@ export default async function securityRoutes(
   // W18-24. Same reasoning: external scanner results are part of the security
   // surface, so their upload is wired beside it.
   await app.register(externalFindingsRoutes, { db });
+  // W30-05: the AI inventory register.
+  await app.register(aiInventoryRoutes, { db });
 
   /** GET /repos/:repoId/security — the Security tab's whole payload. */
   app.get<{ Params: { repoId: string } }>('/repos/:repoId/security', async (request, reply) => {

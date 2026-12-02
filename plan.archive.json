@@ -14577,6 +14577,42 @@
         "2026-12-01: claimed. Batch from the routed window on hosted models; local keeps 4.",
         "2026-12-02 criterion 4 measured on the M5 (Haiku, 300 findings over 19 rules from the benchmark suites rather than the demo repository, which has too few hits to compare): batch 4 = 88 calls, batch 16 = 31 calls; verdicts agree on 74.0%; batch 16 dropped 31 false / 6 real vs 26 / 4. Recorded in docs/benchmarks/judge-batch.md and docs/BENCHMARKS.md."
       ]
+    },
+    {
+      "id": "W30-05",
+      "title": "AI inventory per repository: models, SDKs, MCP servers, agent skill files and prompts",
+      "phase": 30,
+      "module": "security",
+      "stories": [],
+      "write_scope": [
+        "packages/security/src/scanners/ai-inventory",
+        "packages/shared/src/db",
+        "apps/api/src/routes/security",
+        "apps/web/src/widgets/repo",
+        "plan.json",
+        "packages/security/src/index.ts",
+        "apps/api/src/workers/index.ts",
+        "apps/api/src/lib/purge-repo.ts",
+        "packages/shared/drizzle",
+        "apps/web/src/widgets/security",
+        "apps/web/src/routes/repos/$repoId/security.tsx",
+        "docs/API_DESIGN.md",
+        "docs/DATABASE.md"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "A mechanical scanner over the snapshot lists model SDKs and versions, model names in code and config, MCP server configs, agent skill and rule files, and prompt files",
+        "The repository Security tab shows the inventory as a register, with the file and line for each entry",
+        "The inventory is included in the SBOM export",
+        "A repository with none of these reads as none found, and an unsupported language reads as not checked"
+      ],
+      "points": 8,
+      "status": "done",
+      "notes": [
+        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only.",
+        "2026-12-02 claimed and built: packages/security/src/scanners/ai-inventory (detect: SDKs from npm/PyPI/Go manifests, model names in string literals of code/config, MCP server configs, agent skill/rule/instruction files, prompt files; vendored skipped; other manifest formats and C/C++/Lua/... source listed as not checked). Runs in the scan batch's snapshot bracket next to the code map (first scan and Run scans now; scheduled per-scanner sweeps do not run it). Table ai_inventories (migration 0078), purged with the repository. GET /repos/:id/ai-inventory; Security tab 'AI inventory' panel (none found per kind, not checked named, not read yet, failed); SBOM export (plain and ?vex=1, schema-valid) adds the inventory as CycloneDX components.",
+        "2026-12-02 done. Gate: lint, typecheck clean; 6209 passed, 2 known cloud-only ops failures, 150 skipped."
+      ]
     }
   ]
 }

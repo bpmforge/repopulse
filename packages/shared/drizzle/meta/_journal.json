@@ -512,6 +512,13 @@
       "when": 1794800012000,
       "tag": "0077_patch_source",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1794800013000,
+      "tag": "0078_ai_inventory",
+      "breakpoints": true
     }
   ]
 }

@@ -830,32 +830,6 @@
       ]
     },
     {
-      "id": "W30-05",
-      "title": "AI inventory per repository: models, SDKs, MCP servers, agent skill files and prompts",
-      "phase": 30,
-      "module": "security",
-      "stories": [],
-      "write_scope": [
-        "packages/security/src/scanners/ai-inventory",
-        "packages/shared/src/db",
-        "apps/api/src/routes/security",
-        "apps/web/src/widgets/repo",
-        "plan.json"
-      ],
-      "depends_on": [],
-      "acceptance": [
-        "A mechanical scanner over the snapshot lists model SDKs and versions, model names in code and config, MCP server configs, agent skill and rule files, and prompt files",
-        "The repository Security tab shows the inventory as a register, with the file and line for each entry",
-        "The inventory is included in the SBOM export",
-        "A repository with none of these reads as none found, and an unsupported language reads as not checked"
-      ],
-      "points": 8,
-      "status": "todo",
-      "notes": [
-        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only."
-      ]
-    },
-    {
       "id": "W30-06",
       "title": "Model cost rules in shadow: wasted model calls in the customer's code",
       "phase": 30,

@@ -67,6 +67,7 @@ import {
   runDependencyScan,
   runImageScan,
   runLoggingScan,
+  inventorySnapshot,
   runPerfScan,
   snapshotForScan,
   snapshotOrProvided,
@@ -651,6 +652,20 @@ async function main(): Promise<void> {
               }
             } catch (err) {
               log.warn({ err, repoId }, '[worker] code map not built');
+            }
+            // W30-05: the AI inventory, from the same tree in the same
+            // bracket. Names, versions, paths and lines only; never source.
+            try {
+              const inv = await inventorySnapshot({
+                db,
+                workspaceId,
+                repoId,
+                commitSha,
+                dir: snapshot.dir,
+              });
+              log.info({ repoId, ...inv }, '[worker] AI inventory read');
+            } catch (err) {
+              log.warn({ err, repoId }, '[worker] AI inventory not stored');
             }
           },
         },

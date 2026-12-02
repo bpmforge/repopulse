@@ -6,6 +6,7 @@ import { ScannerStatusList, ScanToolingNote } from '../../../widgets/security/Sc
 import { RunScanButton } from '../../../widgets/security/RunScanButton.js';
 import { SarifImport } from '../../../widgets/security/SarifImport.js';
 import { LicensesPanel } from '../../../widgets/security/LicensesPanel.js';
+import { AiInventoryPanel } from '../../../widgets/security/AiInventoryPanel.js';
 import { ChainsPanel } from '../../../widgets/security/ChainsPanel.js';
 import { CoverageMap } from '../../../widgets/trust/CoverageMap.js';
 // W8-14. OUT OF THAT TICKET'S DECLARED WRITE SCOPE and mounted anyway: a
@@ -400,6 +401,11 @@ function SecurityTab() {
       {/* W20-08 (UX_TODO FND-18): license findings and the policy behind them. */}
       <WidgetFrame title="Licenses" state="ready" testId="security-licenses">
         <LicensesPanel repoId={repoId} />
+      </WidgetFrame>
+
+      {/* W30-05: what AI this repository uses, as a register. */}
+      <WidgetFrame title="AI inventory" state="ready" testId="security-ai-inventory">
+        <AiInventoryPanel repoId={repoId} />
       </WidgetFrame>
 
       {/* W20-03 (UX_TODO FND-06): the OpenVEX export and the NOTICE-style

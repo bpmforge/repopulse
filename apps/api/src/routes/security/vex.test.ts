@@ -274,12 +274,11 @@ describeIfLiveInfra('VEX routes (W8-14, FR-SEC-14)', () => {
     await db.delete(security.vexStatements).where(eq(security.vexStatements.repoId, repoId));
     await db.delete(read.findings).where(eq(read.findings.repoId, repoId));
     await db.delete(security.sboms).where(eq(security.sboms.repoId, repoId));
+    await db.delete(security.aiInventories).where(eq(security.aiInventories.repoId, repoId));
     await db.delete(security.scanRuns).where(eq(security.scanRuns.repoId, repoId));
     await db.delete(core.repos).where(eq(core.repos.id, repoId));
     await db.delete(core.forgeConnections).where(eq(core.forgeConnections.id, connectionId));
-    await db
-      .delete(core.workspaceMembers)
-      .where(eq(core.workspaceMembers.userId, triagerUserId));
+    await db.delete(core.workspaceMembers).where(eq(core.workspaceMembers.userId, triagerUserId));
     await app.close();
     await new Promise<void>((r) => githubMock.close(() => r()));
   });
@@ -465,6 +464,65 @@ describeIfLiveInfra('VEX routes (W8-14, FR-SEC-14)', () => {
     });
     expect(res.statusCode).toBe(200);
     expect(res.json()['vulnerabilities']).toBeUndefined();
+  });
+
+  // W30-05: the AI inventory register, and the same inventory in the SBOM.
+  it('the AI inventory reads not scanned, then the stored register, and joins the SBOM export', async () => {
+    const get = () =>
+      app.inject({
+        method: 'GET',
+        url: `/api/v1/repos/${repoId}/ai-inventory`,
+        cookies: { repopulse_sid: cookie },
+      });
+    expect((await get()).json()).toMatchObject({ status: 'not_scanned', entries: [] });
+    await db.insert(security.aiInventories).values({
+      workspaceId,
+      repoId,
+      commitSha: 'w8-14-sha',
+      status: 'succeeded',
+      version: 'ai_inventory.v1',
+      entries: [
+        { kind: 'sdk', name: 'openai', detail: '^4.20.0', file: 'package.json', line: 4 },
+        { kind: 'model', name: 'gpt-4o-mini', detail: 'OpenAI', file: 'src/ai.ts', line: 2 },
+        { kind: 'mcp', name: 'github', detail: 'local: npx', file: '.mcp.json', line: 3 },
+        { kind: 'agent', name: 'Agent skill', detail: null, file: 'skills/x/SKILL.md', line: 1 },
+      ],
+      checked: ['model names in code and config string literals'],
+      notChecked: [{ what: 'SDKs declared in Gradle', reason: 'not read' }],
+      filesRead: 12,
+    });
+    const reg = (await get()).json();
+    expect(reg).toMatchObject({ status: 'scanned', commit_sha: 'w8-14-sha' });
+    expect(reg.entries).toHaveLength(4);
+    expect(reg.not_checked).toEqual([{ what: 'SDKs declared in Gradle', reason: 'not read' }]);
+
+    const res = await app.inject({
+      method: 'GET',
+      url: `/api/v1/repos/${repoId}/sbom?vex=1`,
+      cookies: { repopulse_sid: cookie },
+    });
+    expect(res.statusCode).toBe(200);
+    const document = res.json() as {
+      components: { type: string; name: string; properties?: unknown[] }[];
+    };
+    expect(validateAgainstSchema(schemaRegistry(), CYCLONEDX_SCHEMA, document)).toEqual([]);
+    const ai = document.components.filter((c) =>
+      (c.properties ?? []).some(
+        (p) => (p as { name: string }).name === 'repopulse:ai-inventory:kind',
+      ),
+    );
+    expect(ai.map((c) => [c.type, c.name])).toEqual([
+      ['library', 'openai'],
+      ['machine-learning-model', 'gpt-4o-mini'],
+      ['application', 'github'],
+      ['file', 'skills/x/SKILL.md'],
+    ]);
+    const plain = await app.inject({
+      method: 'GET',
+      url: `/api/v1/repos/${repoId}/sbom`,
+      cookies: { repopulse_sid: cookie },
+    });
+    expect(JSON.stringify(plain.json())).toContain('repopulse:ai-inventory:location');
   });
 
   it('exports a NOTICE-style attribution grouped by license', async () => {
