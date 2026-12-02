@@ -126,7 +126,8 @@ describe('D9a: RepoPulse holds no forge write scope (W18-18)', () => {
   });
 
   it('the CI token kind has no write scope to grant', () => {
-    expect([...core.CI_TOKEN_SCOPES]).toEqual(['pr_findings:read']);
+    // W30-01 added the coding agent's MCP read scope; still nothing that writes.
+    expect([...core.CI_TOKEN_SCOPES]).toEqual(['pr_findings:read', 'mcp:read']);
     for (const s of core.CI_TOKEN_SCOPES) expect(s).toMatch(/:read$/);
   });
 
@@ -136,6 +137,9 @@ describe('D9a: RepoPulse holds no forge write scope (W18-18)', () => {
       'apps/api/src/routes/pulls/new-findings.ts',
       'apps/api/src/routes/admin/ci-tokens/index.ts',
       'apps/api/src/lib/ci-token.ts',
+      // W30-01: the MCP endpoint reads our database only.
+      'apps/api/src/routes/mcp/index.ts',
+      'apps/api/src/routes/mcp/tools.ts',
     ]) {
       expect(read(rel)).not.toMatch(/from '@repopulse\/forge/);
     }

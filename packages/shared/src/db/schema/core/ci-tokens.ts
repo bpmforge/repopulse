@@ -19,8 +19,11 @@ import { users } from './users.js';
 // there is no dictionary to slow down, and lookup must be by equality on an
 // indexed column, which a salted KDF cannot offer.
 
-/** The scopes a CI token can carry. Read-only by construction: there is no write scope to add. */
-export const CI_TOKEN_SCOPES = ['pr_findings:read'] as const;
+/**
+ * The scopes a CI token can carry. Read-only by construction: there is no write scope to add.
+ * W30-01: `mcp:read` is a coding agent's token for the read-only MCP endpoint.
+ */
+export const CI_TOKEN_SCOPES = ['pr_findings:read', 'mcp:read'] as const;
 export type CiTokenScope = (typeof CI_TOKEN_SCOPES)[number];
 
 export const ciTokens = pgTable(

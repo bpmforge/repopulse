@@ -14396,6 +14396,47 @@
         "Filed 2026-12-01 from the product review Part 3 and Brad's decisions that day (\"do all recommended\", then \"yes\" to the judge skip). Not started; tickets only.",
         "2026-12-02 done: verified_patches.proof_level (0075; existing kept fixes backfilled to rule_cleared, and proofLevelOf reads NULL as the first level). Words from packages/shared/src/proof-level.ts on the finding page (badge 'Fix: rule no longer matches'), the fixes list, Settings > Verified fixes ('kept: ...'), the CI API and repopulse CLI comment/SARIF (fix.proof), and the security posture report (new Fix column). Only rule_cleared is assigned today: second_check and ci_tests are named and stored but nothing earns them yet (W30-31 / a CI result route would). Gate: lint, typecheck clean; 6148 passed, 2 known cloud-only ops failures, 150 skipped."
       ]
+    },
+    {
+      "id": "W30-01",
+      "title": "Read-only MCP server: findings, verified patch, repo rules and risk context",
+      "phase": 30,
+      "module": "api",
+      "stories": [],
+      "write_scope": [
+        "apps/api/src/routes/mcp",
+        "apps/api/src/plugins",
+        "docs/CI_INTEGRATION.md",
+        "docs/API_DESIGN.md",
+        "plan.json",
+        "apps/api/package.json",
+        "pnpm-lock.yaml",
+        "docs/TECH_STACK.md",
+        "packages/shared/src/db/schema/core/ci-tokens.ts",
+        "packages/shared/drizzle",
+        "apps/api/src/lib/ci-token.ts",
+        "apps/api/src/routes/admin/ci-tokens",
+        "apps/api/src/routes/pulls/pulls.test.ts",
+        "apps/web/src/routes/admin/ci-tokens.tsx",
+        "apps/web/src/routes/admin/ci-tokens.test.tsx",
+        "apps/api/test/security/no-forge-write-scope.test.ts"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "An MCP endpoint served by the API answers four tools: findings (by file, pull request or commit), verified_patch (by finding), repo_rules and risk_context (by file)",
+        "It authenticates with a read-only token from Settings, is workspace-filtered on every query, and reads only our database",
+        "The MCP protocol version and SDK are verified against current documentation and recorded in docs/TECH_STACK.md",
+        "Nothing in this ticket writes to a customer repository, posts a comment or sets a status (D9a)",
+        "A documented setup for one coding agent is run end to end against the demo stack"
+      ],
+      "points": 8,
+      "status": "done",
+      "notes": [
+        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only.",
+        "Sits next to N-7 (no IDE plugin). It is a pull API like repopulse check, not an editor client. Confirm with Brad before starting.",
+        "Confirmed by Brad 2026-12-01 (\"do all recommended\"): the MCP server goes ahead as a pull API.",
+        "2026-12-02 done: POST /api/v1/mcp (MCP Streamable HTTP, stateless JSON, @modelcontextprotocol/sdk 1.32.2, protocol 2025-11-25) with findings, verified_patch, repo_rules, risk_context. Auth: new read-only token scope mcp:read from Settings > CI tokens (migration 0076); the token can call only /mcp (route walk), every query is workspace and repo_ids filtered, reads only Postgres. Criterion 5: run end to end with Claude Code 2.1.334 against the demo stack (DEMO_MODE, cloud) on 2026-12-02; all four tools answered. Gate: lint, typecheck clean; 6159 passed, 2 known cloud-only ops failures, 150 skipped."
+      ]
     }
   ]
 }

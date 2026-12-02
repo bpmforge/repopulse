@@ -460,6 +460,33 @@ describeIfLiveInfra('CI pull: PR findings API + read-only CI token (W18-18)', ()
     }
   });
 
+  // W30-01: the only other scope is the read-only MCP one; anything else is refused.
+  it('mints an mcp:read token for a coding agent, and refuses any other scope', async () => {
+    const mcp = await app.inject({
+      method: 'POST',
+      url: '/api/v1/admin/ci-tokens',
+      headers: XRW,
+      cookies: { repopulse_sid: adminCookie },
+      payload: { name: 'agent', scope: 'mcp:read', repo_ids: [repoA], expires_in_days: 1 },
+    });
+    expect(mcp.statusCode).toBe(201);
+    expect(mcp.json().scope).toBe('mcp:read');
+    // An MCP token cannot read the CI pull route either.
+    const pr = await get(findingsUrl(repoA), { token: mcp.json().token as string });
+    expect(pr.statusCode).toBe(403);
+    await db.delete(core.ciTokens).where(eq(core.ciTokens.id, mcp.json().id as number));
+    for (const scope of ['admin:write', 'pr_findings:write', 7]) {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/api/v1/admin/ci-tokens',
+        headers: XRW,
+        cookies: { repopulse_sid: adminCookie },
+        payload: { name: 'bad', scope, repo_ids: [repoA] },
+      });
+      expect(res.statusCode).toBe(400);
+    }
+  });
+
   it('an admin mints a token: shown once, hashed at rest, audited without the secret', async () => {
     const res = await app.inject({
       method: 'POST',

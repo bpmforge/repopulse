@@ -104,7 +104,12 @@ export async function resolveCiToken(
  */
 declare module 'fastify' {
   interface FastifyContextConfig {
-    ciToken?: { scope: CiTokenScope };
+    /**
+     * `rpcRead` (W30-01): the route is a POST that only READS, because its
+     * protocol carries every call in a POST body (MCP's JSON-RPC). Without it
+     * a token may call GET and HEAD only.
+     */
+    ciToken?: { scope: CiTokenScope; rpcRead?: true };
   }
   interface FastifyRequest {
     /** Set only when the request authenticated with a CI token instead of a session. */

@@ -306,3 +306,37 @@ The response is `{pull, head, items, next_cursor}`. Each item carries `severity`
 response also includes pre-existing findings in files the PR touches. The full
 contract is in API_DESIGN.md "CI pull", and the live schema is served at
 `/api/v1/openapi.json`.
+
+## 7. Coding agents over MCP (W30-01)
+
+A coding agent can ask Repo Pulse the same questions a person asks the app: what
+is open in this file, pull request or commit; is there a proven fix for this
+finding; what does this repository enforce; how risky is this file to change.
+It is a pull API, like `repopulse check`: Repo Pulse reads its own database and
+answers. Nothing here writes to a repository, posts a comment or sets a status.
+
+1. In **Settings → CI tokens**, create a token, choose **A coding agent**, and
+   tick the repositories it may read. An `mcp:read` token can call the MCP
+   endpoint and nothing else; it cannot read the CI pull route either.
+2. Point the agent at `https://<your Repo Pulse>/api/v1/mcp` with the token as a
+   bearer header. For Claude Code:
+
+   ```bash
+   claude mcp add --transport http repopulse https://repopulse.example.com/api/v1/mcp \
+     --header "Authorization: Bearer $REPOPULSE_MCP_TOKEN"
+   ```
+
+   Any MCP client that speaks Streamable HTTP works the same way.
+
+The four tools:
+
+| Tool | Arguments | Answers |
+|---|---|---|
+| `findings` | `repo` ("org/name"), and one of `file`, `pull_request`, `commit` (or none for the riskiest open findings) | Open findings with evidence, how to fix, and a ready fix named by its level of proof |
+| `verified_patch` | `finding_id` | The proven fix as a diff, its level of proof in words, and the commit it was made against. You apply it with `git apply`; Repo Pulse never does |
+| `repo_rules` | `repo` | The scanners that run, and the rules holding findings open, each with an example and how to fix it |
+| `risk_context` | `repo`, `file` | Churn over 90 days, owners, open findings by severity, and findings fixed or dismissed there before |
+
+Run end to end on 2026-12-02 with Claude Code 2.1.334 against the demo stack:
+the agent listed the three open findings in `acme/payments`, then called
+`risk_context`, `repo_rules` and `verified_patch` and summarised each answer.

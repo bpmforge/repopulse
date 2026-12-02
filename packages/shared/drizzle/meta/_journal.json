@@ -498,6 +498,13 @@
       "when": 1794800010000,
       "tag": "0075_patch_proof_level",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1794800011000,
+      "tag": "0076_ci_token_mcp_scope",
+      "breakpoints": true
     }
   ]
 }
