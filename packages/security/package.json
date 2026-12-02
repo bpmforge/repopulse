@@ -19,7 +19,9 @@
     "reach:generate": "node --import tsx src/validation/generate-reach-pack.ts",
     "starter-set": "node --import tsx src/rules/starter-set-cli.ts",
     "hand-checked": "node --import tsx src/rules/hand-checked-cli.ts",
-    "bench:batch-agreement": "node --import tsx src/benchmark/batch-agreement-cli.ts"
+    "bench:batch-agreement": "node --import tsx src/benchmark/batch-agreement-cli.ts",
+    "bench:fixer": "node --import tsx src/benchmark/fixer-cli.ts",
+    "bench:prepare-fix-pairs": "node --import tsx src/benchmark/prepare-fix-pairs.ts"
   },
   "dependencies": {
     "@repopulse/analysis": "workspace:*",

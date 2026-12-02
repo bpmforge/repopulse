@@ -977,7 +977,8 @@
         "docs/BENCHMARKS.md",
         "plan.json",
         "packages/security/package.json",
-        "docs/benchmarks"
+        "docs/benchmarks",
+        "docs/RELEASE.md"
       ],
       "depends_on": [
         "W30-23"
@@ -991,7 +992,8 @@
       "status": "in_progress",
       "notes": [
         "Filed 2026-12-01 from the product review Part 3 and Brad's decisions that day (\"do all recommended\", then \"yes\" to the judge skip). Not started; tickets only.",
-        "Claimed 2026-12-02 (build thread). Juliet/OWASP true positives first (pinned, public domain/GPL suites already in the benchmark); a pair-manifest format for real CVE fixes, filled on the Mac where commit ids can be read, per the recommended option on the open decision card."
+        "Claimed 2026-12-02 (build thread). Juliet/OWASP true positives first (pinned, public domain/GPL suites already in the benchmark); a pair-manifest format for real CVE fixes, filled on the Mac where commit ids can be read, per the recommended option on the open decision card.",
+        "2026-12-02 harness built: src/benchmark/fixer.ts + bench:fixer (prompt, shape gate, guards, parse, re-scan through the local opengrep/semgrep, second check with a non-drafting checker model), fix-pairs manifest + bench:prepare-fix-pairs for real CVE pairs (full commit ids, licence, sha256 pin), docs/benchmarks/fixer.{json,md} per model, RELEASE.md step 4. First run, change suite only (Haiku draft, Sonnet check): 15 cases, 11 kept (73%), 9 at second_check (60%). Brad chose 'Both, Juliet first'. Open: Juliet + OWASP run on the Mac (cloud cannot download them), then pick and pin real CVE pairs there."
       ]
     },
     {

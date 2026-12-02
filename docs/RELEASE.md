@@ -52,6 +52,10 @@ enforces it; the enforcing file is named so the step is never done from memory.
    `pnpm --filter @repopulse/security starter-set` (read its diff: it decides which rules are on
    by default) — and update `apps/web/src/routes/about.test.tsx`; the full `pnpm test` fails on
    all three otherwise (it did for 0.2.0).
+   Then the fixer benchmark (W30-26): `bench:prepare-fix-pairs`, then
+   `bench:fixer --cli haiku --checker-cli sonnet` (and once per other drafting model
+   measured), and commit `docs/benchmarks/fixer.{json,md}` with the release. Its table is
+   the published share of fixes reaching each proof level per language and model.
 5. **Bump the version** in the root and all ten workspace `package.json` files and in
    `README.md` (the bundle file names). Commit `chore(release): vX.Y.Z`.
 6. **Build the bundles** on a host with Podman: `deploy/bundle.sh --version=X.Y.Z` once per
