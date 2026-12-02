@@ -134,6 +134,7 @@ export {
   FACTS_RULEPACK_FILE,
 } from './index/facts.js';
 export type { CodeFact, FactKind, FactsRun } from './index/facts.js';
+export { graphContextOf, GRAPH_CALLERS_SHOWN, GRAPH_CALLEES_SHOWN } from './index/graph-context.js';
 export * from './eval/index.js';
 export * from './rules/triage-clusters.js';
 export * from './rules/judge-record.js';

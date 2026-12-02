@@ -1,6 +1,14 @@
 import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import type { Job } from 'bullmq';
-import { core, facts, read, safeErrorText, type Database } from '@repopulse/shared';
+import {
+  core,
+  createLogger,
+  facts,
+  read,
+  safeErrorText,
+  security,
+  type Database,
+} from '@repopulse/shared';
 import {
   contentHash,
   contextWindowForRole,
@@ -35,6 +43,7 @@ import {
 } from '@repopulse/insights';
 import {
   TRIAGE_TOP_N,
+  graphContextOf,
   parseContextPacket,
   runTriage,
   type SecondCheckAsk,
@@ -1708,7 +1717,7 @@ async function triageStep(a: {
   }
 
   const byKey = new Map(scoped.map((r) => [r.dedupKey, r]));
-  const candidates: TriageCandidate[] = scoped.map(triageCandidateOf);
+  const candidates: TriageCandidate[] = await triageCandidatesWithMap(db, scoped);
 
   const result = await runTriage(candidates, {
     gateway: a.wg.gateway,
@@ -1914,6 +1923,58 @@ export function triageCandidateOf(r: typeof read.findings.$inferSelect): TriageC
   };
 }
 
+const log = createLogger({ name: 'repopulse-ai-pass' });
+
+/**
+ * W22-02 slice 2: the candidates with what the code map knows about each
+ * flagged line (graph callers and callees, route and guard facts). The map is
+ * read, never built here; no map, a missing file or a failed read leaves that
+ * hit with its stored context alone, as before.
+ */
+export async function triageCandidatesWithMap(
+  db: Database,
+  rows: readonly (typeof read.findings.$inferSelect)[],
+): Promise<TriageCandidate[]> {
+  const runIds = [
+    ...new Set(rows.flatMap((r) => [r.lastSeenScanRunId ?? r.scanRunId ?? []].flat())),
+  ];
+  const commits = new Map<number, string>();
+  if (runIds.length > 0 && rows.length > 0) {
+    const found = await db
+      .select({ id: security.scanRuns.id, commitSha: security.scanRuns.commitSha })
+      .from(security.scanRuns)
+      .where(
+        and(
+          eq(security.scanRuns.workspaceId, rows[0]!.workspaceId),
+          inArray(security.scanRuns.id, runIds),
+        ),
+      );
+    for (const f of found) commits.set(f.id, f.commitSha);
+  }
+  const out: TriageCandidate[] = [];
+  for (const r of rows) {
+    const candidate = triageCandidateOf(r);
+    try {
+      const runId = r.lastSeenScanRunId ?? r.scanRunId;
+      candidate.graph = await graphContextOf(
+        db,
+        { workspaceId: r.workspaceId, repoId: r.repoId },
+        {
+          file: r.file!,
+          line: r.lineStart!,
+          commitSha: runId !== null ? (commits.get(runId) ?? null) : null,
+        },
+      );
+    } catch (err) {
+      // The map is extra evidence: a failed read never stops triage.
+      log.warn({ err, findingId: r.id }, 'ai-pass: code map context read failed');
+      candidate.graph = null;
+    }
+    out.push(candidate);
+  }
+  return out;
+}
+
 /** What POST .../second-opinion stored on the run's plan. */
 interface SecondOpinionPlan {
   verdict_id: number;
@@ -2020,7 +2081,7 @@ async function secondOpinionStep(a: {
     );
   }
 
-  const result = await runTriage([triageCandidateOf(f)], {
+  const result = await runTriage(await triageCandidatesWithMap(db, [f]), {
     gateway: wg.gateway,
     contextWindow: wg.hosts[0]?.contextWindow ?? null,
     limit: 1,

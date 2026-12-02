@@ -272,6 +272,28 @@ bar for rules with no public benchmark); every model call goes through the gatew
   route and middleware chain and the Opengrep dataflow trace added; and the before/after
   accuracy on the labelled eval set recorded (needs a live model run).
 
+### W22-02 slice 2 (2026-12-02): the judge reads the code map
+
+- **What.** `graphContextOf` (`packages/security/src/index/graph-context.ts`) reads the
+  repository's stored code map (W22-01) for a flagged `file:line` at triage time, so it needs
+  no snapshot: the innermost definition holding the line; its callers from the parsed graph
+  (same file, then product code, then tests; 12 shown, total counted) with the receiver each
+  call went through and how many definitions share the name; the calls the function makes into
+  this repository's own code (20 shown) with where each callee is defined; and the fact pack's
+  routes and auth guards anywhere in the file plus sinks and sanitizers inside the function.
+  `crossFileGraphReliable` is Lodestone's flag for the language and the file was parsed by
+  tree-sitter (not the regex fallback). The map's commit is compared with the commit of the
+  scan that last saw the finding, and the prompt says when they differ.
+- **Prompt.** `renderGraphContext` (`triage/graph.ts`) adds "From the code map" after the
+  scan-time packet, inside what the window leaves and at most 1,500 tokens; what does not fit
+  is named. When the map has callers they replace the packet's name-matched list, keeping the
+  scan-time caller line beside each graph caller that has one. No map, a file the map lacks,
+  or a failed read leaves the prompt exactly as before (a test pins it byte for byte).
+- **Wired** into every triage path: the AI judge's batches, the AI pass's triage step and a
+  second opinion (`triageCandidatesWithMap` in `ai-pass-processor.ts`).
+- **Left for W22-02:** the Opengrep dataflow trace (slice 3), and the before/after accuracy
+  on the labelled eval set with a cloud model on the Mac (slice 4).
+
 ### W22-06 first slice (2026-10-29): AI false-positive verdicts feed the rule tweaks
 
 - **When.** The weekly `rule_draft_pass` job (one per workspace) runs the dismissal drafter

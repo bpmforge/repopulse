@@ -7,6 +7,7 @@ import {
   type LlmRole,
 } from '@repopulse/analysis';
 import { proveTriagePatch, type PatchProofDeps } from './patch.js';
+import { renderGraphContext } from './graph.js';
 import { renderContextPacket, type RenderedPacket } from './packet.js';
 import { buildTriagePrompt, loadTriageChecklist, type TriagePrompt } from './prompt.js';
 import { validateTriageAnswer, type AcceptedAnswer } from './schema.js';
@@ -34,6 +35,8 @@ export const TRIAGE_MAX_CALLS = 25;
  * noise the judge has to read past, and time on a local model.
  */
 export const PACKET_MAX_TOKENS = 4_000;
+/** Ceiling on the code map section (W22-02 slice 2): names and lines, so it is small. */
+export const GRAPH_MAX_TOKENS = 1_500;
 /** Kept back from the window for estimate error: estimateTokens is a byte ratio, not a tokenizer. */
 export const PROMPT_MARGIN_TOKENS = 64;
 
@@ -110,20 +113,43 @@ export function prepareTriageHit(
   // prompt as it stands, never more than its own ceiling; what does not fit
   // is named in the prompt, never silently dropped.
   let packet: RenderedPacket | null = null;
-  if (candidate.packet) {
+  // W22-02 slice 2: when the code map has callers, they replace the packet's
+  // name-matched ones (keeping the scan-time caller lines to show beside them).
+  const graph = candidate.graph ?? null;
+  const callerText = new Map(
+    (candidate.packet?.callers?.shown ?? []).map((s) => [`${s.file}:${s.line}`, s.text] as const),
+  );
+  const packetIn =
+    candidate.packet && graph?.callers ? { ...candidate.packet, callers: null } : candidate.packet;
+  if (packetIn) {
     const room = Math.min(PACKET_MAX_TOKENS, promptTokens - prompt.tokens - PROMPT_MARGIN_TOKENS);
-    if (room > 0) {
-      packet = renderContextPacket(candidate.packet, finding.file, room);
-      if (packet.text) {
-        prompt = buildTriagePrompt({
-          finding,
-          reachability: candidate.reachability,
-          slice,
-          checklist,
-          packetText: packet.text,
-        });
-      }
+    if (room > 0) packet = renderContextPacket(packetIn, finding.file, room);
+  }
+  if (graph) {
+    const room = Math.min(
+      GRAPH_MAX_TOKENS,
+      promptTokens - prompt.tokens - (packet?.tokens ?? 0) - PROMPT_MARGIN_TOKENS,
+    );
+    const g = room > 0 ? renderGraphContext(graph, room, callerText) : null;
+    if (g?.text) {
+      packet = packet?.text
+        ? {
+            ...packet,
+            text: `${packet.text}\n\n${g.text}`,
+            tokens: packet.tokens + g.tokens,
+            leftOut: [...packet.leftOut, ...g.leftOut],
+          }
+        : { text: g.text, tokens: g.tokens, lines: packet?.lines ?? new Map(), leftOut: g.leftOut };
     }
+  }
+  if (packet?.text) {
+    prompt = buildTriagePrompt({
+      finding,
+      reachability: candidate.reachability,
+      slice,
+      checklist,
+      packetText: packet.text,
+    });
   }
   return { slice, packet, prompt };
 }

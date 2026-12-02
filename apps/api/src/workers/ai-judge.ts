@@ -37,7 +37,7 @@ import {
 import { passEgress, PASS_ROLES, type PassEgress } from '../lib/ai-pass-egress.js';
 import { isAiPaused } from '../lib/ai-pause.js';
 import { monthlyCallsUsed, monthlyCap } from './ai-pass-scheduler.js';
-import { triageCandidateOf } from './ai-pass-processor.js';
+import { triageCandidatesWithMap } from './ai-pass-processor.js';
 import { fixEligibility, pickFixTargets, type FixConfig } from './ai-fix.js';
 import { TEST_PATH_PATTERN } from './code-kind.js';
 
@@ -1247,7 +1247,7 @@ class JudgeRun {
   }
 
   /** The next unit: the main model's queue first, else the next hits of one rule. */
-  take(): JudgeUnit {
+  async take(): Promise<JudgeUnit> {
     let stage: 'fast' | 'full';
     let unit: FindingRow[];
     const fastOf = new Map<number, read.AiJudgeFastPass | null>();
@@ -1282,7 +1282,7 @@ class JudgeRun {
       unit = this.pending.splice(0, n);
     }
 
-    const plan = packTriageBatch(unit.map(triageCandidateOf), {
+    const plan = packTriageBatch(await triageCandidatesWithMap(this.a.db, unit), {
       contextWindow: stage === 'fast' ? this.fastWindow : this.contextWindow,
       maxHits: alone ? 1 : this.summary.batch_size,
     });
@@ -1563,7 +1563,7 @@ export async function runJudge(a: RunJudgeArgs): Promise<JudgeRunResult> {
 
   while (s.remaining() > 0) {
     if (s.outOfBudget()) break;
-    const unit = s.take();
+    const unit = await s.take();
     if (unit.stage === 'fast') {
       // Escalations go on to the main model, together (one rule), next: the
       // same run's minutes and calls, checked before that call starts.
