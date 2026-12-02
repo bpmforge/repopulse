@@ -450,6 +450,43 @@ and vectors need decision 4's follow-up.
   so this is not known to reach a release; W30-33 checks mastodon-ios on Node 22 and decides
   the guard.
 
+### W22-04 (2026-12-02): the AI hunt over a ranked repo map
+
+- **When.** The after-scan first look (W25-01) no longer stops after one success: once a
+  first look has succeeded, the same pass (mode `paths`, trigger `after_scan`) is queued again
+  after a later scan at most once per `AI_HUNT_INTERVAL_HOURS` (24; 0 = first look only).
+  Any outcome counts toward the interval, so a failing model is not asked after every scan.
+  Same egress rules (local by default, hosted only with an opted-in schedule whose digest
+  matches) and the monthly cap. No new trigger or migration.
+- **Which files** (`rankHunt` in `apps/api/src/workers/ai-first-look.ts`). The candidates are
+  the open findings, the last 180 days of commits, the code map's definitions and every file in
+  the code map. Tiers stay first (production source, then config, then tests; W25-09). Within a
+  tier: files changed since the AI last read them (the code map's content hash differs from the
+  pass's `file_hashes`, or a commit touched the file after the read), then files never read,
+  then files read longer ago than `AI_HUNT_WINDOW_DAYS` (30). A file read inside the window and
+  unchanged since is not read again, so the passes walk the whole map and every readable file
+  comes due within the window (as far as the per-pass caps reach on a large repository). Within
+  each group, entry points (route and auth-guard facts) and files near a confirmed finding (its
+  own file, files calling a function it defines, files defining what it calls) come first; then
+  findings, churn, definitions, and the rest of the map.
+- **Languages.** `AI_HUNT_SKIP_LANGS` (default `javascript,typescript`) leaves those files out
+  of the first look and the hunt: on the staged benchmark (W30 batch 1, Haiku) the hunt cost far
+  more precision on JS/TS than it added recall. A pass a person starts is not affected.
+- **Checklists** (`packages/analysis/checklists/lang/*.v1.md`, `languageAddenda`). C/C++
+  memory safety, Rust unsafe and FFI, Swift and Kotlin mobile, Java web. The security prompt
+  (single-specialist and combined) adds the ones whose language is in the chunk (for the
+  combined prompt, the files the security checklist covers), after the checklists and before the
+  answer format. Eight labelled eval cases (`packages/security/fixtures/eval/security.json`), one
+  defect and one clean look-alike per language.
+- **Verifier.** On a first look or hunt every finding the specialists raise goes to the second
+  model (W21-03), whatever its severity, most severe first (`verifyQueue`). The queued pass
+  holds `HUNT_VERIFY_CALLS` (8) calls on top of the review's so the review cannot spend them
+  all. When any verdict came back a reprice is queued (the judge's `afterVerdicts` hook), so the
+  ×1.0/×0.7/×0.15 verify multiplier is in the ranking the same day. A contradiction still only
+  marks a finding; nothing is dismissed.
+- **Not yet measured.** The checklists' effect on precision and recall per language is W22-10's
+  staged run on Juliet and the per-language sample apps.
+
 ## Build on what we own (added 2026-10-28)
 
 The owner asked that our own CPU tools be used and extended rather than rebuilt.

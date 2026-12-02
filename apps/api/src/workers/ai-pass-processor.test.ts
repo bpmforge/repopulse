@@ -22,6 +22,8 @@ import {
   PassCancelledError,
   trackPassGateway,
   triageReserveFor,
+  verifyQueue,
+  HUNT_VERIFY_CALLS,
   AI_PASS_MAX_CALLS,
   FIRST_LOOK_MAX_CALLS,
   firstLookMaxCalls,
@@ -928,16 +930,14 @@ describeIfLiveInfra('the AI pass processor (W19-09)', () => {
           })),
         );
         // near.go calls a function defined in conf.go, which holds a confirmed finding.
-        await db
-          .insert(read.codeIndexCalls)
-          .values({
-            workspaceId: WS,
-            indexId,
-            path: 'near.go',
-            caller: 'fn_near',
-            callee: 'fn_conf',
-            line: 2,
-          });
+        await db.insert(read.codeIndexCalls).values({
+          workspaceId: WS,
+          indexId,
+          path: 'near.go',
+          caller: 'fn_near',
+          callee: 'fn_conf',
+          line: 2,
+        });
         await db.insert(read.codeIndexFacts).values({
           workspaceId: WS,
           indexId,
@@ -988,6 +988,43 @@ describeIfLiveInfra('the AI pass processor (W19-09)', () => {
       } finally {
         await db.delete(read.codeIndexes).where(eq(read.codeIndexes.id, indexId));
       }
+    });
+
+    it('W22-04: every hunt finding gets the second opinion, within calls held for it, and the verdicts reprice today', async () => {
+      const { enqueued } = await queueIt();
+      expect(enqueued[0]!.maxCalls).toBe(firstLookMaxCalls({}) + HUNT_VERIFY_CALLS);
+      let verifyCalls = 0;
+      const repriced: number[] = [];
+      const { d, gw } = deps({
+        rankFirstLook: async () => FILES.map((f) => f.path),
+        verifierFor: ({ maxCalls }) => ({
+          verify: async () => {
+            verifyCalls += 1;
+            return {
+              refuted: false,
+              reason: 'holds',
+              verifier: { model: 'judge-b', providerId: null, connection: 'Box B' },
+            };
+          },
+          calls: () => Math.min(verifyCalls, maxCalls),
+        }),
+        judge: {
+          afterVerdicts: async ({ runId }) => {
+            repriced.push(runId);
+          },
+        },
+      });
+      const r = await aiPassProcessor(d)(job(enqueued[0]!.runId, WS));
+      expect(r.status).toBe('succeeded');
+      expect(gw.calls.length).toBeGreaterThan(0);
+      const raised = await db
+        .select({ verifyStatus: read.findings.verifyStatus })
+        .from(read.findings)
+        .where(and(eq(read.findings.workspaceId, WS), isNotNull(read.findings.analysisRunId)));
+      expect(raised.length).toBeGreaterThan(0);
+      expect(raised.every((f) => f.verifyStatus === 'confirmed')).toBe(true);
+      expect(verifyCalls).toBe(raised.length);
+      expect(repriced).toEqual([enqueued[0]!.runId]);
     });
 
     it('nothing to rank is a skip with the reason, and no model call', async () => {
@@ -2377,6 +2414,16 @@ describe('inScope', () => {
 });
 
 describe('the AI hunt (W22-04)', () => {
+  it('verifyQueue: a hunt asks about every finding, most severe first; other passes severity 3 and up', () => {
+    const fs = [{ severity: 2 }, { severity: 5 }, { severity: 1 }, { severity: 3 }];
+    expect(
+      verifyQueue({ mode: 'paths', trigger: 'after_scan' }, fs).map((f) => f.severity),
+    ).toEqual([5, 3, 2, 1]);
+    expect(verifyQueue({ mode: 'paths', trigger: 'manual' }, fs).map((f) => f.severity)).toEqual([
+      5, 3,
+    ]);
+  });
+
   const day = 24 * 60 * 60 * 1000;
   const now = Date.parse('2026-12-02T00:00:00Z');
 

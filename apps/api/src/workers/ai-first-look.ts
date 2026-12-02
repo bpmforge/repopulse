@@ -3,7 +3,7 @@ import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { facts, isConstraintViolation, pathRule, read, type Database } from '@repopulse/shared';
 import { passEgress, PASS_ROLES } from '../lib/ai-pass-egress.js';
 import { isAiPaused } from '../lib/ai-pause.js';
-import { firstLookMaxCalls } from './ai-pass-processor.js';
+import { firstLookMaxCalls, HUNT_VERIFY_CALLS } from './ai-pass-processor.js';
 import { AI_PASS_READABLE } from './ai-pass-sources.js';
 import { isTestPath } from './code-kind.js';
 import { MIN_CALLS_TO_START, monthlyCallsUsed, monthlyCap } from './ai-pass-scheduler.js';
@@ -199,7 +199,8 @@ export async function queueFirstLookAfterScan(
   await deps.enqueue({
     workspaceId: ws,
     runId,
-    maxCalls: Math.min(firstLookMaxCalls(globalThis.process.env), remaining),
+    // W22-04: the review's calls plus the ones held for the second opinion.
+    maxCalls: Math.min(firstLookMaxCalls(globalThis.process.env) + HUNT_VERIFY_CALLS, remaining),
   });
   return { queued: true, runId };
 }

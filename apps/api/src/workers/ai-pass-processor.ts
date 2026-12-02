@@ -1371,7 +1371,8 @@ export function aiPassProcessor(deps: AiPassDeps) {
       });
 
       // 4. W21-03: a second model's verdict on what the specialists raised
-      // (severity 3 and up), with the calls the pass has left. A contradiction
+      // (severity 3 and up; every finding on a hunt, W22-04), with the calls
+      // the pass has left. A contradiction
       // MARKS a finding; it is never dismissed by a model.
       const verify = await verifyStep({
         deps,
@@ -1394,7 +1395,15 @@ export function aiPassProcessor(deps: AiPassDeps) {
         verify,
         analysisRunIds,
       });
-      return finish(end.status, end.patch);
+      const done = await finish(end.status, end.patch);
+      // W22-04: a hunt's verdicts move its findings' ranking today, not at
+      // the next scan's reprice (the same hook the judge uses).
+      if (firstLook && (verify.summary?.asked ?? 0) > 0) {
+        await deps.judge
+          ?.afterVerdicts?.({ workspaceId, repoId: run.repoId, runId })
+          .catch(() => undefined);
+      }
+      return done;
     } catch (err) {
       // A local-only refusal arrives here with its sentence (role and connection).
       return fail('error', safeErrorText(err), progress);
@@ -1544,7 +1553,9 @@ async function verifyStep(a: {
   findings: readonly SpecialistFinding[];
   fileText: ReadonlyMap<string, string>;
 }): Promise<{ summary: PassVerifySummary | null; calls: number }> {
-  const due = a.findings.filter((f) => needsVerification(f.severity));
+  // W22-04: every finding a hunt raises gets the second opinion, whatever its
+  // severity, most severe first so a short cap covers the ones that rank highest.
+  const due = verifyQueue(a.run, a.findings);
   if (!a.deps.verifierFor || due.length === 0) return { summary: null, calls: 0 };
   const summary: PassVerifySummary = {
     asked: 0,
@@ -1608,6 +1619,24 @@ async function verifyStep(a: {
   });
   return { summary, calls: verifier.calls() };
 }
+
+/**
+ * What the verify step asks about: on a first look or hunt (W22-04) every
+ * finding, most severe first; otherwise severity 3 and up (W21-03). Pure.
+ */
+export function verifyQueue<T extends { severity: number }>(
+  run: { mode: string; trigger: string },
+  findings: readonly T[],
+): T[] {
+  if (!isFirstLook(run)) return findings.filter((f) => needsVerification(f.severity));
+  return [...findings].sort((x, y) => y.severity - x.severity);
+}
+
+/**
+ * W22-04: calls a hunt holds for the second opinion on top of its review
+ * calls, so the review cannot spend them all and leave its findings unverified.
+ */
+export const HUNT_VERIFY_CALLS = 8;
 
 /** Why a first look's triage step did not run (W27-04). */
 export const FIRST_LOOK_TRIAGE_SKIPPED =
