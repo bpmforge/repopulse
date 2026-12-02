@@ -306,6 +306,25 @@ export function judgeSample(
   return out;
 }
 
+/** `fn` over `items`, at most `width` at a time, results in order. */
+async function poolMap<T, R>(
+  items: readonly T[],
+  fn: (t: T) => Promise<R>,
+  width: number,
+): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(Math.max(1, width), items.length) }, async () => {
+      while (next < items.length) {
+        const i = next++;
+        out[i] = await fn(items[i]!);
+      }
+    }),
+  );
+  return out;
+}
+
 /** W22-02: the evidence for every finding the judge reads; empty when not asked for. */
 async function judgeEvidence(
   list: BenchFinding[],
@@ -347,20 +366,8 @@ export async function runStages(
     suites.flatMap((s) => s.trees.map((t) => [`${s.manifest.id}/${t.id}`, t.dir])),
   );
 
-  const pool = async <T, R>(items: readonly T[], fn: (t: T) => Promise<R>): Promise<R[]> => {
-    const out: R[] = new Array(items.length);
-    let next = 0;
-    const width = Math.max(1, opts.concurrency ?? 4);
-    await Promise.all(
-      Array.from({ length: Math.min(width, items.length) }, async () => {
-        while (next < items.length) {
-          const i = next++;
-          out[i] = await fn(items[i]!);
-        }
-      }),
-    );
-    return out;
-  };
+  const pool = <T, R>(items: readonly T[], fn: (t: T) => Promise<R>) =>
+    poolMap(items, fn, opts.concurrency ?? 4);
 
   // Stage 1: rules alone.
   const rulesOutcomes = matchFindings({ findings, ...match });
