@@ -12,7 +12,11 @@ export type ReportType =
   // W9-06 (FR-REPORTS-8). Renders enriched when the W9 scanners have run and
   // degrades to debt signals when they have not — saying which, rather than
   // letting the reader infer it from empty sections.
-  | 'code_health';
+  | 'code_health'
+  // W30-17: one repository, every area (security, performance, model cost,
+  // code health, AI slop) joined into a short answer, top items and a plan.
+  // No grade (N-9).
+  | 'repo_review';
 
 export interface ReportParams {
   type: ReportType;
@@ -88,6 +92,13 @@ export type ReportSection =
        * reader can get from a report row back to the finding.
        */
       findingIdColumn?: number;
+      /**
+       * W30-17: a link per row to the list or register that holds the row's
+       * measure, for rows that are not one finding (an area's counts, an AI
+       * inventory line). App-relative (`/findings?repos=3&dimension=slop`);
+       * null for a row with nothing to link.
+       */
+      rowHrefs?: (string | null)[];
     }
   | { kind: 'chart'; id: string; echartsOption: object }
   /**

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pathRule } from '@repopulse/shared';
 
 /**
  * Permissively licensed third-party rule files (W22-07), copied verbatim by
@@ -101,8 +102,7 @@ export function isThirdPartyRule(ruleId: string): boolean {
  * saleor's `.semgrep/` rule fixtures, and `.claude/` holds a repo's agent
  * tooling scripts. None of them is a finding about the product.
  */
-const THIRD_PARTY_SKIP_PATH =
-  /(^|\/)(tests?|__tests__|__mocks__|specs?|e2e|fixtures?|__fixtures__|testdata|examples?|samples?|mocks?|\.semgrep|\.claude)(\/|$)|\.(test|spec)\.[cm]?[jt]sx?$|_test\.go$|(^|\/)test_[^/]*\.py$|Tests?\.(swift|kt|java)$/i;
+const THIRD_PARTY_SKIP_PATH = pathRule(['test', 'example'], /(^|\/)\.claude\//);
 
 /** True for a path a third-party rule's finding is dropped on. */
 export function isThirdPartySkipPath(file: string): boolean {

@@ -9,6 +9,7 @@ import {
   parentsOf,
   type PyLine,
 } from './python-source.js';
+import { pathRule } from '@repopulse/shared';
 
 // Exception control flow (W18-09, R-03, mechanical-checks plan §E).
 //
@@ -51,8 +52,8 @@ export interface ExceptionFlow {
   message: string;
 }
 
-const JS_TEST_PATH = /(\.(test|spec)\.[cm]?[jt]sx?$)|(^|\/)(__tests__|__mocks__|tests?|e2e)\//;
-const FIXTURE_PATH = /(^|\/)(fixtures?|__fixtures__|testdata|test-data)\//;
+const JS_TEST_PATH = pathRule(['test']);
+const FIXTURE_PATH = pathRule(['fixture']);
 
 interface Pair {
   throwAt: number;

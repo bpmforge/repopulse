@@ -113,7 +113,7 @@ export function AuditLog() {
       onRetry={() => void refetch()}
     >
       <div className="flex flex-col gap-3" data-testid="audit-log">
-        <p className="text-xs text-fg-muted">
+        <p className="text-sm text-fg-muted">
           Who changed what in this workspace, newest first: roles, members, identities, rules,
           scanners, model routing, AI opt-ins, connections and settings. Failed sign-ins are in the
           server log only.
@@ -123,7 +123,7 @@ export function AuditLog() {
           onSubmit={(e) => e.preventDefault()}
           aria-label="Filter the audit log"
         >
-          <label className="flex flex-col gap-0.5 text-xs text-fg-muted">
+          <label className="flex flex-col gap-1 text-xs text-fg-muted">
             Event
             <select
               className={field}
@@ -142,7 +142,7 @@ export function AuditLog() {
               ))}
             </select>
           </label>
-          <label className="flex flex-col gap-0.5 text-xs text-fg-muted">
+          <label className="flex flex-col gap-1 text-xs text-fg-muted">
             Who
             <input
               className={field}
@@ -155,7 +155,7 @@ export function AuditLog() {
               }}
             />
           </label>
-          <label className="flex flex-col gap-0.5 text-xs text-fg-muted">
+          <label className="flex flex-col gap-1 text-xs text-fg-muted">
             From
             <input
               type="date"
@@ -165,7 +165,7 @@ export function AuditLog() {
               onChange={(e) => setFrom(e.target.value)}
             />
           </label>
-          <label className="flex flex-col gap-0.5 text-xs text-fg-muted">
+          <label className="flex flex-col gap-1 text-xs text-fg-muted">
             To
             <input
               type="date"
@@ -186,7 +186,7 @@ export function AuditLog() {
         </form>
 
         {data !== undefined && items.length === 0 ? (
-          <p className="text-sm text-fg-muted" data-testid="audit-empty">
+          <p className="text-base text-fg-muted" data-testid="audit-empty">
             {event || actor || from || to
               ? 'Nothing matches these filters.'
               : 'Nothing recorded yet. Changes made from now on appear here.'}
@@ -233,7 +233,7 @@ export function AuditLog() {
             <div>
               <button
                 type="button"
-                className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                className="rounded-md border border-border text-xs hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
                 data-testid="audit-more"
                 onClick={() => setLimit((n) => Math.min(n + PAGE, PAGE_MAX))}
               >
@@ -241,7 +241,7 @@ export function AuditLog() {
               </button>
             </div>
           ) : (
-            <p className="text-xs text-fg-muted" data-testid="audit-more-export">
+            <p className="text-sm text-fg-muted" data-testid="audit-more-export">
               Showing the newest {PAGE_MAX}. Narrow the dates, or export, to see older entries.
             </p>
           )
@@ -264,7 +264,7 @@ export function LastChanged({ events, testId }: { events: string[]; testId?: str
   const last = data?.items[0];
   if (!last) return null;
   return (
-    <p className="text-xs text-fg-muted" data-testid={testId ?? 'last-changed'}>
+    <p className="text-sm text-fg-muted" data-testid={testId ?? 'last-changed'}>
       Last changed by{' '}
       {last.actor_login ??
         (last.actor_user_id === null ? 'the system' : `user #${last.actor_user_id}`)}{' '}

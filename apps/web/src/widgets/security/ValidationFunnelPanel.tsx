@@ -77,7 +77,7 @@ export function ValidationFunnelPanel({ funnel, recorded, vex, scanners, repoId 
     // raw count anywhere — and printing 0 would say "no advisories" when it
     // means "nobody wrote the number down". Same rule as the scanner states.
     return (
-      <p className="text-sm text-fg-muted" data-testid="funnel-unrecorded">
+      <p className="max-w-[70ch] text-base text-fg-muted" data-testid="funnel-unrecorded">
         No dependency scan has recorded a validation funnel for this repository yet, so the raw
         advisory count is unknown. It is not zero — it is unmeasured.
       </p>
@@ -150,7 +150,7 @@ export function ValidationFunnelPanel({ funnel, recorded, vex, scanners, repoId 
       </ol>
 
       {!reconciles && open !== null && (
-        <p className="text-xs text-fg-muted" data-testid="funnel-does-not-reconcile">
+        <p className="text-sm text-fg-muted" data-testid="funnel-does-not-reconcile">
           {/* Named, not smoothed over. The usual cause is a statement written
               after the last scan, or one covering a package the tree no longer
               has — both real, and both better read than hidden. */}
@@ -161,11 +161,9 @@ export function ValidationFunnelPanel({ funnel, recorded, vex, scanners, repoId 
       )}
 
       <div>
-        <h3 className="section-label">
-          Why each dismissal was made
-        </h3>
+        <h3 className="section-label">Why each dismissal was made</h3>
         {vex.not_affected === 0 ? (
-          <p className="mt-1 text-sm text-fg-muted" data-testid="vex-no-justifications">
+          <p className="mt-1 text-base text-fg-muted" data-testid="vex-no-justifications">
             Nothing has been dismissed.
           </p>
         ) : (
@@ -189,7 +187,7 @@ export function ValidationFunnelPanel({ funnel, recorded, vex, scanners, repoId 
       </div>
 
       {repoId && (
-        <p className="text-xs text-fg-muted">
+        <p className="text-sm text-fg-muted">
           A statement is recorded from a dependency finding&rsquo;s panel (Record VEX statement):{' '}
           <InternalLink
             to="/findings"
@@ -204,7 +202,7 @@ export function ValidationFunnelPanel({ funnel, recorded, vex, scanners, repoId 
       )}
 
       {Object.keys(funnel.proposed).length > 0 && (
-        <p className="text-xs text-fg-muted" data-testid="funnel-proposed">
+        <p className="text-sm text-fg-muted" data-testid="funnel-proposed">
           {/* PROPOSED, and labelled so. The validation tiers can suggest a
               dismissal; only a person can make one, and merging the two counts
               would let the scanner appear to have dismissed its own findings. */}

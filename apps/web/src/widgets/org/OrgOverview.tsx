@@ -43,6 +43,11 @@ export function orgWidgets(window: string, search: Record<string, string>): Widg
     // a move. Row ORDER is what places this — WidgetGrid ignores the saved `y`
     // and auto-places in array order — so the other widgets' y values are left
     // exactly as they were rather than renumbered into diff noise.
+    // W30-16 (product review 2026-12-01): the page now OPENS on decisions —
+    // what waits on a person, the top five risks marked where a verified fix
+    // is ready, and what ran — before any tile that can only report absence.
+    // Next actions stays right below it: it carries the account alerts.
+    { id: 'org-decisions', type: 'decisions', layout: { x: 0, y: 0, w: 12, h: 2 }, options },
     { id: 'org-top-actions', type: 'top-actions', layout: { x: 0, y: 0, w: 12, h: 1 }, options },
     // Pinned at the top (R-A7): the pulse is what someone reads if they read
     // one thing, so it sits above the tiles rather than below them.
@@ -62,17 +67,17 @@ export function orgWidgets(window: string, search: Record<string, string>): Widg
     // and shrinking one to fit the plan tile broke that assertion. Still above
     // the fold though — a regression nobody scrolls to is a regression nobody
     // acts on.
-    { id: 'org-plan', type: 'plan-progress', layout: { x: 0, y: 5, w: 3, h: 2 }, options },
+    { id: 'org-plan', type: 'plan-progress', layout: { x: 0, y: 5, w: 4, h: 2 }, options },
     // W8-10: the security rollup sits below the fold rather than above it —
     // with one scanner running it would otherwise be the loudest tile on the
     // page while saying the least.
-    { id: 'org-security', type: 'security-rollup', layout: { x: 3, y: 5, w: 3, h: 2 }, options },
-    // W9-11: beside the security tile — the two answer different questions
-    // ("what is open" vs "what should we do first").
-    { id: 'org-top-risks', type: 'top-risks', layout: { x: 6, y: 5, w: 3, h: 2 }, options },
+    { id: 'org-security', type: 'security-rollup', layout: { x: 4, y: 5, w: 4, h: 2 }, options },
+    // W9-11's Top risks card left the default Overview in W30-16: its five
+    // rows are now the "Fix first" block of the first card, with the verified-
+    // fix mark. The widget type stays registered for saved views.
     // W10-05. Beside Top Risks: one says what to fix first, the other says
     // which axis it belongs to and how that axis is doing.
-    { id: 'org-risk-axes', type: 'risk-axes', layout: { x: 9, y: 5, w: 3, h: 2 }, options },
+    { id: 'org-risk-axes', type: 'risk-axes', layout: { x: 8, y: 5, w: 4, h: 2 }, options },
     // W18-20. Below the risk row: it answers a slower question ("what is AI
     // doing to our code over this window") than anything above it, and at
     // half width its two columns of numbers stay next to their labels.
@@ -140,7 +145,7 @@ export function OrgOverview({ search }: Props) {
                 <Link
                   to="/admin"
                   data-testid="welcome-connect"
-                  className="rounded-sm border border-border bg-accent-strong px-3 py-1.5 text-sm text-accent-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                  className="rounded-sm border border-border bg-accent-strong px-3 py-2 text-sm text-accent-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                 >
                   Connect a forge
                 </Link>

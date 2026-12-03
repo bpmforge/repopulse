@@ -43,7 +43,7 @@ export function VexForm({
       <div className="flex flex-wrap items-center gap-2 text-xs" data-testid="vex-closed">
         <button
           type="button"
-          className="rounded-md border border-border px-2 py-1 hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          className="rounded-md border border-border hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
           data-testid="vex-open"
           onClick={() => setOpen(true)}
         >
@@ -130,7 +130,7 @@ export function VexForm({
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="submit"
-          className="rounded-md btn-primary px-2 py-1 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          className="rounded-md btn-primary disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
           data-testid="vex-submit"
           disabled={!ready || record.isPending}
           aria-busy={record.isPending || undefined}

@@ -125,12 +125,12 @@ export function PerformanceReview({ repoId, openId, onOpen, search }: Props) {
           </Link>
         }
       >
-        <p className="text-sm text-fg-muted" data-testid="performance-disclaimer">
+        <p className="text-base text-fg-muted" data-testid="performance-disclaimer">
           {PERFORMANCE_REVIEW_DISCLAIMER}
         </p>
         {capabilities.data && (
           <p
-            className="mt-2 text-xs text-fg-muted"
+            className="mt-2 text-sm text-fg-muted"
             data-testid="performance-coverage"
             data-state={review.kind}
           >
@@ -285,7 +285,7 @@ export function PerformanceReview({ repoId, openId, onOpen, search }: Props) {
       )}
       {missing && (
         <p
-          className="text-sm text-fg-muted"
+          className="text-base text-fg-muted"
           role="status"
           data-testid="performance-finding-missing"
         >

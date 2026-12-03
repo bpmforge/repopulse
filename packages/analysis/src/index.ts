@@ -1,10 +1,14 @@
 export const packageName = '@repopulse/analysis';
 export * from './gateway/index.js';
+export * from './gateway/steps.js';
 export * from './scheduling/index.js';
 export * from './chunker/index.js';
+export * from './chunker/language-checklists.js';
+export * from './chunker/authz.js';
 export * from './schema/finding.js';
 export * from './passes/verify.js';
 export * from './passes/second-model.js';
+export * from './passes/merge.js';
 export * from './config/hosts.js';
 export * from './t3/client.js';
 export * from './escalation/index.js';

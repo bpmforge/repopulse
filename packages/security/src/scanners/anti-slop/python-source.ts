@@ -1,3 +1,5 @@
+import { pathRule } from '@repopulse/shared';
+
 // Python source reading for the in-process checks (W18-09).
 //
 // The JS/TS side has source-graph.ts; Python needs its own lexer because its
@@ -178,4 +180,4 @@ export function isStringOnly(text: string): boolean {
 }
 
 /** Tests may raise and catch on purpose; a runner reads them by convention. */
-export const PY_TEST_PATH = /(^|\/)(test_[^/]*|[^/]*_test|conftest)\.py$|(^|\/)(tests?|testing)\//;
+export const PY_TEST_PATH = pathRule(['test']);

@@ -10,11 +10,13 @@ import {
   type VerifyOutcome,
   type VerifyRefusal,
 } from '@repopulse/analysis';
-import { core, read, safeErrorText, type Database } from '@repopulse/shared';
+import { core, read, safeErrorText, security, type Database } from '@repopulse/shared';
 import { recordVerdicts } from '@repopulse/insights';
 import {
   DEFAULT_BUDGET,
   runVerifyPass,
+  SECOND_CHECK_PROMPT_VERSION,
+  type SecondCheckAsk,
   VERIFY_TOP_N,
   verifySubject,
   type CveVerifySummary,
@@ -61,6 +63,13 @@ export const RUN_BUDGET_REASON =
 
 export interface SecondModelVerifier {
   verify: SecondModelVerify;
+  /**
+   * W30-24: the second check on a verified patch. Asks a connection other
+   * than the drafting model's (found by its model name among the hosts; when
+   * it cannot be found, nobody is asked), under the same switches, cap and
+   * network rules as a finding's second opinion.
+   */
+  patchAsk: SecondCheckAsk;
   /** Calls made so far (each counts against the month). */
   calls(): number;
   /**
@@ -244,8 +253,63 @@ export function createSecondModelVerifier(opts: SecondModelOptions): SecondModel
     return outcome;
   };
 
+  const patchAsk: SecondCheckAsk = async ({ drafterModel, prompt }) => {
+    const f = await loadFacts();
+    if (f.paused) return { refused: AI_OFF_REASON };
+    if (calls >= f.remaining) return { refused: capReason(f) };
+    // The drafter by its model name; a submitted diff (an agent's) has none,
+    // and any eligible connection may check it.
+    const finder =
+      drafterModel === null
+        ? null
+        : {
+            providerId: opts.hosts.find((h) => h.modelSlot === drafterModel)?.providerId ?? null,
+            model: drafterModel,
+          };
+    const chosen = chooseVerifierHost(opts.hosts, finder, {
+      offNetworkAllowed: f.offNetworkAllowed,
+      leavesNetwork: f.leaves,
+    });
+    if ('refused' in chosen) return { refused: chosen.refused };
+    const host = chosen.host;
+    const gateway = await pinnedGateway(host);
+    if (!gateway) {
+      return {
+        refused: `The second AI connection (${host.name ?? 'unnamed'}) could not be used, so the fix was not checked a second time. See Settings → Models.`,
+      };
+    }
+    try {
+      const result = await gateway.complete(prompt, {
+        tier: 'T2',
+        maxTokens: 45_000,
+        temperature: 0,
+        expectJson: true,
+        meta: {
+          repoId: String(repoId),
+          prNumber: 0,
+          dimension: 'security',
+          checklistVersion: SECOND_CHECK_PROMPT_VERSION,
+          initiator: 'patch-second-check',
+          role: 'triage',
+        },
+      });
+      models.add(result.model);
+      promptTokens += result.tokensIn;
+      outputTokens += result.tokensOut;
+      return { text: result.text, model: result.model, connection: host.name ?? null };
+    } catch (err) {
+      if (err instanceof Error && err.name === 'PassCancelledError') throw err;
+      return {
+        refused: `The second model (${host.name ?? host.modelSlot}) did not answer: ${safeErrorText(err).slice(0, 300)}`,
+      };
+    } finally {
+      calls += 1;
+    }
+  };
+
   return {
     verify,
+    patchAsk,
     calls: () => calls,
     async toolVerifier() {
       const f = await loadFacts();
@@ -311,7 +375,14 @@ export function cveVerifyHook(deps: {
   const run = deps.runVerify ?? runVerifyPass;
   return async ({ candidates, scanRunId, commitSha }) => {
     const tv = await deps.verifier.toolVerifier();
-    if ('refused' in tv) return { asked: 0, confirmed: 0, contradicted: 0, refused: tv.refused };
+    if ('refused' in tv) {
+      // W27-32: on the scan row, not only in the worker log, so the Security
+      // tab can say why no second opinion was asked (e.g. Tier 3 is off).
+      await recordSecondOpinionRefusal(deps.db, deps.workspaceId, scanRunId, tv.refused).catch(
+        () => undefined,
+      );
+      return { asked: 0, confirmed: 0, contradicted: 0, refused: tv.refused };
+    }
     const result = await run({
       db: deps.db,
       gateway: tv.gateway,
@@ -351,6 +422,24 @@ export function cveVerifyHook(deps: {
       ...(result.error ? { error: result.error } : {}),
     };
   };
+}
+
+/**
+ * W27-32: why a scan's CVE second opinion was not asked, on the scan row so
+ * the Security tab can say it (before, only the worker log had it).
+ */
+export async function recordSecondOpinionRefusal(
+  db: Database,
+  workspaceId: number,
+  scanRunId: number,
+  reason: string,
+): Promise<void> {
+  await db
+    .update(security.scanRuns)
+    .set({ secondOpinionNote: reason.slice(0, 500) })
+    .where(
+      and(eq(security.scanRuns.id, scanRunId), eq(security.scanRuns.workspaceId, workspaceId)),
+    );
 }
 
 /**

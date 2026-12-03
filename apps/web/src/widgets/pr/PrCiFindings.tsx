@@ -132,7 +132,7 @@ export function PrCiFindingsPanel({ repoId, number }: { repoId: string; number: 
       <div className="flex flex-col gap-2" data-testid="pr-ci-findings">
         {data && (
           <p
-            className={`text-xs ${data.head.scanned ? 'text-fg-muted' : 'text-warn'}`}
+            className={`text-sm ${data.head.scanned ? 'text-fg-muted' : 'text-warn'}`}
             data-testid="pr-ci-head"
           >
             {headSummary(data.head)}
@@ -141,7 +141,7 @@ export function PrCiFindingsPanel({ repoId, number }: { repoId: string; number: 
           </p>
         )}
         {rows.some(({ item }) => item.ai_review && item.verify_status !== 'confirmed') && (
-          <p className="text-xs text-fg-muted" data-testid="pr-ci-ai-note">
+          <p className="text-sm text-fg-muted" data-testid="pr-ci-ai-note">
             Rows marked &quot;not in CI&quot; come from an AI review that no second model has
             confirmed. They are shown here and do not fail a CI check.
           </p>
@@ -156,7 +156,7 @@ export function PrCiFindingsPanel({ repoId, number }: { repoId: string; number: 
           Include pre-existing findings in touched files
         </label>
         {data && items.length === 0 ? (
-          <p className="text-sm text-fg-muted" data-testid="pr-ci-empty">
+          <p className="text-base text-fg-muted" data-testid="pr-ci-empty">
             {includePreexisting
               ? 'No open findings on this PR or in the files it touches.'
               : 'No new findings on this PR.'}
@@ -234,7 +234,7 @@ export function PrCiFindingsPanel({ repoId, number }: { repoId: string; number: 
           </div>
         )}
         {data?.next_cursor && (
-          <p className="text-xs text-fg-muted">
+          <p className="text-sm text-fg-muted">
             Showing the first {items.length}. The rest are in the repository&apos;s Findings tab.
           </p>
         )}

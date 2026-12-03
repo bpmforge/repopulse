@@ -1,0 +1,4 @@
+{
+  "description": "Public vulnerable/fixed pairs for the fixer benchmark (W30-26): one file a real advisory's fix changed, at the commit before the fix and the fix commit. Not a suite (no suite.json): the fixer benchmark reads it. Add a pair only with ids read from the upstream repository (git ls-remote, the advisory's own links), never typed from memory; bench:prepare-fix-pairs fetches both files, records their sha256 here, and refuses a pair whose commit or path does not resolve. Licence is the upstream project's.",
+  "pairs": []
+}

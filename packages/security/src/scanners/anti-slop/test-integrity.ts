@@ -20,6 +20,7 @@
 // purpose.
 
 import { CODE, importsOf, maskPython, maskSource, resolveSpecifier } from './source-graph.js';
+import { pathRule } from '@repopulse/shared';
 
 export const NO_ASSERTION_RULE_ID = 'test.no_assertion';
 export const TAUTOLOGY_RULE_ID = 'test.tautology';
@@ -56,8 +57,7 @@ const JS_TEST_FILE = /(\.(test|spec)\.[cm]?[jt]sx?$)|((^|\/)__tests__\/.+\.[cm]?
 /** Vitest type tests: every "assertion" is a type, checked by tsc, not a call. */
 const TYPE_TEST_FILE = /\.test-d\.[cm]?[jt]sx?$/;
 const PY_TEST_FILE = /(^|\/)(test_[^/]*|[^/]*_test)\.py$/;
-const FIXTURE_PATH =
-  /(^|\/)(fixtures?|__fixtures__|testdata|test-data|__snapshots__|node_modules)\//;
+const FIXTURE_PATH = pathRule(['fixture', 'generated']);
 /** Where helpers that tests call usually live. Over-reading here costs recall, not precision. */
 const SUPPORT_PATH =
   /(^|\/)(tests?|__tests__|_?testing|test-?utils|test-?helpers|spec|specs|support|e2e|__mocks__|mocks?)\/|(^|\/)conftest\.py$|(^|\/|[-_.])(test|tests|testing|spec|helpers?|setup|support|mocks?|matchers?|assertions?)[-_.][^/]*$/i;
@@ -787,6 +787,522 @@ function pyTautologies(source: string, masked: string): { at: number; why: strin
 }
 
 // ---- The pass --------------------------------------------------------------
+//
+// W30-15: one function per check and language, each under complexity 30 and
+// 150 lines; testIntegrity only reads the files and runs them in order.
+
+type HelperTable = Map<string, { direct: boolean; mentions: Set<string> }[]>;
+type Push = (
+  ruleId: TestIntegrityRuleId,
+  at: number,
+  title: string,
+  message: string,
+  evidence?: string,
+) => void;
+
+/** Where one file's findings go: a character offset becomes its line and evidence. */
+function pusherFor(out: TestIntegrityFinding[], f: SourceFile): Push {
+  const starts = lineIndex(f.source);
+  return (ruleId, at, title, message, evidence) => {
+    const line = lineOf(starts, at);
+    out.push({
+      ruleId,
+      file: f.path,
+      line,
+      title,
+      evidence: evidence ?? lineText(f.source, starts, line),
+      message,
+    });
+  };
+}
+
+/**
+ * Helper tables, from test files and test-support files only: production
+ * code that throws is the SUBJECT, and counting it would excuse every test.
+ */
+function jsHelperTable(js: readonly SourceFile[], jsMasked: Map<string, string>): HelperTable {
+  const jsTable: HelperTable = new Map();
+  for (const f of js) {
+    const masked = jsMasked.get(f.path) as string;
+    for (const def of jsDefs(masked)) {
+      const list = jsTable.get(def.name) ?? [];
+      list.push({ direct: JS_ASSERTION.test(def.text), mentions: identsIn(def.text) });
+      jsTable.set(def.name, list);
+    }
+  }
+  return jsTable;
+}
+
+function pyHelperTables(
+  py: readonly SourceFile[],
+  pyMasked: Map<string, string>,
+): { pyTable: HelperTable; pyDefsByFile: Map<string, PyDef[]> } {
+  const pyTable: HelperTable = new Map();
+  const pyDefsByFile = new Map<string, PyDef[]>();
+  for (const f of py) {
+    const masked = pyMasked.get(f.path) as string;
+    const defs = pyDefs(masked, lineIndex(f.source));
+    pyDefsByFile.set(f.path, defs);
+    for (const def of defs) {
+      const body = masked.slice(...def.body);
+      const list = pyTable.get(def.name) ?? [];
+      list.push({ direct: PY_ASSERTION.test(body), mentions: identsIn(body) });
+      pyTable.set(def.name, list);
+    }
+  }
+  return { pyTable, pyDefsByFile };
+}
+
+/** JS: a test that calls code and never checks a result. */
+function jsNoAssertion(
+  f: SourceFile,
+  masked: string,
+  jsAsserting: Set<string>,
+  jsTable: HelperTable,
+  push: Push,
+): void {
+  const assertLib = assertionImports(f.source, masked);
+  const asserting = new Set([...jsAsserting, ...assertLib]);
+  // A hook that asserts (or demands assertions) covers every test it wraps.
+  const hookAsserts = [...masked.matchAll(/(?<![\w$.])(?:before|after)Each\s*\(/g)].some((h) => {
+    const open = h.index + h[0].length - 1;
+    const close = matchClose(masked, open);
+    return close !== -1 && JS_ASSERTION.test(masked.slice(open, close));
+  });
+  if (!hookAsserts) {
+    for (const t of jsTests(f.source, masked)) {
+      if (SMOKE_TITLE.test(t.title)) continue;
+      if (t.fn) {
+        const [a, b] = t.fn;
+        const fnText = masked.slice(a, b);
+        const params = jsParams(fnText);
+        // A done callback (mocha's only parameter, node:test's second) is
+        // an assertion that something gets called: the test times out if not.
+        if (params.some((p) => DONE_PARAM.test(p)) || /^[A-Za-z_$][\w$]*$/.test(params[1] ?? '')) {
+          continue;
+        }
+        if (SMOKE_TITLE.test(f.source.slice(a, b).replace(/\s+/g, ' '))) continue;
+        if (jsDirectlyAsserts(fnText, f.source.slice(a, b))) continue;
+        if (mentionsAny(fnText, asserting)) continue;
+        const ctx = params[0];
+        // tap's `({ same, end }) =>`: the assertion methods, destructured.
+        const destructured = ctx?.startsWith('{') ? [...identsIn(ctx)] : [];
+        const contextNames = new Set(CONTEXT_ASSERTIONS.split('|'));
+        if (destructured.some((n) => contextNames.has(n) && mentionsAny(fnText, new Set([n]))))
+          continue;
+        if (
+          ctx &&
+          /^[A-Za-z_$][\w$]*$/.test(ctx) &&
+          new RegExp(`\\b${ctx.replace(/\$/g, '\\$')}\\.(?:${CONTEXT_ASSERTIONS})\\b`).test(fnText)
+        ) {
+          continue;
+        }
+      } else {
+        // Passed by reference: judged only when its definition is in hand
+        // and asserts nothing anywhere.
+        const name = (t.ref as string).split('.').pop() as string;
+        if (!jsTable.has(name) || asserting.has(name)) continue;
+      }
+      push(
+        NO_ASSERTION_RULE_ID,
+        t.at,
+        `Test with no assertion: ${t.title}`,
+        'This test calls code but never checks a result: no expect/assert, no assertion helper, ' +
+          'nothing that throws on a wrong answer. It passes for as long as nothing throws, so it ' +
+          'counts as coverage for behaviour it never verifies.',
+      );
+    }
+  }
+}
+
+/** JS: an assertion in a try whose catch is empty or only logs. */
+function jsSwallowedFailures(f: SourceFile, masked: string, push: Push): void {
+  for (const m of masked.matchAll(/(?<![\w$.])try\s*\{/g)) {
+    const open = m.index + m[0].length - 1;
+    const close = matchClose(masked, open);
+    if (close === -1) continue;
+    const c = /^\s*catch\s*(?:\([^)]*\))?\s*\{/.exec(masked.slice(close + 1, close + 200));
+    if (!c) continue;
+    const cOpen = close + 1 + c[0].length - 1;
+    const cClose = matchClose(masked, cOpen);
+    if (cClose === -1) continue;
+    const tryBody = masked.slice(open + 1, close);
+    // Only an assertion the text itself spells: whether a helper called in
+    // a try asserts is a guess, and this rule's claim is that a check WAS
+    // swallowed.
+    if (!/(?<![\w$.])(?:expect|assert)\w*\s*[(.]|\.should\b/.test(tryBody)) continue;
+    let catchBody = masked.slice(cOpen + 1, cClose);
+    for (const log of [
+      ...catchBody.matchAll(/(?<![\w$.])(?:console|logger|log|this\.log\w*)\s*\.\s*\w+\s*\(/g),
+    ].reverse()) {
+      const lOpen = log.index + log[0].length - 1;
+      const lClose = matchClose(catchBody, lOpen);
+      if (lClose === -1) break;
+      catchBody = catchBody.slice(0, log.index) + catchBody.slice(lClose + 1);
+    }
+    if (catchBody.replace(/[\s;]/g, '') !== '') continue;
+    push(
+      SWALLOWED_FAILURE_RULE_ID,
+      close,
+      'Assertion failure swallowed by a catch',
+      'An assertion fails by throwing. This one sits in a try whose catch is empty or only logs, ' +
+        'so a failing check is caught and the test passes anyway.',
+      collapse(f.source.slice(close, cClose + 1)),
+    );
+  }
+}
+
+interface JsSubject {
+  stem: string;
+  stemOf: (p: string) => string;
+  imports: ReturnType<typeof importsOf>;
+  targetOf: (spec: string) => string;
+}
+
+/**
+ * One vi.mock / jest.mock call: the specifier when it replaces the file's own
+ * subject and the test then calls it, else null.
+ */
+function jsMockedSubject(
+  m: RegExpExecArray,
+  f: SourceFile,
+  masked: string,
+  { stem, stemOf, imports, targetOf }: JsSubject,
+): string | null {
+  const open = m.index + m[0].length - 1;
+  const close = matchClose(masked, open);
+  if (close === -1) return null;
+  const args = splitArgs(masked, open + 1, close);
+  if (args.length === 0) return null;
+  const first = f.source.slice(...(args[0] as [number, number])).trim();
+  const spec = /^(?:import\s*\(\s*)?(['"`])(\.[^'"`]*)\1\s*\)?$/.exec(first)?.[2];
+  if (!spec) return null;
+  const target = targetOf(spec);
+  if (target === f.path) return null;
+  if ((target.startsWith('?') ? stemOf(spec) : stemOf(target)) !== stem) return null;
+  // A factory that keeps the real module (importActual, importOriginal,
+  // spy: true) replaces a collaborator INSIDE it, which is legitimate.
+  if (
+    args.length > 1 &&
+    /importActual|requireActual|importOriginal|requireMock|\bspy\s*:\s*true/.test(
+      masked.slice((args[1] as [number, number])[0], close),
+    )
+  ) {
+    return null;
+  }
+  const fromSubject = imports.filter(
+    (i) => i.specifier.startsWith('.') && targetOf(i.specifier) === target,
+  );
+  if (fromSubject.length === 0) return null;
+  // Another production module imported beside it may be the real
+  // subject, with this mock only its collaborator.
+  const other = imports.some((i) => {
+    if (!i.specifier.startsWith('.') || targetOf(i.specifier) === target) return false;
+    const t = targetOf(i.specifier);
+    return (
+      !SUPPORT_PATH.test(t) &&
+      !FIXTURE_PATH.test(t) &&
+      !isJsTest(t) &&
+      !/\.(json|css|scss|svg|png)$/.test(i.specifier)
+    );
+  });
+  if (other) return null;
+  if (imports.some((i) => /^(@\/|~\/|#|src\/)/.test(i.specifier))) return null;
+  // The finding is the test CALLING the mock: a name taken from the
+  // subject, called directly in a test — not configured via vi.mocked().
+  const names = new Set<string>();
+  for (const i of fromSubject) {
+    const stmtEnd = f.source.indexOf(i.specifier, i.index);
+    const stmt = masked.slice(i.index, stmtEnd === -1 ? i.index : stmtEnd);
+    for (const id of identsIn(
+      stmt.replace(/^\s*(?:import|export)\b/, '').replace(/\bfrom\s*['"`]?\s*$/, ''),
+    )) {
+      if (!['as', 'type', 'from', 'const', 'let', 'var', 'await', 'import', 'require'].includes(id))
+        names.add(id);
+    }
+  }
+  const calls = [...names].some((n) =>
+    new RegExp(
+      `(?<![\\w$.])${n.replace(/\$/g, '\\$')}(?:\\s*\\.\\s*[A-Za-z_$][\\w$]*)?\\s*\\(|<${n.replace(/\$/g, '\\$')}[\\s/>]|\\bnew\\s+${n.replace(/\$/g, '\\$')}\\b`,
+    ).test(masked.replace(/\b(?:vi|jest)\s*\.\s*(?:mocked|mock|doMock|spyOn)\s*\([^)]*\)/g, '')),
+  );
+  return calls ? spec : null;
+}
+
+/** JS: a test file that mocks the very module it is named for, then calls the mock. */
+function jsMocksSubject(f: SourceFile, masked: string, codePaths: Set<string>, push: Push): void {
+  const stemMatch =
+    /([^/]+?)\.(?:test|spec)\.[cm]?[jt]sx?$/.exec(f.path) ??
+    /__tests__\/([^/]+?)\.[cm]?[jt]sx?$/.exec(f.path);
+  if (!stemMatch) return;
+  const stem = stemMatch[1] as string;
+  const stemOf = (p: string): string => {
+    const parts = p.split('/');
+    const base = (parts.pop() as string).replace(/\.[cm]?[jt]sx?$/, '').replace(/\.d$/, '');
+    return base === 'index' ? (parts.pop() ?? base) : base;
+  };
+  const imports = importsOf(f.source, masked).filter(
+    (i) => !/^import\s+type\b/.test(f.source.slice(i.index, i.index + 12)),
+  );
+  const targetOf = (spec: string): string =>
+    resolveSpecifier(f.path, spec, codePaths) ?? `?${spec.replace(/\.[cm]?[jt]sx?$/, '')}`;
+  for (const m of masked.matchAll(
+    /(?<![\w$.])(?:vi|jest)\s*\.\s*(?:mock|doMock|unstable_mockModule)\s*\(/g,
+  )) {
+    const spec = jsMockedSubject(m, f, masked, { stem, stemOf, imports, targetOf });
+    if (!spec) continue;
+    push(
+      MOCKS_SUBJECT_RULE_ID,
+      m.index,
+      `Test mocks its own subject: ${spec}`,
+      `${f.path} is named for ${spec}, replaces that whole module with a mock, and then calls it. ` +
+        "What runs is the mock, so the test checks the mock's configured answers, not the module.",
+    );
+  }
+}
+
+/** Python: a collected test that never checks a result. */
+function pyNoAssertion(
+  f: SourceFile,
+  masked: string,
+  defs: PyDef[],
+  pyAsserting: Set<string>,
+  pyDefined: Set<string>,
+  push: Push,
+): void {
+  for (const def of defs) {
+    if (!/^test/.test(def.name)) continue;
+    if (PY_SKIP_DECORATOR.test(def.decorators)) continue;
+    if (/\bbenchmark\b/.test(def.params)) continue;
+    if (SMOKE_TITLE.test(titleWords(def.name))) continue;
+    // pytest collects module-level functions and class methods only; a
+    // `def test_x` nested in another function is a local helper.
+    if (def.nested) continue;
+    // Methods count only in a class pytest or unittest collects: `Test*`, or
+    // one with a base (a TestCase). A helper class's `test_method` is data.
+    const cls = def.cls;
+    if (def.indent > 0 && (!cls || !(/^Test/.test(cls.name) || cls.subclass))) continue;
+    const body = masked.slice(...def.body);
+    // A comment or docstring can declare the smoke contract too
+    // ("No exceptions should be raised").
+    if (SMOKE_TITLE.test(f.source.slice(...def.body).replace(/\s+/g, ' '))) continue;
+    // An empty method in a subclass overrides an inherited test to switch
+    // it off; at module level, an empty test is a placeholder and reported.
+    if (body.replace(/\bpass\b|\.\.\.|['"\s]/g, '') === '' && cls?.subclass) continue;
+    if (PY_OPT_OUT.test(body) || PY_ASSERTION.test(body)) continue;
+    if (mentionsAny(body, pyAsserting) || mentionsAny(def.params, pyAsserting)) continue;
+    // An inherited helper this snapshot does not define could assert.
+    if (
+      [...body.matchAll(/\bself\.(\w+)\s*\(/g)].some(
+        (c) => !pyDefined.has(c[1] as string) && !TESTCASE_PLAIN.has(c[1] as string),
+      )
+    ) {
+      continue;
+    }
+    push(
+      NO_ASSERTION_RULE_ID,
+      def.start + def.indent,
+      `Test with no assertion: ${def.name}`,
+      'This test calls code but never checks a result: no assert, no assertion helper, no ' +
+        'pytest.raises. It passes for as long as nothing raises, so it counts as coverage for ' +
+        'behaviour it never verifies.',
+    );
+  }
+}
+
+/** The except clauses after a try block at `indent`, from line `from`. */
+function pyExceptHandlers(
+  lines: string[],
+  from: number,
+  indent: number,
+  starts: number[],
+  sourceLength: number,
+): { handlers: { at: number; end: number; swallows: boolean }[]; next: number } {
+  let j = from;
+  const handlers: { at: number; end: number; swallows: boolean }[] = [];
+  while (j < lines.length) {
+    const header = /^[ \t]*except\b([^:]*):(.*)$/.exec(lines[j] as string);
+    if (!header || indentOf(lines[j] as string) !== indent) break;
+    const types = (header[1] as string).replace(/\bas\s+\w+\s*$/, '').trim();
+    let k = j + 1;
+    while (
+      k < lines.length &&
+      (!(lines[k] as string).trim() || indentOf(lines[k] as string) > indent)
+    ) {
+      k++;
+    }
+    let body = `${header[2] as string}\n${lines.slice(j + 1, k).join('\n')}`;
+    for (const log of [
+      ...body.matchAll(
+        /\b(?:print|(?:logging|logger|log|LOGGER|_log|self\.log\w*)\.\w+|warnings\.warn|traceback\.print_exc)\s*\(/g,
+      ),
+    ].reverse()) {
+      const lOpen = log.index + log[0].length - 1;
+      const lClose = matchClose(body, lOpen);
+      if (lClose === -1) break;
+      body = body.slice(0, log.index) + body.slice(lClose + 1);
+    }
+    // Only a handler that can catch AssertionError swallows one.
+    const catchesAssertion =
+      types === '' || /\b(Exception|BaseException|AssertionError)\b/.test(types);
+    handlers.push({
+      at: (starts[j] as number) + indentOf(lines[j] as string),
+      end: starts[k] ?? sourceLength,
+      swallows: catchesAssertion && body.replace(/\bpass\b|\.\.\.|[\s;]/g, '') === '',
+    });
+    j = k;
+  }
+  return { handlers, next: j };
+}
+
+/** Python: an assertion in a try whose except swallows AssertionError. */
+function pySwallowedFailures(f: SourceFile, masked: string, push: Push): void {
+  const starts = lineIndex(f.source);
+  const lines = masked.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const tm = /^([ \t]*)try\s*:\s*$/.exec(lines[i] as string);
+    if (!tm) continue;
+    const indent = (tm[1] as string).length;
+    let j = i + 1;
+    while (
+      j < lines.length &&
+      (!(lines[j] as string).trim() || indentOf(lines[j] as string) > indent)
+    )
+      j++;
+    const tryBody = lines.slice(i + 1, j).join('\n');
+    if (!/\bassert\b|[aA]ssert\w*\s*\(/.test(tryBody)) continue;
+    // `try: check(); pytest.fail(...) except AssertionError: pass` is the
+    // idiom for "this assertion must FAIL": the assertion is the thing under
+    // test, and the fail()/raise is what catches it passing.
+    if (/\b(?:pytest\.fail|self\.fail|fail)\s*\(|\braise\b/.test(tryBody)) continue;
+    const exceptions = pyExceptHandlers(lines, j, indent, starts, f.source.length);
+    const handlers = exceptions.handlers;
+    j = exceptions.next;
+    // An `else:` runs only when nothing was raised, which is where the
+    // "should have failed" check of that same idiom lives.
+    if (
+      j < lines.length &&
+      indentOf(lines[j] as string) === indent &&
+      /^\s*else\s*:/.test(lines[j] as string)
+    ) {
+      continue;
+    }
+    for (const h of handlers.filter((x) => x.swallows)) {
+      push(
+        SWALLOWED_FAILURE_RULE_ID,
+        h.at,
+        'Assertion failure swallowed by an except',
+        'An assertion fails by raising AssertionError. This one sits in a try whose except ' +
+          'catches it and only passes or logs, so a failing check lets the test pass anyway.',
+        collapse(f.source.slice(h.at, h.end)),
+      );
+    }
+  }
+}
+
+/** The names this file can reach its subject module by. */
+function pyStemAliases(masked: string, stem: string): Set<string> {
+  // How this file can reach the subject module: `import a.foo as x`,
+  // `from a import foo`, `import foo`.
+  const aliases = new Set<string>();
+  for (const m of masked.matchAll(/^[ \t]*import[ \t]+([\w.]+)(?:[ \t]+as[ \t]+(\w+))?/gm)) {
+    const mod = m[1] as string;
+    if (mod.split('.').pop() === stem) aliases.add(m[2] ?? mod);
+  }
+  for (const m of masked.matchAll(/^[ \t]*from[ \t]+[\w.]+[ \t]+import[ \t]+\(?([^)\n]*)/gm)) {
+    for (const part of (m[1] as string).split(',')) {
+      const [name, alias] = part.trim().split(/\s+as\s+/);
+      if (name === stem) aliases.add(alias ?? name);
+    }
+  }
+  return aliases;
+}
+
+/** One test's patches of its own subject that it then calls through. */
+function pyPatchedSubject(
+  f: SourceFile,
+  masked: string,
+  def: PyDef,
+  stem: string,
+  aliases: Set<string>,
+): { at: number; target: string }[] {
+  const scope = `${def.decorators}\n${masked.slice(...def.body)}`;
+  const calls = (path: string, attr: string): boolean =>
+    new RegExp(`(?<![\\w.])${path.replace(/\./g, '\\.')}\\.${attr}\\s*\\(`).test(scope);
+  const flagged: { at: number; target: string }[] = [];
+  const regions: [number, number][] = [
+    [def.start - def.decorators.length - (def.decorators ? 1 : 0), def.start],
+    def.body,
+  ];
+  for (const [ra, rb] of regions) {
+    const region = masked.slice(ra, rb);
+    for (const m of region.matchAll(
+      /(?<![\w.])(?:(?:unittest\.)?mock\.|mocker\.)?patch(\.object|\.dict)?\s*\(/g,
+    )) {
+      const open = ra + m.index + m[0].length - 1;
+      const close = matchClose(masked, open);
+      if (close === -1) continue;
+      const args = splitArgs(masked, open + 1, close);
+      if (args.length === 0) continue;
+      if (/\bwraps\s*=/.test(masked.slice(open, close))) continue;
+      const firstRaw = f.source.slice(...(args[0] as [number, number])).trim();
+      const kind = m[1];
+      if (kind === '.object') {
+        const attr = /^(['"])(\w+)\1$/.exec(
+          f.source.slice(...((args[1] ?? [0, 0]) as [number, number])).trim(),
+        )?.[2];
+        if (attr && aliases.has(firstRaw) && calls(firstRaw, attr))
+          flagged.push({ at: ra + m.index, target: `${firstRaw}.${attr}` });
+        continue;
+      }
+      const target = /^(['"])([\w.]+)\1$/.exec(firstRaw)?.[2];
+      if (kind === '.dict') {
+        if (firstRaw === 'sys.modules' && args[1]) {
+          const keys = [
+            ...f.source.slice(...(args[1] as [number, number])).matchAll(/(['"])([\w.]+)\1\s*:/g),
+          ].map((k) => k[2] as string);
+          const hit = keys.find((k) => k.split('.').pop() === stem);
+          if (hit && aliases.size > 0) flagged.push({ at: ra + m.index, target: hit });
+        }
+        continue;
+      }
+      if (!target) continue;
+      const segs = target.split('.');
+      if (segs[segs.length - 1] === stem) {
+        // The whole module, and the test then calls through that path.
+        if (new RegExp(`(?<![\\w.])${target.replace(/\./g, '\\.')}\\.\\w+\\s*\\(`).test(scope)) {
+          flagged.push({ at: ra + m.index, target });
+        }
+      } else if (segs.length >= 2 && segs[segs.length - 2] === stem) {
+        const attr = segs[segs.length - 1] as string;
+        const via = [...aliases, segs.slice(0, -1).join('.')];
+        if (via.some((a) => calls(a, attr))) flagged.push({ at: ra + m.index, target });
+      }
+    }
+  }
+  return flagged;
+}
+
+/** Python: a test module that patches the module it is named for, then calls it. */
+function pyMocksSubject(f: SourceFile, masked: string, defs: PyDef[], push: Push): void {
+  const stem =
+    /(?:^|\/)test_([^/]+)\.py$/.exec(f.path)?.[1] ?? /(?:^|\/)([^/]+)_test\.py$/.exec(f.path)?.[1];
+  if (!stem) return;
+  const aliases = pyStemAliases(masked, stem);
+  for (const def of defs) {
+    if (!/^test/.test(def.name)) continue;
+    for (const hit of pyPatchedSubject(f, masked, def, stem, aliases)) {
+      push(
+        MOCKS_SUBJECT_RULE_ID,
+        hit.at,
+        `Test mocks its own subject: ${hit.target}`,
+        `${f.path} is named for the module ${stem}, patches ${hit.target} with a mock, and then ` +
+          "calls it through the module. What runs is the mock, so the test checks the mock's " +
+          'configured answers, not the code.',
+      );
+    }
+  }
+}
 
 /**
  * Tests that test nothing, across a snapshot. `files` is every file read —
@@ -809,117 +1325,17 @@ export function testIntegrity(files: readonly SourceFile[]): TestIntegrityFindin
   const jsMasked = new Map(js.map((f) => [f.path, maskSource(f.source)]));
   const pyMasked = new Map(py.map((f) => [f.path, maskPython(f.source, true)]));
 
-  // Helper tables, from test files and test-support files only: production
-  // code that throws is the SUBJECT, and counting it would excuse every test.
-  const jsTable = new Map<string, { direct: boolean; mentions: Set<string> }[]>();
-  for (const f of js) {
-    const masked = jsMasked.get(f.path) as string;
-    for (const def of jsDefs(masked)) {
-      const list = jsTable.get(def.name) ?? [];
-      list.push({ direct: JS_ASSERTION.test(def.text), mentions: identsIn(def.text) });
-      jsTable.set(def.name, list);
-    }
-  }
+  const jsTable = jsHelperTable(js, jsMasked);
   const jsAsserting = assertingNames(jsTable);
-
-  const pyTable = new Map<string, { direct: boolean; mentions: Set<string> }[]>();
-  const pyDefsByFile = new Map<string, PyDef[]>();
-  for (const f of py) {
-    const masked = pyMasked.get(f.path) as string;
-    const defs = pyDefs(masked, lineIndex(f.source));
-    pyDefsByFile.set(f.path, defs);
-    for (const def of defs) {
-      const body = masked.slice(...def.body);
-      const list = pyTable.get(def.name) ?? [];
-      list.push({ direct: PY_ASSERTION.test(body), mentions: identsIn(body) });
-      pyTable.set(def.name, list);
-    }
-  }
+  const { pyTable, pyDefsByFile } = pyHelperTables(py, pyMasked);
   const pyAsserting = assertingNames(pyTable);
   const pyDefined = new Set(pyTable.keys());
 
   for (const f of js) {
     if (!isJsTest(f.path)) continue;
     const masked = jsMasked.get(f.path) as string;
-    const starts = lineIndex(f.source);
-    const push = (
-      ruleId: TestIntegrityRuleId,
-      at: number,
-      title: string,
-      message: string,
-      evidence?: string,
-    ): void => {
-      const line = lineOf(starts, at);
-      out.push({
-        ruleId,
-        file: f.path,
-        line,
-        title,
-        evidence: evidence ?? lineText(f.source, starts, line),
-        message,
-      });
-    };
-
-    // --- no assertion
-    const assertLib = assertionImports(f.source, masked);
-    const asserting = new Set([...jsAsserting, ...assertLib]);
-    // A hook that asserts (or demands assertions) covers every test it wraps.
-    const hookAsserts = [...masked.matchAll(/(?<![\w$.])(?:before|after)Each\s*\(/g)].some((h) => {
-      const open = h.index + h[0].length - 1;
-      const close = matchClose(masked, open);
-      return close !== -1 && JS_ASSERTION.test(masked.slice(open, close));
-    });
-    if (!hookAsserts) {
-      for (const t of jsTests(f.source, masked)) {
-        if (SMOKE_TITLE.test(t.title)) continue;
-        if (t.fn) {
-          const [a, b] = t.fn;
-          const fnText = masked.slice(a, b);
-          const params = jsParams(fnText);
-          // A done callback (mocha's only parameter, node:test's second) is
-          // an assertion that something gets called: the test times out if not.
-          if (
-            params.some((p) => DONE_PARAM.test(p)) ||
-            /^[A-Za-z_$][\w$]*$/.test(params[1] ?? '')
-          ) {
-            continue;
-          }
-          if (SMOKE_TITLE.test(f.source.slice(a, b).replace(/\s+/g, ' '))) continue;
-          if (jsDirectlyAsserts(fnText, f.source.slice(a, b))) continue;
-          if (mentionsAny(fnText, asserting)) continue;
-          const ctx = params[0];
-          // tap's `({ same, end }) =>`: the assertion methods, destructured.
-          const destructured = ctx?.startsWith('{') ? [...identsIn(ctx)] : [];
-          const contextNames = new Set(CONTEXT_ASSERTIONS.split('|'));
-          if (destructured.some((n) => contextNames.has(n) && mentionsAny(fnText, new Set([n]))))
-            continue;
-          if (
-            ctx &&
-            /^[A-Za-z_$][\w$]*$/.test(ctx) &&
-            new RegExp(`\\b${ctx.replace(/\$/g, '\\$')}\\.(?:${CONTEXT_ASSERTIONS})\\b`).test(
-              fnText,
-            )
-          ) {
-            continue;
-          }
-        } else {
-          // Passed by reference: judged only when its definition is in hand
-          // and asserts nothing anywhere.
-          const name = (t.ref as string).split('.').pop() as string;
-          if (!jsTable.has(name) || asserting.has(name)) continue;
-        }
-        push(
-          NO_ASSERTION_RULE_ID,
-          t.at,
-          `Test with no assertion: ${t.title}`,
-          'This test calls code but never checks a result: no expect/assert, no assertion helper, ' +
-            'nothing that throws on a wrong answer. It passes for as long as nothing throws, so it ' +
-            'counts as coverage for behaviour it never verifies.',
-        );
-      }
-    }
-
-    // --- tautology
+    const push = pusherFor(out, f);
+    jsNoAssertion(f, masked, jsAsserting, jsTable, push);
     for (const t of jsTautologies(f.source, masked)) {
       push(
         TAUTOLOGY_RULE_ID,
@@ -928,200 +1344,16 @@ export function testIntegrity(files: readonly SourceFile[]): TestIntegrityFindin
         `This assertion holds whatever the code under test does: ${t.why}. It is green on every run and checks nothing.`,
       );
     }
-
-    // --- swallowed failure
-    for (const m of masked.matchAll(/(?<![\w$.])try\s*\{/g)) {
-      const open = m.index + m[0].length - 1;
-      const close = matchClose(masked, open);
-      if (close === -1) continue;
-      const c = /^\s*catch\s*(?:\([^)]*\))?\s*\{/.exec(masked.slice(close + 1, close + 200));
-      if (!c) continue;
-      const cOpen = close + 1 + c[0].length - 1;
-      const cClose = matchClose(masked, cOpen);
-      if (cClose === -1) continue;
-      const tryBody = masked.slice(open + 1, close);
-      // Only an assertion the text itself spells: whether a helper called in
-      // a try asserts is a guess, and this rule's claim is that a check WAS
-      // swallowed.
-      if (!/(?<![\w$.])(?:expect|assert)\w*\s*[(.]|\.should\b/.test(tryBody)) continue;
-      let catchBody = masked.slice(cOpen + 1, cClose);
-      for (const log of [
-        ...catchBody.matchAll(/(?<![\w$.])(?:console|logger|log|this\.log\w*)\s*\.\s*\w+\s*\(/g),
-      ].reverse()) {
-        const lOpen = log.index + log[0].length - 1;
-        const lClose = matchClose(catchBody, lOpen);
-        if (lClose === -1) break;
-        catchBody = catchBody.slice(0, log.index) + catchBody.slice(lClose + 1);
-      }
-      if (catchBody.replace(/[\s;]/g, '') !== '') continue;
-      push(
-        SWALLOWED_FAILURE_RULE_ID,
-        close,
-        'Assertion failure swallowed by a catch',
-        'An assertion fails by throwing. This one sits in a try whose catch is empty or only logs, ' +
-          'so a failing check is caught and the test passes anyway.',
-        collapse(f.source.slice(close, cClose + 1)),
-      );
-    }
-
-    // --- mocks its own subject
-    const stemMatch =
-      /([^/]+?)\.(?:test|spec)\.[cm]?[jt]sx?$/.exec(f.path) ??
-      /__tests__\/([^/]+?)\.[cm]?[jt]sx?$/.exec(f.path);
-    if (stemMatch) {
-      const stem = stemMatch[1] as string;
-      const stemOf = (p: string): string => {
-        const parts = p.split('/');
-        const base = (parts.pop() as string).replace(/\.[cm]?[jt]sx?$/, '').replace(/\.d$/, '');
-        return base === 'index' ? (parts.pop() ?? base) : base;
-      };
-      const imports = importsOf(f.source, masked).filter(
-        (i) => !/^import\s+type\b/.test(f.source.slice(i.index, i.index + 12)),
-      );
-      const targetOf = (spec: string): string =>
-        resolveSpecifier(f.path, spec, codePaths) ?? `?${spec.replace(/\.[cm]?[jt]sx?$/, '')}`;
-      for (const m of masked.matchAll(
-        /(?<![\w$.])(?:vi|jest)\s*\.\s*(?:mock|doMock|unstable_mockModule)\s*\(/g,
-      )) {
-        const open = m.index + m[0].length - 1;
-        const close = matchClose(masked, open);
-        if (close === -1) continue;
-        const args = splitArgs(masked, open + 1, close);
-        if (args.length === 0) continue;
-        const first = f.source.slice(...(args[0] as [number, number])).trim();
-        const spec = /^(?:import\s*\(\s*)?(['"`])(\.[^'"`]*)\1\s*\)?$/.exec(first)?.[2];
-        if (!spec) continue;
-        const target = targetOf(spec);
-        if (target === f.path) continue;
-        if ((target.startsWith('?') ? stemOf(spec) : stemOf(target)) !== stem) continue;
-        // A factory that keeps the real module (importActual, importOriginal,
-        // spy: true) replaces a collaborator INSIDE it, which is legitimate.
-        if (
-          args.length > 1 &&
-          /importActual|requireActual|importOriginal|requireMock|\bspy\s*:\s*true/.test(
-            masked.slice((args[1] as [number, number])[0], close),
-          )
-        ) {
-          continue;
-        }
-        const fromSubject = imports.filter(
-          (i) => i.specifier.startsWith('.') && targetOf(i.specifier) === target,
-        );
-        if (fromSubject.length === 0) continue;
-        // Another production module imported beside it may be the real
-        // subject, with this mock only its collaborator.
-        const other = imports.some((i) => {
-          if (!i.specifier.startsWith('.') || targetOf(i.specifier) === target) return false;
-          const t = targetOf(i.specifier);
-          return (
-            !SUPPORT_PATH.test(t) &&
-            !FIXTURE_PATH.test(t) &&
-            !isJsTest(t) &&
-            !/\.(json|css|scss|svg|png)$/.test(i.specifier)
-          );
-        });
-        if (other) continue;
-        if (imports.some((i) => /^(@\/|~\/|#|src\/)/.test(i.specifier))) continue;
-        // The finding is the test CALLING the mock: a name taken from the
-        // subject, called directly in a test — not configured via vi.mocked().
-        const names = new Set<string>();
-        for (const i of fromSubject) {
-          const stmtEnd = f.source.indexOf(i.specifier, i.index);
-          const stmt = masked.slice(i.index, stmtEnd === -1 ? i.index : stmtEnd);
-          for (const id of identsIn(
-            stmt.replace(/^\s*(?:import|export)\b/, '').replace(/\bfrom\s*['"`]?\s*$/, ''),
-          )) {
-            if (
-              !['as', 'type', 'from', 'const', 'let', 'var', 'await', 'import', 'require'].includes(
-                id,
-              )
-            )
-              names.add(id);
-          }
-        }
-        const calls = [...names].some((n) =>
-          new RegExp(
-            `(?<![\\w$.])${n.replace(/\$/g, '\\$')}(?:\\s*\\.\\s*[A-Za-z_$][\\w$]*)?\\s*\\(|<${n.replace(/\$/g, '\\$')}[\\s/>]|\\bnew\\s+${n.replace(/\$/g, '\\$')}\\b`,
-          ).test(
-            masked.replace(/\b(?:vi|jest)\s*\.\s*(?:mocked|mock|doMock|spyOn)\s*\([^)]*\)/g, ''),
-          ),
-        );
-        if (!calls) continue;
-        push(
-          MOCKS_SUBJECT_RULE_ID,
-          m.index,
-          `Test mocks its own subject: ${spec}`,
-          `${f.path} is named for ${spec}, replaces that whole module with a mock, and then calls it. ` +
-            "What runs is the mock, so the test checks the mock's configured answers, not the module.",
-        );
-      }
-    }
+    jsSwallowedFailures(f, masked, push);
+    jsMocksSubject(f, masked, codePaths, push);
   }
 
   for (const f of py) {
     if (!isPyTest(f.path)) continue;
     const masked = pyMasked.get(f.path) as string;
-    const starts = lineIndex(f.source);
     const defs = pyDefsByFile.get(f.path) as PyDef[];
-    const push = (
-      ruleId: TestIntegrityRuleId,
-      at: number,
-      title: string,
-      message: string,
-      evidence?: string,
-    ): void => {
-      const line = lineOf(starts, at);
-      out.push({
-        ruleId,
-        file: f.path,
-        line,
-        title,
-        evidence: evidence ?? lineText(f.source, starts, line),
-        message,
-      });
-    };
-
-    // --- no assertion
-    for (const def of defs) {
-      if (!/^test/.test(def.name)) continue;
-      if (PY_SKIP_DECORATOR.test(def.decorators)) continue;
-      if (/\bbenchmark\b/.test(def.params)) continue;
-      if (SMOKE_TITLE.test(titleWords(def.name))) continue;
-      // pytest collects module-level functions and class methods only; a
-      // `def test_x` nested in another function is a local helper.
-      if (def.nested) continue;
-      // Methods count only in a class pytest or unittest collects: `Test*`, or
-      // one with a base (a TestCase). A helper class's `test_method` is data.
-      const cls = def.cls;
-      if (def.indent > 0 && (!cls || !(/^Test/.test(cls.name) || cls.subclass))) continue;
-      const body = masked.slice(...def.body);
-      // A comment or docstring can declare the smoke contract too
-      // ("No exceptions should be raised").
-      if (SMOKE_TITLE.test(f.source.slice(...def.body).replace(/\s+/g, ' '))) continue;
-      // An empty method in a subclass overrides an inherited test to switch
-      // it off; at module level, an empty test is a placeholder and reported.
-      if (body.replace(/\bpass\b|\.\.\.|['"\s]/g, '') === '' && cls?.subclass) continue;
-      if (PY_OPT_OUT.test(body) || PY_ASSERTION.test(body)) continue;
-      if (mentionsAny(body, pyAsserting) || mentionsAny(def.params, pyAsserting)) continue;
-      // An inherited helper this snapshot does not define could assert.
-      if (
-        [...body.matchAll(/\bself\.(\w+)\s*\(/g)].some(
-          (c) => !pyDefined.has(c[1] as string) && !TESTCASE_PLAIN.has(c[1] as string),
-        )
-      ) {
-        continue;
-      }
-      push(
-        NO_ASSERTION_RULE_ID,
-        def.start + def.indent,
-        `Test with no assertion: ${def.name}`,
-        'This test calls code but never checks a result: no assert, no assertion helper, no ' +
-          'pytest.raises. It passes for as long as nothing raises, so it counts as coverage for ' +
-          'behaviour it never verifies.',
-      );
-    }
-
-    // --- tautology
+    const push = pusherFor(out, f);
+    pyNoAssertion(f, masked, defs, pyAsserting, pyDefined, push);
     for (const t of pyTautologies(f.source, masked)) {
       push(
         TAUTOLOGY_RULE_ID,
@@ -1130,169 +1362,8 @@ export function testIntegrity(files: readonly SourceFile[]): TestIntegrityFindin
         `This assertion holds whatever the code under test does: ${t.why}. It is green on every run and checks nothing.`,
       );
     }
-
-    // --- swallowed failure
-    const lines = masked.split('\n');
-    for (let i = 0; i < lines.length; i++) {
-      const tm = /^([ \t]*)try\s*:\s*$/.exec(lines[i] as string);
-      if (!tm) continue;
-      const indent = (tm[1] as string).length;
-      let j = i + 1;
-      while (
-        j < lines.length &&
-        (!(lines[j] as string).trim() || indentOf(lines[j] as string) > indent)
-      )
-        j++;
-      const tryBody = lines.slice(i + 1, j).join('\n');
-      if (!/\bassert\b|[aA]ssert\w*\s*\(/.test(tryBody)) continue;
-      // `try: check(); pytest.fail(...) except AssertionError: pass` is the
-      // idiom for "this assertion must FAIL": the assertion is the thing under
-      // test, and the fail()/raise is what catches it passing.
-      if (/\b(?:pytest\.fail|self\.fail|fail)\s*\(|\braise\b/.test(tryBody)) continue;
-      const handlers: { at: number; end: number; swallows: boolean }[] = [];
-      while (j < lines.length) {
-        const header = /^[ \t]*except\b([^:]*):(.*)$/.exec(lines[j] as string);
-        if (!header || indentOf(lines[j] as string) !== indent) break;
-        const types = (header[1] as string).replace(/\bas\s+\w+\s*$/, '').trim();
-        let k = j + 1;
-        while (
-          k < lines.length &&
-          (!(lines[k] as string).trim() || indentOf(lines[k] as string) > indent)
-        ) {
-          k++;
-        }
-        let body = `${header[2] as string}\n${lines.slice(j + 1, k).join('\n')}`;
-        for (const log of [
-          ...body.matchAll(
-            /\b(?:print|(?:logging|logger|log|LOGGER|_log|self\.log\w*)\.\w+|warnings\.warn|traceback\.print_exc)\s*\(/g,
-          ),
-        ].reverse()) {
-          const lOpen = log.index + log[0].length - 1;
-          const lClose = matchClose(body, lOpen);
-          if (lClose === -1) break;
-          body = body.slice(0, log.index) + body.slice(lClose + 1);
-        }
-        // Only a handler that can catch AssertionError swallows one.
-        const catchesAssertion =
-          types === '' || /\b(Exception|BaseException|AssertionError)\b/.test(types);
-        handlers.push({
-          at: (starts[j] as number) + indentOf(lines[j] as string),
-          end: starts[k] ?? f.source.length,
-          swallows: catchesAssertion && body.replace(/\bpass\b|\.\.\.|[\s;]/g, '') === '',
-        });
-        j = k;
-      }
-      // An `else:` runs only when nothing was raised, which is where the
-      // "should have failed" check of that same idiom lives.
-      if (
-        j < lines.length &&
-        indentOf(lines[j] as string) === indent &&
-        /^\s*else\s*:/.test(lines[j] as string)
-      ) {
-        continue;
-      }
-      for (const h of handlers.filter((x) => x.swallows)) {
-        push(
-          SWALLOWED_FAILURE_RULE_ID,
-          h.at,
-          'Assertion failure swallowed by an except',
-          'An assertion fails by raising AssertionError. This one sits in a try whose except ' +
-            'catches it and only passes or logs, so a failing check lets the test pass anyway.',
-          collapse(f.source.slice(h.at, h.end)),
-        );
-      }
-    }
-
-    // --- mocks its own subject
-    const stem =
-      /(?:^|\/)test_([^/]+)\.py$/.exec(f.path)?.[1] ??
-      /(?:^|\/)([^/]+)_test\.py$/.exec(f.path)?.[1];
-    if (stem) {
-      // How this file can reach the subject module: `import a.foo as x`,
-      // `from a import foo`, `import foo`.
-      const aliases = new Set<string>();
-      for (const m of masked.matchAll(/^[ \t]*import[ \t]+([\w.]+)(?:[ \t]+as[ \t]+(\w+))?/gm)) {
-        const mod = m[1] as string;
-        if (mod.split('.').pop() === stem) aliases.add(m[2] ?? mod);
-      }
-      for (const m of masked.matchAll(/^[ \t]*from[ \t]+[\w.]+[ \t]+import[ \t]+\(?([^)\n]*)/gm)) {
-        for (const part of (m[1] as string).split(',')) {
-          const [name, alias] = part.trim().split(/\s+as\s+/);
-          if (name === stem) aliases.add(alias ?? name);
-        }
-      }
-      for (const def of defs) {
-        if (!/^test/.test(def.name)) continue;
-        const scope = `${def.decorators}\n${masked.slice(...def.body)}`;
-        const calls = (path: string, attr: string): boolean =>
-          new RegExp(`(?<![\\w.])${path.replace(/\./g, '\\.')}\\.${attr}\\s*\\(`).test(scope);
-        const flagged: { at: number; target: string }[] = [];
-        const regions: [number, number][] = [
-          [def.start - def.decorators.length - (def.decorators ? 1 : 0), def.start],
-          def.body,
-        ];
-        for (const [ra, rb] of regions) {
-          const region = masked.slice(ra, rb);
-          for (const m of region.matchAll(
-            /(?<![\w.])(?:(?:unittest\.)?mock\.|mocker\.)?patch(\.object|\.dict)?\s*\(/g,
-          )) {
-            const open = ra + m.index + m[0].length - 1;
-            const close = matchClose(masked, open);
-            if (close === -1) continue;
-            const args = splitArgs(masked, open + 1, close);
-            if (args.length === 0) continue;
-            if (/\bwraps\s*=/.test(masked.slice(open, close))) continue;
-            const firstRaw = f.source.slice(...(args[0] as [number, number])).trim();
-            const kind = m[1];
-            if (kind === '.object') {
-              const attr = /^(['"])(\w+)\1$/.exec(
-                f.source.slice(...((args[1] ?? [0, 0]) as [number, number])).trim(),
-              )?.[2];
-              if (attr && aliases.has(firstRaw) && calls(firstRaw, attr))
-                flagged.push({ at: ra + m.index, target: `${firstRaw}.${attr}` });
-              continue;
-            }
-            const target = /^(['"])([\w.]+)\1$/.exec(firstRaw)?.[2];
-            if (kind === '.dict') {
-              if (firstRaw === 'sys.modules' && args[1]) {
-                const keys = [
-                  ...f.source
-                    .slice(...(args[1] as [number, number]))
-                    .matchAll(/(['"])([\w.]+)\1\s*:/g),
-                ].map((k) => k[2] as string);
-                const hit = keys.find((k) => k.split('.').pop() === stem);
-                if (hit && aliases.size > 0) flagged.push({ at: ra + m.index, target: hit });
-              }
-              continue;
-            }
-            if (!target) continue;
-            const segs = target.split('.');
-            if (segs[segs.length - 1] === stem) {
-              // The whole module, and the test then calls through that path.
-              if (
-                new RegExp(`(?<![\\w.])${target.replace(/\./g, '\\.')}\\.\\w+\\s*\\(`).test(scope)
-              ) {
-                flagged.push({ at: ra + m.index, target });
-              }
-            } else if (segs.length >= 2 && segs[segs.length - 2] === stem) {
-              const attr = segs[segs.length - 1] as string;
-              const via = [...aliases, segs.slice(0, -1).join('.')];
-              if (via.some((a) => calls(a, attr))) flagged.push({ at: ra + m.index, target });
-            }
-          }
-        }
-        for (const hit of flagged) {
-          push(
-            MOCKS_SUBJECT_RULE_ID,
-            hit.at,
-            `Test mocks its own subject: ${hit.target}`,
-            `${f.path} is named for the module ${stem}, patches ${hit.target} with a mock, and then ` +
-              "calls it through the module. What runs is the mock, so the test checks the mock's " +
-              'configured answers, not the code.',
-          );
-        }
-      }
-    }
+    pySwallowedFailures(f, masked, push);
+    pyMocksSubject(f, masked, defs, push);
   }
 
   return out.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);

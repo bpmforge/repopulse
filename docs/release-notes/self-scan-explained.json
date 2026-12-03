@@ -1,0 +1,4 @@
+{
+  "about": "W30-20. Act-band findings from the release self-scan that ship anyway, each with the reason. scripts/self-scan.mjs matches on rule_id and file; an entry stops applying when either changes. Remove an entry once its finding is fixed.",
+  "explained": []
+}

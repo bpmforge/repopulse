@@ -178,6 +178,22 @@ describe('AiPassPanel', () => {
     expect(line).toMatch(/A full pass reviews them/);
   });
 
+  it('says a small change was reviewed in one call, not that it was a first look (W30-10)', () => {
+    state.runs = [
+      run({
+        specialists: {
+          usage: { security: { calls: 1, findings: 1 } },
+          combined: { lead: 'security', leftForBudget: [], smallReview: true },
+        },
+      } as Partial<AiPassRun>),
+    ];
+    render(<AiPassPanel repoId="3" />);
+    expect(screen.getByTestId('ai-pass-small-review').textContent).toMatch(
+      /every checklist reviewed it together in one model call/,
+    );
+    expect(screen.queryByTestId('ai-pass-combined')).toBeNull();
+  });
+
   it('shows no combined line for an ordinary pass', () => {
     state.runs = [run()];
     render(<AiPassPanel repoId="3" />);
@@ -363,6 +379,46 @@ describe('AiPassPanel', () => {
       box.compareDocumentPosition(screen.getByTestId('ai-pass-start')) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+  });
+
+  // W27-32: both permissions a hosted model needs, in words, with where each is set.
+  it('names the two permissions a hosted model needs, and which is missing', () => {
+    state.schedule = {
+      schedule: null,
+      acknowledgement_stale: false,
+      tier3_opt_in: false,
+      monthly: { cap: 100, used: 0, remaining: 100 },
+      limits: { passes_per_day: 2, tick_minutes: 15 },
+      runs: [],
+      egress: {
+        local_only: false,
+        leaves_network: true,
+        digest: 'd',
+        sentence: 'Leaves your network.',
+        sends: 'the contents of the files in scope',
+        destinations: [
+          {
+            provider_id: 2,
+            provider_name: 'Haiku',
+            host: 'api.anthropic.com',
+            leaves_network: true,
+            roles: ['security'],
+          },
+        ],
+      },
+    };
+    render(<AiPassPanel repoId="3" />);
+    const sched = screen.getByTestId('ai-pass-permission-schedule');
+    expect(sched).toHaveAttribute('data-on', 'false');
+    expect(sched).toHaveTextContent(
+      /AI review schedule is off: the first look after a scan does not run/,
+    );
+    expect(sched.querySelector('a')).toHaveAttribute('href', '#scheduled-passes');
+    const t3 = screen.getByTestId('ai-pass-permission-tier3');
+    expect(t3).toHaveAttribute('data-on', 'false');
+    expect(t3).toHaveTextContent(
+      /Tier 3 is off: .*second opinion on its CVEs.*Settings → Analysis/,
+    );
   });
 
   it('says so when the destinations cannot be loaded, rather than nothing', () => {

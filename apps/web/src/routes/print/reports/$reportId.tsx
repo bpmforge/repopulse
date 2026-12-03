@@ -27,6 +27,8 @@ interface ReportSection {
   rows?: unknown[][];
   /** The column holding each row's finding id (W20-15, UX_TODO X-23). */
   findingIdColumn?: number;
+  /** W30-17: per row, the app path of the list or register behind the row. */
+  rowHrefs?: (string | null)[];
   subScore?: string;
 }
 
@@ -50,6 +52,17 @@ export function findingHref(v: unknown, base: string = reportLinkBase()): string
   const id = typeof v === 'number' ? v : typeof v === 'string' ? Number(v) : NaN;
   if (!Number.isInteger(id) || id <= 0) return null;
   return `${base}/findings?finding=${id}`;
+}
+
+/**
+ * W30-17: where a row that is a measure, not one finding, links: the app path
+ * the assembler stored (`/findings?repos=3&dimension=slop`) on the same base
+ * as the finding links. Only an app-relative path is linked; anything else in
+ * stored data is printed as text, not followed.
+ */
+export function measureHref(path: unknown, base: string = reportLinkBase()): string | null {
+  if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//')) return null;
+  return `${base}${path}`;
 }
 
 interface ReportDataShape {
@@ -195,6 +208,7 @@ const TITLES: Record<string, string> = {
   security_posture: 'Security Posture',
   delivery_dora: 'Delivery / DORA',
   code_health: 'Code Health',
+  repo_review: 'Repository Review',
 };
 
 /**
@@ -210,7 +224,7 @@ const TITLES: Record<string, string> = {
  */
 const TABLE = 'w-full table-auto text-xs';
 const ROW = 'border-t border-border break-inside-avoid';
-const CELL = 'py-0.5 pr-2 align-top [overflow-wrap:anywhere]';
+const CELL = 'py-1 pr-2 align-top [overflow-wrap:anywhere]';
 const HEADING = 'mb-1 text-sm font-medium break-after-avoid';
 
 export function cell(v: unknown): string {
@@ -351,7 +365,7 @@ function PrintReport() {
         <h1 className="text-lg font-semibold" data-testid="print-title">
           {TITLES[report.params.type] ?? report.params.type}
         </h1>
-        <p className="mt-1 text-xs text-fg-muted">
+        <p className="mt-1 text-sm text-fg-muted">
           {report.params.windowDays}-day window · generated {generatedAt}
         </p>
         {/* W20-22 (UX_TODO ADM-23; REPORTS.md §5, FR-REPORTS-6): scope,
@@ -378,7 +392,7 @@ function PrintReport() {
         {/* R-A11: the context someone captured at generation, on the cover
             where a reader meets it before the numbers. */}
         {report.params.annotation && (
-          <p className="mt-2 text-sm" data-testid="print-annotation">
+          <p className="mt-2 text-base" data-testid="print-annotation">
             {report.params.annotation}
           </p>
         )}
@@ -392,11 +406,11 @@ function PrintReport() {
         <h2 className="text-sm font-medium">Basis</h2>
         {/* text-sm (W21-01): the boxed text was a size smaller than the
             report's own paragraphs around it, so the box read as small print. */}
-        <p className="mt-1 text-sm text-fg-muted">
+        <p className="mt-1 text-base text-fg-muted">
           All figures read metric snapshots computed at or before {snapshotAt}. Regenerating this
           report with the same scope reproduces these numbers exactly.
         </p>
-        <p className="mt-1 text-sm text-fg-muted" data-testid="print-weights">
+        <p className="mt-1 text-base text-fg-muted" data-testid="print-weights">
           {weightsLine(report.params.healthWeights)}
         </p>
         {report.dataQuality.length > 0 && (
@@ -447,7 +461,7 @@ function PrintReport() {
             // facts and a reader has to be able to tell them apart.
             <div className="panel p-3 break-inside-avoid">
               <h2 className="text-sm font-medium">{sectionTitle(section.id)}</h2>
-              <p className="mt-1 text-sm text-fg-muted">{section.reason}</p>
+              <p className="mt-1 text-base text-fg-muted">{section.reason}</p>
             </div>
           )}
 
@@ -470,6 +484,8 @@ function PrintReport() {
                       {row.map((v, ci) => {
                         // A finding row links back to the finding (X-23).
                         const href = ci === section.findingIdColumn ? findingHref(v) : null;
+                        // A measure row's first cell links to its list (W30-17).
+                        const measure = ci === 0 ? measureHref(section.rowHrefs?.[ri]) : null;
                         return (
                           <td key={ci} className={CELL}>
                             {href ? (
@@ -479,6 +495,14 @@ function PrintReport() {
                                 data-testid="report-finding-link"
                               >
                                 #{cell(v)}
+                              </a>
+                            ) : measure ? (
+                              <a
+                                href={measure}
+                                className="text-accent underline"
+                                data-testid="report-measure-link"
+                              >
+                                {cell(v)}
                               </a>
                             ) : (
                               cell(v)
@@ -533,7 +557,7 @@ function PrintReport() {
         <h2 className={HEADING}>Appendix A — metric definitions</h2>
         <dl className="text-xs [overflow-wrap:anywhere]">
           {report.appendix.definitions.map((d) => (
-            <div key={d.id} className="mb-1.5 break-inside-avoid">
+            <div key={d.id} className="mb-2 break-inside-avoid">
               <dt className="font-medium">
                 {d.id} · {d.name} ({d.unit})
               </dt>

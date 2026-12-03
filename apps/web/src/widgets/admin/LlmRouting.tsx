@@ -255,7 +255,7 @@ export function LlmRouting() {
       onRetry={() => void query.refetch()}
     >
       <div data-testid="llm-routing" id="model-routing" className="flex flex-col gap-3">
-        <p className="text-xs text-fg-muted">
+        <p className="text-sm text-fg-muted">
           Choose which connection and model handles each kind of analysis. A role with no chain uses
           your connections as a shared pool. If a connection is down or refuses a request, the next
           one in the chain is tried; a model that answers badly is <strong>not</strong> retried on
@@ -270,7 +270,7 @@ export function LlmRouting() {
             onChange={(e) => {
               setLocalOnly(e.target.checked);
             }}
-            className="mt-0.5"
+            className="mt-1"
           />
           <span>
             <strong>Local only.</strong> Refuse any role that would send code outside my network
@@ -281,7 +281,7 @@ export function LlmRouting() {
         {localOnly && offNetwork.length > 0 ? (
           <div
             role="alert"
-            className="flex flex-col gap-1 rounded-sm border border-warn/40 bg-warn/10 px-2 py-1.5 text-xs"
+            className="flex flex-col gap-1 rounded-sm border border-warn/40 bg-warn/10 px-2 py-2 text-xs"
             data-testid="routing-local-only-conflict"
           >
             <p>
@@ -303,7 +303,7 @@ export function LlmRouting() {
                 and save with Local only on? A role left with no link uses your local connections.
               </p>
             ) : null}
-            <div className="flex gap-1.5">
+            <div className="flex gap-2">
               {confirmStrip ? (
                 <>
                   <button
@@ -375,7 +375,7 @@ export function LlmRouting() {
                   ),
                 );
               }}
-              className="rounded-sm border border-border bg-surface-2 px-1.5 py-0.5 text-xs"
+              className="rounded-sm border border-border bg-surface-2 px-2 py-1 text-xs"
             >
               <option value="">Choose…</option>
               {providers.map((p) => (
@@ -392,7 +392,7 @@ export function LlmRouting() {
         ) : null}
 
         {switchedOff.length > 0 ? (
-          <p className="text-xs text-fg-muted" data-testid="routing-switched-off">
+          <p className="text-sm text-fg-muted" data-testid="routing-switched-off">
             Switched off, so not offered below: {switchedOff.map((p) => p.name).join(', ')}. Turn a
             connection back on with Edit in Configured providers.
           </p>
@@ -410,7 +410,7 @@ export function LlmRouting() {
           const e = summarizeRole({ chain: [], providers: egressProviders, localOnly });
           return (
             <div
-              className="flex flex-col gap-0.5 rounded-sm border border-border bg-surface-2 px-2 py-1.5 text-xs"
+              className="flex flex-col gap-1 rounded-sm border border-border bg-surface-2 px-2 py-2 text-sm"
               data-testid="routing-shared-pool"
             >
               <p>
@@ -497,7 +497,7 @@ export function LlmRouting() {
                                     ),
                                   )
                                 }
-                                className="w-40 rounded-sm border border-border bg-surface-2 px-1.5 py-0.5 font-mono"
+                                className="w-40 rounded-sm border border-border bg-surface-2 px-2 py-1 font-mono"
                               />
                               <button
                                 type="button"
@@ -546,12 +546,12 @@ export function LlmRouting() {
                         </ol>
                       )}
                       {pooled ? (
-                        <p className="text-xs" data-testid={`routing-effective-${role}`}>
+                        <p className="text-sm" data-testid={`routing-effective-${role}`}>
                           Shared pool
                         </p>
                       ) : (
                         <p
-                          className="mt-1 text-xs text-fg-muted"
+                          className="mt-1 text-sm text-fg-muted"
                           data-testid={`routing-effective-${role}`}
                         >
                           {chain.length === 0
@@ -565,7 +565,7 @@ export function LlmRouting() {
                         if (chain.length === 0 && OPTIONAL_ROLES.has(role)) {
                           return (
                             <p
-                              className="mt-0.5 text-xs text-fg"
+                              className="mt-1 text-sm text-fg"
                               data-testid={`routing-egress-${role}`}
                               data-tone="unavailable"
                             >
@@ -582,7 +582,7 @@ export function LlmRouting() {
                         if (pooled) {
                           return (
                             <p
-                              className="text-xs text-fg-muted"
+                              className="text-sm text-fg-muted"
                               data-testid={`routing-egress-${role}`}
                               data-tone={e.tone}
                             >
@@ -592,7 +592,7 @@ export function LlmRouting() {
                         }
                         return (
                           <p
-                            className="mt-0.5 text-xs text-fg"
+                            className="mt-1 text-sm text-fg"
                             data-testid={`routing-egress-${role}`}
                             data-tone={e.tone}
                           >
@@ -615,7 +615,7 @@ export function LlmRouting() {
                               { provider_id: p.id, provider_name: p.name, model: null },
                             ]);
                         }}
-                        className="rounded-sm border border-border bg-surface-2 px-1.5 py-0.5 text-xs"
+                        className="rounded-sm border border-border bg-surface-2 px-2 py-1 text-xs"
                       >
                         <option value="">Add a connection…</option>
                         {providers.map((p) => (
@@ -642,7 +642,9 @@ export function LlmRouting() {
               setSavedKey(null);
               save.mutate(body(), { onSuccess: () => setSavedKey(sent) });
             }}
-            className="rounded-sm border border-border bg-accent-strong px-3 py-1.5 text-sm text-accent-fg disabled:opacity-50"
+            // W29-02 (HI-1): the models wizard above owns the page's one filled
+            // button; saving routing is a bordered secondary action.
+            className="rounded-sm border border-border px-3 py-2 text-sm text-fg hover:border-accent disabled:opacity-50"
           >
             {save.isPending ? 'Saving…' : 'Save routing'}
           </button>
@@ -670,7 +672,7 @@ export function LlmRouting() {
         {/* The API's own sentence, which names the role and connection. */}
         <ErrorNote error={save.error} testId="routing-error" />
         {(save.error as { detail?: string } | null)?.detail ? (
-          <p className="text-xs text-crit" data-testid="routing-error-detail">
+          <p className="text-sm text-crit" data-testid="routing-error-detail">
             {(save.error as { detail?: string }).detail}
           </p>
         ) : null}

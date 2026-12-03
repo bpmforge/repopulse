@@ -25,6 +25,7 @@ import {
   type SemgrepRunResult,
 } from '../semgrep/scanner.js';
 import path from 'node:path';
+import { nonProductionGlobstarGlobs } from '@repopulse/shared';
 
 // logging_hygiene (W9-04, CODE_HEALTH_SUITE.md §3, FR-CH-4).
 //
@@ -71,38 +72,25 @@ export type PackRunner = (args: SemgrepRunArgs) => Promise<SemgrepRunResult>;
  * on test fixtures is a scanner people filter out entirely, and then it is not
  * catching the handler either.
  */
-export const DEFAULT_EXCLUDED_GLOBS = [
+export const DEFAULT_EXCLUDED_GLOBS: readonly string[] = [
+  // W30-14: the shared non-production rule (tests, fixtures, mocks, vendored,
+  // built and generated code) as globs, the same shapes every scanner uses.
+  ...nonProductionGlobstarGlobs(),
+  // Shapes the shared rule leaves to a regex or does not hold, kept here:
+  // any `.test.`/`.spec.` file whatever its extension, Python's `test_*.py`
+  // (a glob star would over-match in the shared list's fnmatch twin), Rust's
+  // `tests.rs` / `*_tests.rs` and `benches/` (atuin's `tests.rs` drew 30 of 48
+  // perf hits, 2026-10-26), Swift `*Tests` targets and Android `androidTest`,
+  // build scripts and tool config files.
   '**/*.test.*',
   '**/*.spec.*',
-  // Go and Python name their tests by suffix or prefix, not by a `.test.`
-  // segment, so the two globs above never saw them (found by the W21-20
-  // hand-check, where Go and Python test files were drawing perf findings).
-  '**/*_test.go',
-  '**/testdata/**',
   '**/test_*.py',
-  '**/*_test.py',
-  '**/conftest.py',
-  '**/__tests__/**',
-  // Rust keeps tests in `tests.rs` beside the module or in `tests/` and
-  // benchmarks in `benches/`; Swift in `*Tests` targets; Kotlin and Java in
-  // `*Test` classes under `src/test` or `androidTest`. Found by the Rust,
-  // Swift and Kotlin perf measurement (2026-10-26), where atuin's `tests.rs`
-  // files drew 30 of 48 hits.
   '**/tests.rs',
   '**/*_tests.rs',
   '**/benches/**',
   '**/*Tests/**',
-  '**/*Tests.swift',
-  '**/*Test.swift',
   '**/androidTest/**',
-  '**/*Test.kt',
-  '**/*Tests.kt',
-  '**/*Test.java',
-  '**/test/**',
-  '**/tests/**',
-  '**/e2e/**',
   '**/scripts/**',
-  '**/fixtures/**',
   '**/*.config.*',
 ];
 

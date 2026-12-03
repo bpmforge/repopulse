@@ -90,7 +90,7 @@ function footnotes() {
     if (n === 0) n = notes.push(reason);
     return (
       <>
-        <sup aria-hidden="true" className="ml-0.5 text-fg-muted">
+        <sup aria-hidden="true" className="ml-1 text-fg-muted">
           {n}
         </sup>
         <span className="sr-only"> ({reason})</span>
@@ -118,7 +118,7 @@ export function ReviewBots({ repoId, window }: Props) {
 
   return (
     <div className="flex flex-col gap-4" data-testid="review-bots-tab">
-      <p className="max-w-3xl text-sm text-fg-muted">
+      <p className="max-w-3xl text-base text-fg-muted">
         What the AI review tools on this repository do on its pull requests. This compares tools,
         not people. Signals, not grades: no number here is better for being higher or lower, and
         none of it counts toward review coverage, cycle time or review load, which measure human
@@ -126,7 +126,7 @@ export function ReviewBots({ repoId, window }: Props) {
       </p>
       {/* W20-11 (UX_TODO AI-15): people looking for RepoPulse's own AI review
           landed here, on third-party bots. */}
-      <p className="max-w-3xl text-sm text-fg-muted" data-testid="review-bots-own-ai">
+      <p className="max-w-3xl text-base text-fg-muted" data-testid="review-bots-own-ai">
         Looking for RepoPulse&rsquo;s own AI review of this repository? It is on the{' '}
         <Link
           to="/repos/$repoId/ai-review"
@@ -259,12 +259,12 @@ export function ReviewBots({ repoId, window }: Props) {
           ) : null}
 
           {note && (
-            <p className="text-xs text-fg-muted" data-testid="review-bots-line-data">
+            <p className="text-sm text-fg-muted" data-testid="review-bots-line-data">
               {note}
             </p>
           )}
           {data && data.other_bot_reviews > 0 && (
-            <p className="text-xs text-fg-muted" data-testid="review-bots-other">
+            <p className="text-sm text-fg-muted" data-testid="review-bots-other">
               {data.other_bot_reviews} review(s) by other bot accounts are not attributed to a tool
               here.
             </p>

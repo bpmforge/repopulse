@@ -45,6 +45,11 @@ export const codeIndexes = pgTable(
     /** True when a cap stopped the walk or a table; the counts say what was kept. */
     truncated: boolean('truncated').notNull().default(false),
     buildMs: integer('build_ms').notNull(),
+    /**
+     * W22-01: the fact pack whose facts are stored for this map
+     * ("bpm-fact.v1.yaml@<sha256 prefix>"); null until the pack has run.
+     */
+    factsPack: text('facts_pack'),
     builtAt: timestamp('built_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [unique('code_indexes_ws_repo_uniq').on(t.workspaceId, t.repoId)],
@@ -126,6 +131,8 @@ export const codeIndexCalls = pgTable(
     caller: text('caller').notNull(),
     callee: text('callee').notNull(),
     line: integer('line').notNull(),
+    /** What a member call went through (`api.fetch()` -> `api`); null for a plain call (0084). */
+    receiver: text('receiver'),
   },
   (t) => [
     index('code_index_calls_callee_idx').on(t.workspaceId, t.indexId, t.callee),
@@ -145,4 +152,33 @@ export const codeIndexImports = pgTable(
     line: integer('line').notNull(),
   },
   (t) => [index('code_index_imports_path_idx').on(t.workspaceId, t.indexId, t.path)],
+);
+
+/**
+ * A fact about a file (W22-01): a route and its path, an authentication guard,
+ * a sanitizer call or a sink, as the Opengrep fact pack (rulepacks/facts)
+ * recorded it. `detail` is the route's method and path, the guard's name or
+ * the sink's class: never source text. Read by the triage packer (W22-02) and
+ * the missing-authorization review (W22-05).
+ */
+export const codeIndexFacts = pgTable(
+  'code_index_facts',
+  {
+    id: bigint('id', { mode: 'number' }).generatedAlwaysAsIdentity().primaryKey(),
+    workspaceId: ws(),
+    indexId: parent(),
+    path: text('path').notNull(),
+    /** 'route' | 'auth_guard' | 'sanitizer' | 'sink'. */
+    kind: text('kind').notNull(),
+    /** express, flask, django, spring, gin, or the language for library facts. */
+    framework: text('framework').notNull(),
+    detail: text('detail').notNull(),
+    ruleId: text('rule_id').notNull(),
+    startLine: integer('start_line').notNull(),
+    endLine: integer('end_line').notNull(),
+  },
+  (t) => [
+    index('code_index_facts_path_idx').on(t.workspaceId, t.indexId, t.path),
+    index('code_index_facts_kind_idx').on(t.workspaceId, t.indexId, t.kind),
+  ],
 );

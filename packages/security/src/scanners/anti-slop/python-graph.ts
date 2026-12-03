@@ -1,4 +1,5 @@
 import { PHANTOM_MODULE_RULE_ID, PHANTOM_SYMBOL_RULE_ID, type PhantomRef } from './phantom-refs.js';
+import { pathRule } from '@repopulse/shared';
 
 // Python phantom references (W18-11, mechanical-checks plan §A and §F).
 //
@@ -86,19 +87,17 @@ const EXTENSION_HINT =
   /\bExtension\s*\(|\bext_modules\b|\bcythonize\b|\bcffi_modules\b|\bffibuilder\b|\bRustExtension\b|#\[pymodule\]|\bpybind11\b|\bmypycify\b/;
 
 /** Path segments readSnapshotSources never reads — a miss there proves nothing. */
-const UNREAD_SEGMENT =
-  /(^|\/)(node_modules|dist|build|coverage|vendor|_vendor|\.venv|venv|site-packages|generated|__generated__)(\/|$)/;
+const UNREAD_DIR = pathRule(['generated']);
+const UNREAD_SEGMENT = { test: (p: string): boolean => UNREAD_DIR.test(`${p}/`) };
 
 /** Tests, docs and examples import what their own setup puts on sys.path. */
-const TEST_PATH =
-  /(^|\/)(tests?|testing|docs?|examples?|benchmarks?|scripts?)\/|(^|\/)(test_[^/]*|[^/]*_test|conftest)\.py$/;
+const TEST_PATH = pathRule(['test', 'docs', 'example', 'benchmark'], /(^|\/)scripts?\//);
 
 /**
  * Code that is broken or foreign on purpose: a scanner's trigger cases, and the
  * input corpora formatters and linters keep under tests/data.
  */
-const FIXTURE_PATH =
-  /(^|\/)(fixtures?|__fixtures__|testdata|test-data|test_data)\/|(^|\/)tests?\/(data|cases|samples|resources)\//;
+const FIXTURE_PATH = pathRule(['fixture']);
 
 // ---------------------------------------------------------------------------
 // Lexing

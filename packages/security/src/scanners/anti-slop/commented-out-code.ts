@@ -1,4 +1,5 @@
 import { lex, type CommentLine, type Family } from './leftovers-lex.js';
+import { pathRule } from '@repopulse/shared';
 
 // Commented-out code (W18-07, mechanical-checks plan §D).
 //
@@ -31,8 +32,10 @@ export interface CommentedCodeFinding {
 }
 
 /** Paths whose comments are expected to hold code. */
-const SKIP_PATH =
-  /(^|\/)(fixtures?|__fixtures__|testdata|examples?|samples?|docs?|documentation|tutorials?|vendor|third[_-]?party|generated|__generated__)\/|\.min\.[cm]?js$|\.d\.ts$|\.(example|sample|template)\.\w+$/i;
+const SKIP_PATH = pathRule(
+  ['fixture', 'example', 'docs', 'generated'],
+  /\.min\.[cm]?js$|\.template\.\w+$/i,
+);
 
 const MIN_RUN = 3;
 const MIN_STRONG = 2;

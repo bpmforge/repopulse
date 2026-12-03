@@ -711,6 +711,88 @@ findings, kept as written because they are why the follow-up exists:
   missed for the reasons given above. Its 8.3% recall is a measure of how much of AI slop
   needs the T2 layer, which is out of scope here.
 
+## Each stage, per language (W22-10, first run 2026-12-02)
+
+What the AI layers add on top of the rules, measured on the same labelled corpus with a
+cloud model (Haiku through the Claude Code CLI backend; local models are not measured,
+Brad 2026-12-01). Full tables: [`docs/benchmarks/stages.md`](benchmarks/stages.md).
+Corpus SHAs: juice-shop `e39a3bdb8c61`, owasp-benchmark `0a3113b7054a`, sampleco
+`f3ed52573aeb`; juliet-java and the change suite are ours.
+
+| Stage | Precision | Recall |
+|---|--:|--:|
+| Rules alone | 75.2% | 56.1% |
+| Rules + AI judge | 75.3% | 55.8% |
+| Rules + AI judge + AI hunt | 70.3% | 56.9% |
+
+What it says, plainly:
+
+- **The judge did not move precision.** On the 335 findings it read (an even sample of
+  4,555), precision was 73.5% before and after. It dropped 14 real findings and 5 false
+  ones. Three answers were refused by the grounding check (quotes not on the cited line).
+- **The hunt adds recall at a high price.** Overall 19 more real findings and 151 more
+  false ones. In JavaScript precision fell from 91% to 41%, in TypeScript from 100% to
+  16%; Java was nearly flat.
+- **Not yet covered:** WebGoat, Damn Vulnerable C Program and the Swift, Kotlin and Rust
+  samples are not in the corpus yet, so W22-10 stays open for them.
+
+### Judge batch size (W30-08)
+
+Batching 16 same-rule hits a call instead of 4 used 31 calls instead of 88 on 300
+findings. Verdicts agreed on 74%. Batch 16 dropped 31 false findings and 6 real ones;
+batch 4 dropped 26 and 4. Full table: [`docs/benchmarks/judge-batch.md`](benchmarks/judge-batch.md).
+Measured on the benchmark suites, not the demo repository.
+
+## The fixer, by proof level (W30-26)
+
+How often the fixer reaches each level of proof on code whose weakness is known. Each case
+is a true positive a shipped YAML-pack rule finds on the corpus. The fixer drafts exactly
+as a scan does: the same prompt (`verified_patch.v3`), shape gate, error-handling guard,
+parse check, before/after re-scan and second check (other rules of the same CWE, then a
+model that did not draft). The one stand-in is the rule runner: the benchmark has no scan
+image, so the packs run through whichever of opengrep or semgrep is on the machine.
+`ci_tests` is never measured: Repo Pulse runs no tests (N-2), so the table counts the kept
+fixes that shipped a test for your CI instead.
+
+The cases come from:
+
+- **The change suite** (ours, Apache-2.0): a correct file and the same file after one edit
+  added a defect. A case on an `after` tree has its known fix beside it.
+- **Juliet and the OWASP Benchmark** (public domain; GPL-2.0), pinned by archive hash and
+  commit. Their safe variants sit in the same suite, not as before/after pairs.
+- **Real CVE fixes**, listed in `packages/security/fixtures/benchmark/fix-pairs/pairs.json`:
+  advisory, CWE, repository, licence, the vulnerable and the fixed commit (full ids), and
+  the file. `bench:prepare-fix-pairs` fetches the file at both commits, refuses a pair whose
+  commit or path does not resolve or whose file did not change, and `--pin` records each
+  side's sha256. Ids are read from upstream, never typed from memory. The list is empty
+  until the first pairs are picked and checked on a machine that can reach GitHub.
+
+```sh
+pnpm --filter @repopulse/security bench:fixer --cli haiku --checker-cli sonnet \
+  [--suites changes,juliet-java,owasp-benchmark,fix-pairs] [--max-per-suite 25] [--concurrency 3]
+```
+
+Each run replaces only its drafting model's entry in `docs/benchmarks/fixer.{json,md}`, so
+the file carries every model measured. Suites are capped by an even spread of their cases
+(Juliet alone has hundreds). Every model call is audited to the egress log first (NFR-9).
+Full tables: [`docs/benchmarks/fixer.md`](benchmarks/fixer.md). Re-run with every release
+(`docs/RELEASE.md` step 4).
+
+**First run (2026-12-02, change suite only).** Haiku drafting, Sonnet as the second
+check, semgrep 1.187.0 in the cloud. Juliet and the OWASP Benchmark could not be fetched
+there (NIST and GitHub downloads are blocked), so they run on the Mac next.
+
+| Cases | Drafted | Rule no longer matches | Second check agrees | Test shipped |
+|--:|--:|--:|--:|--:|
+| 15 (all JavaScript) | 100% | 73.3% (11) | 60.0% (9) | 73.3% (11) |
+
+Four drafts were rejected by the re-scan: two left the rule firing (log injection,
+`child_process` concatenation) and two traded `await` in a loop for an unbounded
+`Promise.all` or back. Sonnet disagreed on two kept fixes, with a quoted line each: a
+`catch` that now only rethrows, and a password hash moved from MD5 to one unsalted SHA-256
+round. Both stay at `rule_cleared`, which is the point of the second check. Fifteen cases
+is a smoke test, not a figure to quote.
+
 ## In the product (W18-22)
 
 The rules screen (`/admin/rules`, "Rule precision") and the finding drawer show

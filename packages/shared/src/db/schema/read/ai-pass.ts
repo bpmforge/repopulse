@@ -182,6 +182,14 @@ export const aiFindingProvenance = pgTable(
     model: text('model').notNull(),
     /** RouteRecord: role, connection, model, link index, and the links that failed first. */
     route: jsonb('route').$type<Record<string, unknown>>(),
+    /**
+     * W30-11: evidence quotes of copies of this finding the pass merged into it
+     * before verification. NULL = nothing merged.
+     */
+    mergedQuotes:
+      jsonb('merged_quotes').$type<
+        { title: string; evidence_quote: string; line_range: [number, number] }[]
+      >(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -315,8 +323,23 @@ export const aiTriageVerdicts = pgTable(
      * never feeds the stored verdict or the finding.
      */
     fastPass: jsonb('fast_pass').$type<AiJudgeFastPass>(),
+    /**
+     * W30-09: what the judge read, as rule + normalised code
+     * (security/triage/memory.ts judgedCodeDigest), and the scanner + rulepack
+     * version of the scan that raised the hit. A later hit with the same digest
+     * and rule version takes this verdict without a model call. NULL on AI-pass
+     * rows, second opinions and older rows.
+     */
+    codeDigest: text('code_digest'),
+    ruleVersion: text('rule_version'),
+    /** W30-09: set on a verdict reused from memory: the verdict it repeats. */
+    reusedFrom: bigint('reused_from', { mode: 'number' }).references(
+      (): AnyPgColumn => aiTriageVerdicts.id,
+      { onDelete: 'set null' },
+    ),
   },
   (t) => [
+    index('ai_triage_verdicts_workspace_code_digest_idx').on(t.workspaceId, t.codeDigest),
     index('ai_triage_verdicts_workspace_finding_idx').on(
       t.workspaceId,
       t.findingId,

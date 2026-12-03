@@ -52,6 +52,12 @@ enforces it; the enforcing file is named so the step is never done from memory.
    `pnpm --filter @repopulse/security starter-set` (read its diff: it decides which rules are on
    by default) — and update `apps/web/src/routes/about.test.tsx`; the full `pnpm test` fails on
    all three otherwise (it did for 0.2.0).
+   Then the fixer benchmark (W30-26): `bench:prepare-fix-pairs`, then
+   `bench:fixer --cli haiku --checker-cli sonnet` (and once per other drafting model
+   measured), and commit `docs/benchmarks/fixer.{json,md}` with the release. Its table is
+   the published share of fixes reaching each proof level per language and model.
+   Then `rule-lab:measure --render-only` and commit `docs/benchmarks/rule-precision.md`: every
+   shipped rule with its benchmark and Rule Lab precision (W30-29), published with the release.
 5. **Bump the version** in the root and all ten workspace `package.json` files and in
    `README.md` (the bundle file names). Commit `chore(release): vX.Y.Z`.
 6. **Build the bundles** on a host with Podman: `deploy/bundle.sh --version=X.Y.Z` once per
@@ -61,6 +67,17 @@ enforces it; the enforcing file is named so the step is never done from memory.
    arm64 host leaves amd64 images under the shared local tags (`localhost/repopulse/*:X.Y.Z`,
    `postgres:16`, `valkey`), and the next `pnpm test` runs the scan containers under qemu,
    several times slower (34+ minutes against ~10) (0.2.0: re-tagged from the arm64 `manifest.json` image ids).
+6b. **Scan Repo Pulse with the release build (W30-20).** On the smoke-test install from step 6
+   (a clean install of the bundle just built), add `bpmforge/repopulse` on a forge connection,
+   create a local admin, then
+   `RULE_LAB_EMAIL=… RULE_LAB_PASSWORD=… node scripts/self-scan.mjs --server <install> --connection <id> --version X.Y.Z --commit $(git rev-parse HEAD)`.
+   It presses "Run scans" through the install's API, waits for every scanner, and writes
+   `docs/release-notes/vX.Y.Z-self-scan.md`: the commit each scanner read, open findings by area
+   and risk band, every act-band finding with its reason, and the accuracy figures from step 4.
+   It exits 1 while any act-band finding has no reason in
+   `docs/release-notes/self-scan-explained.json` (matched on rule id and file) or a scanner read
+   another commit or failed: **fix or explain each one before the tag.** Commit the page and link
+   it from the release notes; the GitHub release body links it too.
 7. **Tag and publish.** `git tag -a vX.Y.Z -F <release notes>`; `git push origin main --tags
    && git push github main --tags`; GitHub release from the tag with the tarballs and
    `.sha256` files attached; the bundle `README.md` tells customers nothing is downloaded from

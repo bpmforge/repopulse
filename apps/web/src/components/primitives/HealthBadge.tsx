@@ -24,7 +24,7 @@ export function HealthBadge({ score, className = '' }: HealthBadgeProps) {
   if (score === null) {
     return (
       <span
-        className={`inline-flex items-center rounded-sm bg-surface-2 px-1.5 py-0.5 text-fg-faint tabular-nums ${className}`}
+        className={`inline-flex items-center rounded-sm bg-surface-2 px-2 py-1 text-fg-faint tabular-nums ${className}`}
         aria-label="health score not yet computed"
         data-testid="health-badge"
         data-band="none"
@@ -37,7 +37,7 @@ export function HealthBadge({ score, className = '' }: HealthBadgeProps) {
   const rounded = Math.round(score);
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-sm font-medium tabular-nums ${BAND_CLASS[band]} ${className}`}
+      className={`inline-flex items-center gap-1 rounded-sm px-2 py-1 text-sm font-medium tabular-nums ${BAND_CLASS[band]} ${className}`}
       aria-label={`health score ${rounded} of 100, ${HEALTH_BAND_LABEL[band]}`}
       data-testid="health-badge"
       data-band={band}

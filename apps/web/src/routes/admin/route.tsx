@@ -100,7 +100,7 @@ function AdminLayout() {
               : 'You need an admin role in this workspace. Ask an admin to connect your organization or change your role.'
           }
         />
-        <p className="text-sm text-fg-muted">
+        <p className="text-base text-fg-muted">
           Your own theme, home screen and password are in{' '}
           <Link to="/account" className="text-accent underline" data-testid="admin-wall-account">
             Account
@@ -127,7 +127,7 @@ function AdminLayout() {
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6">
         <nav
           ref={menuStrip}
-          className="flex shrink-0 gap-0.5 overflow-x-auto border-b border-border pb-px lg:sticky lg:top-12 lg:w-48 lg:flex-col lg:gap-4 lg:overflow-visible lg:border-b-0 lg:pb-0"
+          className="flex shrink-0 gap-1 overflow-x-auto border-b border-border pb-0 lg:sticky lg:top-12 lg:w-48 lg:flex-col lg:gap-4 lg:overflow-visible lg:border-b-0 lg:pb-0"
           aria-label="Admin sections"
           data-testid="admin-menu"
         >
@@ -136,7 +136,7 @@ function AdminLayout() {
               key={group.label}
               role="group"
               aria-label={group.label}
-              className="flex shrink-0 items-center gap-0.5 lg:flex-col lg:items-stretch"
+              className="flex shrink-0 items-center gap-1 lg:flex-col lg:items-stretch"
             >
               <span className="hidden px-3 pb-1 text-xs font-medium text-fg-faint lg:block">
                 {group.label}
@@ -148,7 +148,7 @@ function AdminLayout() {
                   search={preserved as never}
                   activeOptions={{ exact: tab.exact ?? false, includeSearch: false }}
                   activeProps={{ 'data-active': 'true' }}
-                  className="relative shrink-0 whitespace-nowrap rounded-md px-3 py-2 text-sm text-fg-muted hover:text-fg data-[active=true]:font-medium data-[active=true]:text-fg data-[active=true]:after:absolute data-[active=true]:after:inset-x-3 data-[active=true]:after:-bottom-px data-[active=true]:after:h-0.5 data-[active=true]:after:rounded-full data-[active=true]:after:bg-accent lg:py-1.5 lg:hover:bg-surface-2 lg:data-[active=true]:bg-surface-2 lg:data-[active=true]:after:hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                  className="relative shrink-0 whitespace-nowrap rounded-md px-3 py-2 text-sm text-fg-muted hover:text-fg data-[active=true]:font-medium data-[active=true]:text-fg data-[active=true]:after:absolute data-[active=true]:after:inset-x-3 data-[active=true]:after:-bottom-px data-[active=true]:after:h-0.5 data-[active=true]:after:rounded-full data-[active=true]:after:bg-accent lg:py-2 lg:hover:bg-surface-2 lg:data-[active=true]:bg-surface-2 lg:data-[active=true]:after:hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                   data-testid={`admin-tab-${tab.label.toLowerCase()}`}
                 >
                   {tab.label}

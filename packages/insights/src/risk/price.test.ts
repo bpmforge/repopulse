@@ -3,6 +3,8 @@ import {
   RISK_MODEL_V1,
   RISK_MODEL_V2,
   RISK_MODEL_V3,
+  RISK_MODEL_V4,
+  RISK_MODEL_V5,
   RISK_MODEL_VERSION,
   bandFor,
 } from './model.js';
@@ -13,6 +15,7 @@ import {
   likelihoodFor,
   priceFinding,
   recomputeFromFactors,
+  repoExposureMultiplier,
   type PricingInput,
 } from './price.js';
 
@@ -356,5 +359,71 @@ describe('import-graph exposure (W18-25)', () => {
       import_graph: null,
       exposure_why: null,
     });
+  });
+});
+
+describe('repository exposure tag (W30-18, risk_model.v5)', () => {
+  const cases: PricingInput[] = [
+    base,
+    { ...base, hotspotPercentile: 0.3, importGraph: { state: 'orphan', fanIn: 0 } },
+    { ...base, dimension: 'dependency', depScope: { kind: 'dev' }, reachability: 'imported' },
+    { ...base, repoScoped: true },
+    { ...base, dimension: 'secrets', verifiedSecret: true },
+  ];
+
+  it('prices an untagged repository exactly as v4, score, band and inputs', () => {
+    for (const input of cases) {
+      const v4 = priceFinding(input, RISK_MODEL_V4);
+      for (const untagged of [input, { ...input, repoExposure: null }]) {
+        const v5 = priceFinding(untagged, RISK_MODEL_V5);
+        expect(v5.effectiveRisk).toBe(v4.effectiveRisk);
+        expect(v5.band).toBe(v4.band);
+        expect(v5.riskFactors.inputs).toEqual(v4.riskFactors.inputs);
+      }
+    }
+  });
+
+  it('never raises a score: internet-facing is the top of the range', () => {
+    for (const input of cases) {
+      expect(priceFinding({ ...input, repoExposure: 'internet_facing' }).effectiveRisk).toBe(
+        priceFinding(input).effectiveRisk,
+      );
+    }
+  });
+
+  it('discounts internal, and not deployed more, on every kind of finding', () => {
+    for (const input of cases) {
+      const x = exposureFor(input);
+      expect(exposureFor({ ...input, repoExposure: 'internal' })).toBeCloseTo(x * 0.7, 10);
+      expect(exposureFor({ ...input, repoExposure: 'not_deployed' })).toBeCloseTo(x * 0.4, 10);
+    }
+  });
+
+  it('keeps the overrides: a verified secret in code that is not deployed is still act', () => {
+    const p = priceFinding({
+      ...base,
+      dimension: 'secrets',
+      verifiedSecret: true,
+      repoExposure: 'not_deployed',
+    });
+    expect(p.band).toBe('act');
+  });
+
+  it('explains itself in risk_factors, stamps v5, and the score reproduces', () => {
+    const p = priceFinding({ ...base, repoExposure: 'internal' });
+    expect(p.riskFactors.model_version).toBe('risk_model.v5');
+    expect(RISK_MODEL_VERSION).toBe('risk_model.v5');
+    expect(p.riskFactors.inputs).toMatchObject({
+      repo_exposure: 'internal',
+      repo_exposure_multiplier: 0.7,
+    });
+    expect(recomputeFromFactors(p.riskFactors)).toBe(p.effectiveRisk);
+  });
+
+  it('is ignored by the v4 constants, which had no tag factor', () => {
+    expect(repoExposureMultiplier('not_deployed', RISK_MODEL_V4)).toBe(1);
+    const p = priceFinding({ ...base, repoExposure: 'not_deployed' }, RISK_MODEL_V4);
+    expect(p.effectiveRisk).toBe(priceFinding(base, RISK_MODEL_V4).effectiveRisk);
+    expect(p.riskFactors.inputs).not.toHaveProperty('repo_exposure');
   });
 });

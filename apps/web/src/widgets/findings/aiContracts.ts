@@ -77,6 +77,18 @@ export interface AiSuggestion {
   can_undo?: boolean;
   /** W20-18 (UX_TODO AI-14): set on a second opinion, to the suggestion it checks. */
   second_opinion_of?: number | null;
+  /**
+   * W30-09: set when the judge reused a remembered verdict (same rule, same
+   * code) instead of asking a model: where the original answer is.
+   */
+  reused_from?: {
+    verdict_id: number;
+    finding_id: number;
+    repo_id: number;
+    file: string | null;
+    line: number | null;
+    judged_at: string;
+  } | null;
 }
 
 /** W20-18 (UX_TODO AI-77): the workspace-wide "AI off" switch, as the API reports it. */
@@ -119,12 +131,19 @@ export interface FindingAi {
     route: AiRoute | null;
     pass_id: number;
     pass?: PassInfo | null;
+    /** W30-11: other copies of this finding the pass merged into it, with their quotes. */
+    merged_quotes?: { title: string; evidence_quote: string; line_range: [number, number] }[];
   } | null;
   suggestions: AiSuggestion[];
   /** W20-18 (UX_TODO AI-77). */
   ai_paused?: AiPause;
   /** W20-18 (UX_TODO AI-14): null when there is no suggestion to check. */
   second_opinion?: SecondOpinionInfo | null;
+  /**
+   * W30-21: not sent to the AI judge because its rule's record is proven
+   * (e.g. 49 of 50 verdicts real). Null or absent otherwise.
+   */
+  not_reviewed?: { verdicts: number; real: number; share: number; sentence: string } | null;
 }
 
 /** "AI is switched off for this workspace (by alice)": one sentence for every AI screen. */
@@ -183,7 +202,8 @@ export interface AiPassRun {
      * is the specialist whose model served it; `leftForBudget` the files in
      * chunks its small call budget did not reach.
      */
-    combined?: { lead: string; leftForBudget: string[] };
+    /** W30-10: smallReview = a small change read in one call with every checklist. */
+    combined?: { lead: string; leftForBudget: string[]; smallReview?: boolean };
     /** Specialists whose answer was malformed even after a retry, or that timed out or errored, with the paths they were given and why. */
     failures?: { specialist: string; paths: string[]; error: string }[];
     /** Findings the evidence validator refused (a quote not in the source, a line out of range). */
@@ -299,6 +319,8 @@ export interface ScheduleResponse {
   schedule: ScheduleView | null;
   egress: PassEgress;
   acknowledgement_stale: boolean;
+  /** W27-32: this repository is opted in to Tier 3. Absent from older payloads. */
+  tier3_opt_in?: boolean;
   monthly: { cap: number; used: number; remaining: number };
   limits: { passes_per_day: number; tick_minutes: number };
   /** W20-18 (UX_TODO AI-53): the zone run windows are in, e.g. Europe/London. */

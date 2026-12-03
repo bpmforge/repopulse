@@ -49,6 +49,7 @@ export * from './rules/schema.js';
 export * from './rules/lifecycle.js';
 export * from './rules/starter-set.js';
 export * from './rules/hand-checked.js';
+export * from './rules/lab-measured.js';
 export * from './rules/intake.js';
 export * from './rules/draft-run.js';
 export * from './scanners/code-health/adapters/types.js';
@@ -89,6 +90,10 @@ export * from './scanners/image/scan.js';
 export * from './scanners/image/findings.js';
 export * from './scanners/image/run.js';
 export * from './scanners/dependency/malicious.js';
+// W30-04: package_check over the synced databases.
+export * from './scanners/dependency/package-check.js';
+// W30-05: the AI inventory register.
+export * from './scanners/ai-inventory/index.js';
 // W21-05: slopsquat — hallucinated and typosquatted dependencies.
 export * from './scanners/slopsquat/names.js';
 export * from './scanners/slopsquat/registry-index.js';
@@ -118,8 +123,26 @@ export {
   saveCodeIndex,
   storedCodeIndex,
 } from './index/code-index-store.js';
+export {
+  extractFacts,
+  factsFrom,
+  factsOf,
+  factsPackVersion,
+  refreshCodeFacts,
+  FACT_KINDS,
+  FACTS_RULEPACK_DIR,
+  FACTS_RULEPACK_FILE,
+} from './index/facts.js';
+export type { CodeFact, FactKind, FactsRun } from './index/facts.js';
+export {
+  graphContextOf,
+  graphContextFromIndex,
+  GRAPH_CALLERS_SHOWN,
+  GRAPH_CALLEES_SHOWN,
+} from './index/graph-context.js';
 export * from './eval/index.js';
 export * from './rules/triage-clusters.js';
+export * from './rules/judge-record.js';
 export * from './updates/index.js';
 export * from './scanners/pr/run.js';
 // W21-03: V5, the CVE second opinion, for the worker to call.

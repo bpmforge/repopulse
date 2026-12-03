@@ -132,6 +132,90 @@ describe('AiSuggestions', () => {
     expect(screen.queryByTestId('ai-not-run')).toBeNull();
   });
 
+  it('says a hit of a proven rule was not AI reviewed, with the count behind it (W30-21)', () => {
+    respond({
+      raised_by: null,
+      suggestions: [],
+      not_reviewed: {
+        verdicts: 50,
+        real: 49,
+        share: 0.98,
+        sentence:
+          'Not AI reviewed: this rule is right 98% of the time (49 of 50 AI judge verdicts were real), so new hits are only sampled.',
+      },
+    });
+    render(<AiSuggestions findingId={1} onOfferDismiss={() => {}} />);
+    const line = screen.getByTestId('ai-not-reviewed').textContent ?? '';
+    expect(line).toMatch(/right 98% of the time \(49 of 50/);
+    expect(line).toMatch(/nothing was closed/);
+    expect(screen.queryByTestId('ai-not-run')).toBeNull();
+  });
+
+  it('labels a reused verdict and links to the original (W30-09)', () => {
+    respond({
+      raised_by: null,
+      suggestions: [
+        suggestion({
+          reused_from: {
+            verdict_id: 7,
+            finding_id: 42,
+            repo_id: 3,
+            file: 'src/a.ts',
+            line: 11,
+            judged_at: '2026-12-01T00:00:00Z',
+          },
+        }),
+      ],
+    });
+    render(<AiSuggestions findingId={1} onOfferDismiss={() => {}} />);
+    const line = screen.getByTestId('ai-reused');
+    expect(line.textContent).toMatch(/Reused answer: the same rule on the same code/);
+    expect(line.textContent).toContain('(src/a.ts:11)');
+    expect(line.textContent).toContain('See the original');
+  });
+
+  it('a verdict a model gave is not labelled reused', () => {
+    respond({ raised_by: null, suggestions: [suggestion()] });
+    render(<AiSuggestions findingId={1} onOfferDismiss={() => {}} />);
+    expect(screen.queryByTestId('ai-reused')).toBeNull();
+  });
+
+  it('lists the quotes of copies merged into an AI finding (W30-11)', () => {
+    respond({
+      raised_by: {
+        specialist: 'security',
+        checklist_version: 'v1',
+        model: 'm',
+        route: null,
+        pass_id: 2,
+        merged_quotes: [
+          { title: 'Injection', evidence_quote: 'db.query(a + b)', line_range: [12, 13] },
+        ],
+      },
+      suggestions: [],
+    });
+    render(<AiSuggestions findingId={1} onOfferDismiss={() => {}} />);
+    const box = screen.getByTestId('ai-merged-quotes').textContent ?? '';
+    expect(box).toMatch(/raised this 2 times/);
+    expect(box).toContain('Lines 12-13:');
+    expect(box).toContain('db.query(a + b)');
+  });
+
+  it('shows no merged block when nothing was merged', () => {
+    respond({
+      raised_by: {
+        specialist: 'security',
+        checklist_version: 'v1',
+        model: 'm',
+        route: null,
+        pass_id: 2,
+      },
+      suggestions: [],
+    });
+    render(<AiSuggestions findingId={1} onOfferDismiss={() => {}} />);
+    expect(screen.queryByTestId('ai-merged-quotes')).toBeNull();
+  });
+
   it('records an accept or a dismiss against the suggestion only', () => {
     respond({ raised_by: null, suggestions: [suggestion()] });
     render(<AiSuggestions findingId={7} onOfferDismiss={() => {}} />);

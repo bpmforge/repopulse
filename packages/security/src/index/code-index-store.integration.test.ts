@@ -10,6 +10,8 @@ import {
   saveCodeIndex,
   storedCodeIndex,
 } from './code-index-store.js';
+import { factsOf, refreshCodeFacts, type CodeFact, type FactsRun } from './facts.js';
+import { graphContextOf } from './graph-context.js';
 
 // W22-01: one code map per repository, replaced per commit, workspace-filtered
 // on every read (Law 5). Two workspaces with the same names, so a leak would
@@ -32,7 +34,7 @@ function mapOf(tag: string, extra: Partial<CodeIndex> = {}): CodeIndex {
     ],
     defs: [{ path: `src/${tag}.ts`, symbol: 'helper', kind: 'function', startLine: 1, endLine: 3 }],
     refs: [{ path: `src/${tag}.ts`, symbol: 'helper', lines: [5, 7] }],
-    calls: [{ path: `src/${tag}.ts`, caller: 'run', callee: 'helper', line: 5 }],
+    calls: [{ path: `src/${tag}.ts`, caller: 'run', callee: 'helper', line: 5, receiver: 'svc' }],
     imports: [{ path: `src/${tag}.ts`, target: './util', line: 1 }],
     truncated: false,
     buildMs: 12,
@@ -118,7 +120,9 @@ describeIfDb('code map store (W22-01)', () => {
     await saveCodeIndex(db, { workspaceId: b, repoId: repo[b]!, commitSha: 'c1' }, mapOf('b'));
 
     const callers = await callersOf(db, { workspaceId: a, repoId: repo[a]! }, 'helper');
-    expect(callers).toEqual([{ path: 'src/a.ts', caller: 'run', callee: 'helper', line: 5 }]);
+    expect(callers).toEqual([
+      { path: 'src/a.ts', caller: 'run', callee: 'helper', line: 5, receiver: 'svc' },
+    ]);
     const defs = await definitionsOf(db, { workspaceId: a, repoId: repo[a]! }, 'helper');
     expect(defs.map((d) => d.path)).toEqual(['src/a.ts']);
 
@@ -178,6 +182,61 @@ describeIfDb('code map store (W22-01)', () => {
     expect(builds).toBe(2);
   });
 
+  it('stores facts beside the map, once per pack, workspace-filtered (W22-01 facts)', async () => {
+    const [a, b] = ws as [number, number];
+    const fact = (path: string): CodeFact => ({
+      path,
+      kind: 'route',
+      framework: 'express',
+      detail: 'get /users/:id',
+      ruleId: 'bpm-fact-route-express',
+      startLine: 4,
+      endLine: 6,
+    });
+    let runs = 0;
+    const extract = (facts: CodeFact[]) => async (): Promise<FactsRun> => {
+      runs++;
+      return { status: 'succeeded', facts, reason: null };
+    };
+    for (const w of [a, b]) {
+      await saveCodeIndex(db, { workspaceId: w, repoId: repo[w]!, commitSha: 'f1' }, mapOf('f1'));
+    }
+    const keyA = { workspaceId: a, repoId: repo[a]! };
+    const keyB = { workspaceId: b, repoId: repo[b]! };
+    expect(await refreshCodeFacts(db, keyA, '/x', extract([fact('src/a.js')]), 'pack@1')).toEqual({
+      status: 'stored',
+      facts: 1,
+    });
+    expect(await refreshCodeFacts(db, keyB, '/x', extract([fact('src/b.js')]), 'pack@1')).toEqual({
+      status: 'stored',
+      facts: 1,
+    });
+    // Same pack on the same map: not run again.
+    expect((await refreshCodeFacts(db, keyA, '/x', extract([]), 'pack@1')).status).toBe(
+      'up_to_date',
+    );
+    expect(runs).toBe(2);
+    // Each workspace reads only its own facts, though the repos share a name.
+    expect((await factsOf(db, keyA)).map((f) => f.path)).toEqual(['src/a.js']);
+    expect((await factsOf(db, keyB, { kind: 'route' })).map((f) => f.path)).toEqual(['src/b.js']);
+    expect(await factsOf(db, keyA, { kind: 'sink' })).toEqual([]);
+    // A newer pack replaces them; a failed run keeps what was stored.
+    await refreshCodeFacts(db, keyA, '/x', extract([fact('src/a2.js')]), 'pack@2');
+    expect((await factsOf(db, keyA)).map((f) => f.path)).toEqual(['src/a2.js']);
+    const failed = await refreshCodeFacts(
+      db,
+      keyA,
+      '/x',
+      async () => ({ status: 'failed', facts: [], reason: 'engine down' }),
+      'pack@3',
+    );
+    expect(failed).toEqual({ status: 'failed', reason: 'engine down' });
+    expect((await factsOf(db, keyA)).map((f) => f.path)).toEqual(['src/a2.js']);
+    // A new map (new commit) drops the old facts with it.
+    await saveCodeIndex(db, { ...keyA, commitSha: 'f2' }, mapOf('f2'));
+    expect(await factsOf(db, keyA)).toEqual([]);
+  });
+
   it('every code-map table carries workspace_id NOT NULL and leads its indexes with it', async () => {
     const tables = [
       'code_indexes',
@@ -186,6 +245,7 @@ describeIfDb('code map store (W22-01)', () => {
       'code_index_refs',
       'code_index_calls',
       'code_index_imports',
+      'code_index_facts',
     ];
     for (const t of tables) {
       const cols = (await db.execute(
@@ -198,5 +258,110 @@ describeIfDb('code map store (W22-01)', () => {
       expect(idx.length, t).toBeGreaterThan(0);
       for (const i of idx) expect(i.indexdef, t).toMatch(/\(workspace_id,/);
     }
+  });
+
+  it('gives the judge the map view of a flagged line: graph callers, callees, facts (W22-02)', async () => {
+    const [a, b] = ws as [number, number];
+    const file = (path: string, method: 'tree-sitter' | 'regex' = 'tree-sitter') => ({
+      path,
+      contentHash: 'c'.repeat(64),
+      language: 'typescript',
+      method,
+      lineCount: 40,
+    });
+    const map: CodeIndex = {
+      extractor: 'lodestone@test',
+      files: [
+        file('src/orders.ts'),
+        file('src/repo.ts'),
+        file('src/admin.ts'),
+        file('test/orders.test.ts'),
+      ],
+      defs: [
+        { path: 'src/orders.ts', symbol: 'Orders', kind: 'class', startLine: 1, endLine: 30 },
+        { path: 'src/orders.ts', symbol: 'show', kind: 'method', startLine: 3, endLine: 12 },
+        { path: 'src/repo.ts', symbol: 'load', kind: 'method', startLine: 4, endLine: 9 },
+        { path: 'src/admin.ts', symbol: 'show', kind: 'function', startLine: 1, endLine: 5 },
+      ],
+      refs: [],
+      calls: [
+        { path: 'src/orders.ts', caller: 'show', callee: 'load', line: 6, receiver: 'repo' },
+        {
+          path: 'test/orders.test.ts',
+          caller: '<module>',
+          callee: 'show',
+          line: 2,
+          receiver: 'orders',
+        },
+        { path: 'src/admin.ts', caller: 'render', callee: 'show', line: 9, receiver: null },
+      ],
+      imports: [],
+      truncated: false,
+      buildMs: 1,
+    };
+    await saveCodeIndex(db, { workspaceId: a, repoId: repo[a]!, commitSha: 'g1' }, map);
+    await saveCodeIndex(db, { workspaceId: b, repoId: repo[b]!, commitSha: 'g1' }, mapOf('g1'));
+    const key = { workspaceId: a, repoId: repo[a]! };
+    const fact = (kind: CodeFact['kind'], line: number, detail: string): CodeFact => ({
+      path: 'src/orders.ts',
+      kind,
+      framework: 'express',
+      detail,
+      ruleId: `bpm-fact-${kind}`,
+      startLine: line,
+      endLine: line,
+    });
+    await refreshCodeFacts(
+      db,
+      key,
+      '/x',
+      async () => ({
+        status: 'succeeded',
+        facts: [
+          fact('route', 2, 'get /orders/:id'),
+          fact('sink', 7, 'sql'),
+          fact('sink', 25, 'command'),
+        ],
+        reason: null,
+      }),
+      'pack@g',
+    );
+
+    const g = await graphContextOf(db, key, { file: 'src/orders.ts', line: 7, commitSha: 'g1' });
+    expect(g).not.toBeNull();
+    expect(g!.sameCommit).toBe(true);
+    // The innermost definition holding line 7 is the method, not the class.
+    expect(g!.enclosing).toMatchObject({ symbol: 'show', kind: 'method', startLine: 3 });
+    expect(g!.callers).toMatchObject({ symbol: 'show', total: 2, definitions: 2 });
+    expect(g!.callers!.crossFileGraphReliable).toBe(true);
+    // Product code before tests.
+    expect(g!.callers!.shown.map((c) => c.path)).toEqual(['src/admin.ts', 'test/orders.test.ts']);
+    expect(g!.callers!.shown[1]!.receiver).toBe('orders');
+    expect(g!.callees).toEqual([
+      {
+        callee: 'load',
+        receiver: 'repo',
+        line: 6,
+        defs: [{ path: 'src/repo.ts', line: 4, kind: 'method' }],
+      },
+    ]);
+    // Routes anywhere in the file; sinks only inside the function.
+    expect(g!.facts.map((f) => `${f.kind}:${f.line}`)).toEqual(['route:2', 'sink:7']);
+
+    // Another commit says so; a file the map lacks, or another workspace, gets nothing.
+    expect(
+      (await graphContextOf(db, key, { file: 'src/orders.ts', line: 7, commitSha: 'zz' }))!
+        .sameCommit,
+    ).toBe(false);
+    expect(
+      await graphContextOf(db, key, { file: 'src/none.ts', line: 1, commitSha: 'g1' }),
+    ).toBeNull();
+    expect(
+      await graphContextOf(
+        db,
+        { workspaceId: b, repoId: repo[a]! },
+        { file: 'src/orders.ts', line: 7, commitSha: 'g1' },
+      ),
+    ).toBeNull();
   });
 });

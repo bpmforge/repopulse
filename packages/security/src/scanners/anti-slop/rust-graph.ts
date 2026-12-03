@@ -1,6 +1,7 @@
 import { lineAt } from './source-graph.js';
 import { PHANTOM_MODULE_RULE_ID, PHANTOM_SYMBOL_RULE_ID, type PhantomRef } from './phantom-refs.js';
 import { UNUSED_EXPORT_RULE_ID, type UnusedExport } from './unused-exports.js';
+import { pathRule } from '@repopulse/shared';
 
 // The Rust module graph (W18-14, mechanical-checks plan §A).
 //
@@ -41,7 +42,7 @@ const UNREAD_SEGMENT =
   /(^|\/)(node_modules|\.git|dist|build|coverage|vendor|\.next|\.venv|__pycache__)(\/|$)/;
 
 /** Scanner fixtures are broken on purpose. */
-const FIXTURE_PATH = /(^|\/)(fixtures?|__fixtures__|testdata|test-data)\//;
+const FIXTURE_PATH = pathRule(['fixture']);
 
 const KEYWORDS = new Set([
   'as',

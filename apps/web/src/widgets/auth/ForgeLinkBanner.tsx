@@ -41,35 +41,34 @@ export function ForgeLinkBanner() {
   const isAdmin = me?.role === 'admin';
 
   return (
+    // W28-04/05 (LW-3, banner blindness): a card with a real button, first in
+    // Next actions on the Overview and at the top of My Focus, instead of a
+    // thin strip above every page that reads as an advert and gets skipped.
     <div
-      className="flex items-start gap-2 border-b border-warn/40 bg-warn/10 px-4 py-1.5 text-xs text-fg"
+      className="flex flex-wrap items-center gap-3 rounded-md border border-warn/60 bg-warn/10 px-4 py-3 text-sm text-fg"
       data-testid="forge-link-banner"
       data-link-state={link.state}
       role="status"
     >
-      <span aria-hidden="true">●</span>
-      <span>
+      <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-warn" />
+      <span className="min-w-0 flex-1 basis-64">
         <strong>Your forge identity is not linked.</strong> Your personal views are empty because
         RepoPulse does not know which committer is you — not because you have no work.
-        {isAdmin ? (
-          <>
-            {' '}
-            Link your account to your committer in{' '}
-            <a
-              href="/admin/identities"
-              className="underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-              data-testid="forge-link-banner-identities"
-            >
-              Settings → Identities
-            </a>
-            .
-          </>
-        ) : providers.github ? (
-          ' Signing in with GitHub connects it automatically; otherwise ask an administrator to link your forge identity.'
-        ) : (
-          ' Ask an administrator to link your forge identity.'
-        )}
+        {isAdmin
+          ? ' Link your account to your committer in Settings → Identities.'
+          : providers.github
+            ? ' Signing in with GitHub connects it automatically; otherwise ask an administrator to link your forge identity.'
+            : ' Ask an administrator to link your forge identity.'}
       </span>
+      {isAdmin ? (
+        <a
+          href="/admin/identities"
+          className="inline-flex h-8 shrink-0 items-center rounded-md border border-border bg-surface px-3 text-sm hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          data-testid="forge-link-banner-identities"
+        >
+          Link your committer
+        </a>
+      ) : null}
     </div>
   );
 }

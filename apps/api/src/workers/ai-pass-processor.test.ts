@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import { writeFileSync } from 'node:fs';
 import type { Job } from 'bullmq';
-import { and, eq, inArray, isNull } from 'drizzle-orm';
+import { and, eq, inArray, isNull, isNotNull } from 'drizzle-orm';
 import { core, createDb, facts, read, security } from '@repopulse/shared';
 import { credentials } from '@repopulse/auth';
 import {
@@ -22,12 +22,16 @@ import {
   PassCancelledError,
   trackPassGateway,
   triageReserveFor,
+  verifyQueue,
+  HUNT_VERIFY_CALLS,
   AI_PASS_MAX_CALLS,
   FIRST_LOOK_MAX_CALLS,
   firstLookMaxCalls,
   reviewReasoning,
+  smallReviewTokens,
   firstLookQuickReasoning,
   firstLookSecurityReasoning,
+  routeFactsFor,
   type AiPassDeps,
   type AiPassJobData,
   type LoadedSources,
@@ -38,6 +42,11 @@ import {
   queueFirstLookAfterScan,
   rankFirstLookPaths,
   rankPaths,
+  rankHunt,
+  reviewGroup,
+  huntNotDue,
+  huntRankConfigFromEnv,
+  firstLookConfigFromEnv,
 } from './ai-first-look.js';
 import type { PassEgress } from '../lib/ai-pass-egress.js';
 import { MIN_CALLS_TO_START } from './ai-pass-scheduler.js';
@@ -64,7 +73,14 @@ const FILES: PassFile[] = [
 ];
 
 /** A scripted model: specialists quote a real line from the prompt; triage cites the flagged line. */
-function scripted(opts: { triageVerdict?: string; onCall?: (role: string) => void } = {}) {
+function scripted(
+  opts: {
+    triageVerdict?: string;
+    onCall?: (role: string) => void;
+    /** W30-11: each specialist also raises a second copy on the next line. */
+    duplicate?: boolean;
+  } = {},
+) {
   const calls: { role: string | undefined; prompt: string; reasoning?: string | undefined }[] = [];
   const gateway: AnalysisGateway = {
     async complete(prompt: string, o: CompleteOpts): Promise<CompleteResult> {
@@ -90,6 +106,7 @@ function scripted(opts: { triageVerdict?: string; onCall?: (role: string) => voi
         });
       } else {
         const quote = /^\+(.*db\.query\(.*)$/m.exec(prompt)?.[1]?.trim();
+        const copy = /^\+(.*res\.json\(rows\).*)$/m.exec(prompt)?.[1]?.trim();
         text = JSON.stringify({
           findings: quote
             ? [
@@ -104,6 +121,21 @@ function scripted(opts: { triageVerdict?: string; onCall?: (role: string) => voi
                   rationale: 'concatenated',
                   suggested_fix: null,
                 },
+                ...(opts.duplicate && copy
+                  ? [
+                      {
+                        dimension: role,
+                        severity: 3,
+                        confidence: 3,
+                        file: 'src/routes/users.ts',
+                        line_range: [3, 4],
+                        title: `${role}: query result from unchecked input`,
+                        evidence_quote: copy,
+                        rationale: 'the same query, seen from its result',
+                        suggested_fix: null,
+                      },
+                    ]
+                  : []),
               ]
             : [],
         });
@@ -825,6 +857,175 @@ describeIfLiveInfra('the AI pass processor (W19-09)', () => {
       } finally {
         await db.delete(read.codeIndexes).where(eq(read.codeIndexes.id, idx!.id));
       }
+    });
+
+    it('W22-04: hunts again after a scan once per interval after the first look succeeded', async () => {
+      const t0 = new Date('2026-12-01T00:00:00Z');
+      const queueAt = (at: Date) =>
+        queueFirstLookAfterScan(
+          {
+            db,
+            config: { enabled: true, huntIntervalHours: 24 },
+            egress: local,
+            now: () => at,
+            enqueue: async () => {},
+          },
+          { workspaceId: WS, repoId: REPO },
+        );
+      const first = await queueAt(t0);
+      expect(first.queued).toBe(true);
+      await db
+        .update(read.aiPassRuns)
+        .set({ status: 'succeeded' })
+        .where(eq(read.aiPassRuns.id, (first as { runId: number }).runId));
+      const hour = 60 * 60 * 1000;
+      expect(await queueAt(new Date(t0.getTime() + 23 * hour))).toMatchObject({
+        queued: false,
+        code: 'hunt_not_due',
+      });
+      expect((await queueAt(new Date(t0.getTime() + 25 * hour))).queued).toBe(true);
+    });
+
+    it('W22-04: ranks by the repo map: changed since read, then never read (entry points and confirmed neighbours first), then due; skips what was read inside the window', async () => {
+      const now = new Date('2026-12-02T00:00:00Z');
+      const day = 24 * 60 * 60 * 1000;
+      await db.delete(read.codeIndexes).where(eq(read.codeIndexes.repoId, REPO));
+      const [idx] = await db
+        .insert(read.codeIndexes)
+        .values({
+          workspaceId: WS,
+          repoId: REPO,
+          commitSha: 'abc',
+          extractor: 'test',
+          fileCount: 7,
+          defCount: 7,
+          refCount: 0,
+          callCount: 1,
+          importCount: 0,
+          buildMs: 1,
+        })
+        .returning({ id: read.codeIndexes.id });
+      const indexId = idx!.id;
+      const names = ['a', 'b', 'c', 'conf', 'd', 'near', 'routes'];
+      try {
+        await db.insert(read.codeIndexFiles).values(
+          names.map((n) => ({
+            workspaceId: WS,
+            indexId,
+            path: `${n}.go`,
+            contentHash: `h-${n}`,
+            language: 'go',
+            method: 'tree-sitter',
+            lineCount: 10,
+          })),
+        );
+        await db.insert(read.codeIndexDefs).values(
+          names.map((n) => ({
+            workspaceId: WS,
+            indexId,
+            path: `${n}.go`,
+            symbol: `fn_${n}`,
+            kind: 'function',
+            startLine: 1,
+            endLine: 5,
+          })),
+        );
+        // near.go calls a function defined in conf.go, which holds a confirmed finding.
+        await db.insert(read.codeIndexCalls).values({
+          workspaceId: WS,
+          indexId,
+          path: 'near.go',
+          caller: 'fn_near',
+          callee: 'fn_conf',
+          line: 2,
+        });
+        await db.insert(read.codeIndexFacts).values({
+          workspaceId: WS,
+          indexId,
+          path: 'routes.go',
+          kind: 'route',
+          framework: 'gin',
+          detail: 'GET /x',
+          ruleId: 'bpm-fact-route-gin',
+          startLine: 3,
+          endLine: 3,
+        });
+        await ruleFinding({ file: 'conf.go', status: 'confirmed' });
+        // Read 2 days ago: a.go unchanged since (not read again), b.go changed since.
+        // Read 40 days ago: c.go, now due.
+        await db.insert(read.aiPassRuns).values([
+          {
+            workspaceId: WS,
+            repoId: REPO,
+            paths: ['a.go', 'b.go'],
+            status: 'succeeded',
+            fileHashes: { 'a.go': 'h-a', 'b.go': 'h-b-old' },
+            createdAt: new Date(now.getTime() - 2 * day),
+          },
+          {
+            workspaceId: WS,
+            repoId: REPO,
+            paths: ['c.go'],
+            status: 'succeeded',
+            fileHashes: { 'c.go': 'h-c' },
+            createdAt: new Date(now.getTime() - 40 * day),
+          },
+        ]);
+        const hunt = { windowDays: 30, skipExtensions: [] };
+        expect(await rankFirstLookPaths(db, WS, REPO, now, 120, hunt)).toEqual([
+          'b.go',
+          'conf.go',
+          'near.go',
+          'routes.go',
+          'd.go',
+          'c.go',
+        ]);
+        // AI_HUNT_SKIP_LANGS: a left-out language is never picked.
+        expect(
+          await rankFirstLookPaths(db, WS, REPO, now, 120, { ...hunt, skipExtensions: ['.go'] }),
+        ).toEqual([]);
+        // Law 5: another workspace sees nothing of this map or history.
+        expect(await rankFirstLookPaths(db, OTHER, REPO, now, 120, hunt)).toEqual([]);
+      } finally {
+        await db.delete(read.codeIndexes).where(eq(read.codeIndexes.id, indexId));
+      }
+    });
+
+    it('W22-04: every hunt finding gets the second opinion, within calls held for it, and the verdicts reprice today', async () => {
+      const { enqueued } = await queueIt();
+      expect(enqueued[0]!.maxCalls).toBe(firstLookMaxCalls({}) + HUNT_VERIFY_CALLS);
+      let verifyCalls = 0;
+      const repriced: number[] = [];
+      const { d, gw } = deps({
+        rankFirstLook: async () => FILES.map((f) => f.path),
+        verifierFor: ({ maxCalls }) => ({
+          verify: async () => {
+            verifyCalls += 1;
+            return {
+              refuted: false,
+              reason: 'holds',
+              verifier: { model: 'judge-b', providerId: null, connection: 'Box B' },
+            };
+          },
+          calls: () => Math.min(verifyCalls, maxCalls),
+        }),
+        judge: {
+          afterVerdicts: async ({ runId }) => {
+            repriced.push(runId);
+          },
+        },
+      });
+      const r = await aiPassProcessor(d)(job(enqueued[0]!.runId, WS));
+      expect(r.status).toBe('succeeded');
+      expect(gw.calls.length).toBeGreaterThan(0);
+      const raised = await db
+        .select({ verifyStatus: read.findings.verifyStatus })
+        .from(read.findings)
+        .where(and(eq(read.findings.workspaceId, WS), isNotNull(read.findings.analysisRunId)));
+      expect(raised.length).toBeGreaterThan(0);
+      expect(raised.every((f) => f.verifyStatus === 'confirmed')).toBe(true);
+      expect(verifyCalls).toBe(raised.length);
+      expect(repriced).toEqual([enqueued[0]!.runId]);
     });
 
     it('nothing to rank is a skip with the reason, and no model call', async () => {
@@ -1574,6 +1775,42 @@ describeIfLiveInfra('the AI pass processor (W19-09)', () => {
     expect(raised.every((f) => f.pullRequestId === pr!.id)).toBe(true);
   });
 
+  it('a small pull request is one model call with every area (W30-10); AI_SMALL_REVIEW_TOKENS=0 restores one call per area', async () => {
+    const reviewCalls = async () => {
+      const runId = await newDiffRun();
+      const { d, gw } = deps({ loadDiff: async () => okDiff() });
+      expect((await aiPassProcessor(d)(job(runId))).status).toBe('succeeded');
+      const run = await runOf(runId);
+      return {
+        calls: gw.calls.filter((c) => c.role !== 'triage'),
+        combined: (run.specialists as { combined?: { smallReview?: boolean } }).combined,
+      };
+    };
+    const small = await reviewCalls();
+    expect(small.calls).toHaveLength(1);
+    expect(small.calls[0]!.prompt).toContain('## Checklist: security');
+    expect(small.combined).toMatchObject({ smallReview: true });
+    const before = process.env.AI_SMALL_REVIEW_TOKENS;
+    process.env.AI_SMALL_REVIEW_TOKENS = '0';
+    try {
+      const perArea = await reviewCalls();
+      expect(perArea.calls.length).toBeGreaterThan(1);
+      expect(perArea.combined).toBeUndefined();
+    } finally {
+      if (before === undefined) delete process.env.AI_SMALL_REVIEW_TOKENS;
+      else process.env.AI_SMALL_REVIEW_TOKENS = before;
+    }
+  });
+
+  it('reads AI_SMALL_REVIEW_TOKENS: a whole number 0-100000, else 8000', () => {
+    expect(smallReviewTokens({})).toBe(8000);
+    expect(smallReviewTokens({ AI_SMALL_REVIEW_TOKENS: '0' })).toBe(0);
+    expect(smallReviewTokens({ AI_SMALL_REVIEW_TOKENS: '20000' })).toBe(20000);
+    for (const bad of ['-1', '1.5', 'big', '100001']) {
+      expect(smallReviewTokens({ AI_SMALL_REVIEW_TOKENS: bad })).toBe(8000);
+    }
+  });
+
   it('a commit-range pass passes the base and head through and records them', async () => {
     const runId = await newDiffRun({
       mode: 'commit_range',
@@ -1854,6 +2091,58 @@ describeIfLiveInfra('the AI pass processor (W19-09)', () => {
     });
   });
 
+  it('W22-05: the security review gets the code map routes and guards of the files it reads, and no other workspace sees them', async () => {
+    await db.delete(read.codeIndexes).where(eq(read.codeIndexes.repoId, REPO));
+    const [idx] = await db
+      .insert(read.codeIndexes)
+      .values({
+        workspaceId: WS,
+        repoId: REPO,
+        commitSha: 'abc',
+        extractor: 'test',
+        fileCount: 1,
+        defCount: 0,
+        refCount: 0,
+        callCount: 0,
+        importCount: 0,
+        buildMs: 1,
+      })
+      .returning({ id: read.codeIndexes.id });
+    try {
+      const fact = (kind: string, detail: string, line: number) => ({
+        workspaceId: WS,
+        indexId: idx!.id,
+        path: 'src/routes/users.ts',
+        kind,
+        framework: 'express',
+        detail,
+        ruleId: `bpm-fact-${kind}-express`,
+        startLine: line,
+        endLine: line,
+      });
+      await db
+        .insert(read.codeIndexFacts)
+        .values([fact('route', 'get /u/:id', 2), fact('sink', 'sql', 3)]);
+      const facts = await routeFactsFor(db, WS, REPO, ['src/routes/users.ts', 'src/other.ts']);
+      expect([...facts.keys()]).toEqual(['src/routes/users.ts']);
+      expect(facts.get('src/routes/users.ts')).toEqual([
+        { kind: 'route', framework: 'express', detail: 'get /u/:id', line: 2 },
+      ]);
+      expect((await routeFactsFor(db, OTHER, REPO, ['src/routes/users.ts'])).size).toBe(0);
+
+      const runId = await newRun();
+      const { d, gw } = deps();
+      expect((await aiPassProcessor(d)(job(runId))).status).toBe('succeeded');
+      const security = gw.calls.filter((c) =>
+        c.prompt.includes('Routes and guards in these files'),
+      );
+      expect(security.length).toBeGreaterThan(0);
+      expect(security[0]!.prompt).toContain('line 2: route get /u/:id [express]');
+    } finally {
+      await db.delete(read.codeIndexes).where(eq(read.codeIndexes.id, idx!.id));
+    }
+  });
+
   it('W21-03: a second model judges what the specialists raised; a contradiction marks, never dismisses, and its calls count on the pass', async () => {
     const runId = await newRun();
     const asked: { finder: unknown; excerpt: string; maxCalls: number }[] = [];
@@ -1905,6 +2194,66 @@ describeIfLiveInfra('the AI pass processor (W19-09)', () => {
       verifiedByConnection: 'Box B',
       verifyReason: 'the id is validated upstream',
     });
+  });
+
+  it('W30-11: copies of one problem are merged before the second model sees them, and every quote is kept', async () => {
+    const counted = async (duplicate: boolean) => {
+      await clear();
+      const runId = await newRun();
+      let verifyCalls = 0;
+      const { d } = deps(
+        {
+          verifierFor: () => ({
+            verify: async () => {
+              verifyCalls += 1;
+              return {
+                refuted: false,
+                reason: 'holds',
+                verifier: { model: 'judge-b', providerId: null, connection: 'Box B' },
+              };
+            },
+            calls: () => verifyCalls,
+          }),
+        },
+        scripted({ duplicate }),
+      );
+      expect((await aiPassProcessor(d)(job(runId))).status).toBe('succeeded');
+      const shown = await db
+        .select({ id: read.findings.id })
+        .from(read.findings)
+        .where(and(eq(read.findings.workspaceId, WS), isNotNull(read.findings.analysisRunId)));
+      const prov = await db
+        .select()
+        .from(read.aiFindingProvenance)
+        .where(
+          and(
+            eq(read.aiFindingProvenance.workspaceId, WS),
+            eq(read.aiFindingProvenance.aiPassRunId, runId),
+          ),
+        );
+      const run = await runOf(runId);
+      return {
+        verifyCalls,
+        shown: shown.length,
+        prov,
+        specialists: run.specialists as Record<string, unknown>,
+      };
+    };
+    const plain = await counted(false);
+    const dup = await counted(true);
+    // The same number of findings shown and verify calls made as without the copies.
+    expect(dup.shown).toBe(plain.shown);
+    expect(dup.verifyCalls).toBe(plain.verifyCalls);
+    expect(dup.specialists.merged).toEqual({ before: plain.shown * 2, after: plain.shown });
+    expect(plain.specialists.merged).toBeUndefined();
+    // Each merged finding keeps the copy's quote on its provenance row.
+    expect(dup.prov.length).toBe(plain.shown);
+    for (const p of dup.prov) {
+      expect(p.mergedQuotes).toEqual([
+        expect.objectContaining({ evidence_quote: 'res.json(rows);', line_range: [3, 4] }),
+      ]);
+    }
+    expect(plain.prov.every((p) => p.mergedQuotes === null)).toBe(true);
   });
 
   it('never auto-resolves other findings: a finding the pass did not re-raise stays open', async () => {
@@ -2114,6 +2463,94 @@ describe('inScope', () => {
     expect(inScope('src/a.ts', ['src/'])).toBe(true);
     expect(inScope('srcs/a.ts', ['src'])).toBe(false);
     expect(inScope('lib/a.ts', ['src'])).toBe(false);
+  });
+});
+
+describe('the AI hunt (W22-04)', () => {
+  it('verifyQueue: a hunt asks about every finding, most severe first; other passes severity 3 and up', () => {
+    const fs = [{ severity: 2 }, { severity: 5 }, { severity: 1 }, { severity: 3 }];
+    expect(
+      verifyQueue({ mode: 'paths', trigger: 'after_scan' }, fs).map((f) => f.severity),
+    ).toEqual([5, 3, 2, 1]);
+    expect(verifyQueue({ mode: 'paths', trigger: 'manual' }, fs).map((f) => f.severity)).toEqual([
+      5, 3,
+    ]);
+  });
+
+  const day = 24 * 60 * 60 * 1000;
+  const now = Date.parse('2026-12-02T00:00:00Z');
+
+  it('huntNotDue: first look until one succeeds, then once per interval', () => {
+    const at = (h: number) => new Date(now - h * 60 * 60 * 1000);
+    expect(huntNotDue([], 24, new Date(now))).toBeNull();
+    expect(huntNotDue([{ status: 'running', createdAt: at(48) }], 24, new Date(now))).toBe(
+      'already_done',
+    );
+    const failed = [1, 2, 3].map((h) => ({ status: 'failed', createdAt: at(h) }));
+    expect(huntNotDue(failed, 24, new Date(now))).toBe('attempts_used');
+    const done = [{ status: 'succeeded', createdAt: at(30) }];
+    expect(huntNotDue(done, 0, new Date(now))).toBe('already_done');
+    expect(huntNotDue(done, 24, new Date(now))).toBeNull();
+    expect(huntNotDue([{ status: 'failed', createdAt: at(2) }, ...done], 24, new Date(now))).toBe(
+      'hunt_not_due',
+    );
+  });
+
+  it('reviewGroup: changed, never read, due, or read inside the window', () => {
+    const s = {
+      now,
+      windowMs: 30 * day,
+      reviewed: new Map([
+        ['same.go', { at: now - 2 * day, hash: 'h1' }],
+        ['edited.go', { at: now - 2 * day, hash: 'old' }],
+        ['committed.go', { at: now - 2 * day, hash: 'h3' }],
+        ['old.go', { at: now - 40 * day, hash: 'h4' }],
+      ]),
+      current: new Map<string, { hash?: string; touchedAt?: number }>([
+        ['same.go', { hash: 'h1' }],
+        ['edited.go', { hash: 'new' }],
+        ['committed.go', { touchedAt: now - day }],
+        ['old.go', { hash: 'h4' }],
+      ]),
+    };
+    expect(reviewGroup('edited.go', s)).toBe(0);
+    expect(reviewGroup('committed.go', s)).toBe(0);
+    expect(reviewGroup('never.go', s)).toBe(1);
+    expect(reviewGroup('old.go', s)).toBe(2);
+    expect(reviewGroup('same.go', s)).toBeNull();
+  });
+
+  it('rankHunt: tier first, then group, then the boost, then key order; skipped languages left out', () => {
+    const ranked = rankHunt({
+      lists: [
+        [
+          { path: 'src/a.rs' },
+          { path: 'src/b.rs' },
+          { path: 'web/app.ts' },
+          { path: 'src/a_test.go' },
+        ],
+      ],
+      limit: 10,
+      boost: new Set(['src/b.rs']),
+      skipExtensions: ['.ts'],
+    });
+    expect(ranked).toEqual(['src/b.rs', 'src/a.rs', 'src/a_test.go']);
+  });
+
+  it('AI_HUNT_* settings: defaults, none, extensions and bad values', () => {
+    expect(huntRankConfigFromEnv({})).toEqual({
+      windowDays: 30,
+      skipExtensions: ['.js', '.jsx', '.mjs', '.cjs', '.ts', '.tsx', '.mts', '.cts'],
+    });
+    expect(huntRankConfigFromEnv({ AI_HUNT_SKIP_LANGS: 'none' }).skipExtensions).toEqual([]);
+    expect(
+      huntRankConfigFromEnv({ AI_HUNT_SKIP_LANGS: 'typescript, .vue, cobol' }).skipExtensions,
+    ).toEqual(['.ts', '.tsx', '.mts', '.cts', '.vue']);
+    expect(huntRankConfigFromEnv({ AI_HUNT_WINDOW_DAYS: '0' }).windowDays).toBe(30);
+    expect(huntRankConfigFromEnv({ AI_HUNT_WINDOW_DAYS: '7' }).windowDays).toBe(7);
+    expect(firstLookConfigFromEnv({}).huntIntervalHours).toBe(24);
+    expect(firstLookConfigFromEnv({ AI_HUNT_INTERVAL_HOURS: '0' }).huntIntervalHours).toBe(0);
+    expect(firstLookConfigFromEnv({ AI_HUNT_INTERVAL_HOURS: 'soon' }).huntIntervalHours).toBe(24);
   });
 });
 

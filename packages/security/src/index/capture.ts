@@ -3,6 +3,7 @@ import { resolveSpecifier } from '../scanners/anti-slop/source-graph.js';
 import { looksLikeSecret } from '../excerpt.js';
 import type {
   ContextPacket,
+  DataflowStep,
   PacketCaller,
   PacketDefinition,
   PacketSegment,
@@ -23,6 +24,7 @@ import {
   type Scope,
 } from './lexical.js';
 import { SnapshotReader } from './snapshot.js';
+import { pathRule } from '@repopulse/shared';
 
 // Evidence capture for the AI judge (W22-02, slice 1).
 //
@@ -50,13 +52,42 @@ export const MAX_CALLERS_COUNTED = 500;
 /** Packets built per capture call; findings past it keep context_lines only. */
 export const MAX_PACKETS_PER_CALL = 3_000;
 const LINE_CHARS = 300;
-const TEST_PATH =
-  /(^|\/)(__tests__|tests?|spec|e2e|testdata|fixtures?)\/|[._-](test|spec)\.[^/]+$|(^|\/)test_[^/]+\.py$|_test\.go$/;
+/** A trace longer than this keeps its first steps; the source and sink come first and last. */
+const MAX_TRACE_STEPS = 12;
+const TEST_PATH = pathRule(['test'], /[._-](test|spec)\.[^/]+$/);
 
 export interface PacketTarget {
   file: string;
   lineStart: number;
   lineEnd: number;
+  /** W22-02 slice 3: the engine's taint trace for this hit, when it gave one. */
+  dataflow?: readonly TraceStep[] | null;
+}
+
+/** A taint-trace step as the engine reports it: a place, not yet a line of text. */
+export interface TraceStep {
+  role: DataflowStep['role'];
+  file: string;
+  line: number;
+  what?: string;
+}
+
+/** The trace's steps with their lines read from the snapshot; a step whose file is unreadable is left out. */
+async function traceSteps(cap: Capture, steps: readonly TraceStep[]): Promise<DataflowStep[]> {
+  const out: DataflowStep[] = [];
+  for (const s of steps.slice(0, MAX_TRACE_STEPS)) {
+    const view = await cap.view(s.file).catch(() => null);
+    const text = view?.raw[s.line - 1];
+    if (text === undefined) continue;
+    out.push({
+      role: s.role,
+      file: s.file,
+      line: s.line,
+      text: clip(text),
+      ...(s.what ? { what: clip(s.what) } : {}),
+    });
+  }
+  return out;
 }
 
 const clip = (s: string): string => (s.length > LINE_CHARS ? `${s.slice(0, LINE_CHARS)}…` : s);
@@ -481,7 +512,18 @@ function withoutSecrets(p: ContextPacket): ContextPacket {
   const callers = p.callers
     ? { ...p.callers, shown: p.callers.shown.filter((c) => !looksLikeSecret(c.text)) }
     : null;
-  return { ...p, enclosing, definitions, callers, omitted };
+  const dataflow = p.dataflow?.filter((s) => {
+    const bad = looksLikeSecret(s.text) || (s.what !== undefined && looksLikeSecret(s.what));
+    if (bad)
+      omitted.push(
+        `a taint-trace step at ${s.file}:${s.line} (it looks like it holds a credential)`,
+      );
+    return !bad;
+  });
+  const out: ContextPacket = { ...p, enclosing, definitions, callers, omitted };
+  if (dataflow?.length) out.dataflow = dataflow;
+  else delete out.dataflow;
+  return out;
 }
 
 /** Cuts the packet to PACKET_MAX_BYTES: callers, then definitions, then the function. */
@@ -489,8 +531,12 @@ export function fitPacket(p: ContextPacket, maxBytes = PACKET_MAX_BYTES): Contex
   const out: ContextPacket = structuredClone(p);
   const size = (): number => Buffer.byteLength(JSON.stringify(out), 'utf8');
   while (size() > maxBytes) {
+    const through = out.dataflow?.findLastIndex((s) => s.role === 'through') ?? -1;
     if (out.callers && out.callers.shown.length > 2) {
       out.callers.shown.pop();
+    } else if (through >= 0) {
+      const s = out.dataflow!.splice(through, 1)[0]!;
+      out.omitted.push(`a taint-trace step at ${s.file}:${s.line}`);
     } else if (out.definitions.length > 3) {
       const d = out.definitions.pop()!;
       out.omitted.push(`the definition of ${d.name} (${d.file}:${d.line})`);
@@ -537,8 +583,28 @@ export async function capturePackets(
     }
     const requests = drafts.flatMap((d) => (d?.callers ? [d.callers] : []));
     const callers = await cap.findCallers(requests);
-    return drafts.map((d) => {
+    const traces = await Promise.all(
+      targets.map((t) => (t?.dataflow?.length ? traceSteps(cap, t.dataflow) : [])),
+    );
+    return drafts.map((d0, i) => {
+      // A hit with a trace but nothing else to say still carries its trace.
+      const d =
+        d0 ??
+        (traces[i]!.length > 0
+          ? {
+              packet: {
+                v: 1 as const,
+                enclosing: null,
+                definitions: [],
+                unresolved: [],
+                callers: null,
+                omitted: [],
+              },
+              callers: null,
+            }
+          : null);
       if (!d) return null;
+      if (traces[i]!.length > 0) d.packet.dataflow = traces[i]!;
       const r = d.callers;
       if (r) {
         const all = (callers.get(`${r.lang}:${r.symbol}`) ?? []).filter(
@@ -559,7 +625,11 @@ export async function capturePackets(
       }
       const p = withoutSecrets(d.packet);
       const empty =
-        !p.enclosing && p.definitions.length === 0 && p.unresolved.length === 0 && !p.callers;
+        !p.enclosing &&
+        p.definitions.length === 0 &&
+        p.unresolved.length === 0 &&
+        !p.callers &&
+        !p.dataflow?.length;
       return empty ? null : fitPacket(p);
     });
   } catch {

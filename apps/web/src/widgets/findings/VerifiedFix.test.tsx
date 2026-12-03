@@ -66,7 +66,11 @@ describe('VerifiedFix', () => {
     Object.assign(navigator, { clipboard: { writeText } });
     render(<VerifiedFix findingId={5} />);
 
-    expect(screen.getByText('Verified fix')).toBeTruthy();
+    // W30-23: the level of proof in words (none sent: the first level).
+    expect(screen.getByTestId('verified-fix-badge')).toHaveTextContent(
+      'Fix: rule no longer matches',
+    );
+    expect(screen.queryByText(/^verified/i)).toBeNull();
     const note = screen.getByTestId('verified-fix-note').textContent ?? '';
     expect(note).toContain('Re-scanned');
     expect(note).toContain('abcdef1');
@@ -164,6 +168,100 @@ describe('VerifiedFix', () => {
     ).toBeTruthy();
   });
 
+  it('W30-24: says what the second check found, with its evidence when it disagrees', () => {
+    respond({
+      eligible: true,
+      patch: {
+        ...base,
+        status: 'verified',
+        diff: DIFF,
+        second_check: {
+          status: 'disagrees',
+          by: 'model',
+          cwe: 'CWE-94',
+          checker_model: 'checker',
+          reason:
+            'The second model (checker) says the weakness is still present at line 2: parses input.',
+          evidence: { line: 2, quote: 'return JSON.parse(cmd);' },
+        },
+      },
+    });
+    const { unmount } = render(<VerifiedFix findingId={5} />);
+    const line = screen.getByTestId('verified-fix-second-check');
+    expect(line).toHaveAttribute('data-second-check', 'disagrees');
+    expect(line.textContent).toContain('stays at the first level');
+    expect(line.textContent).toContain('line 2: return JSON.parse(cmd);');
+    unmount();
+    respond({
+      eligible: true,
+      patch: {
+        ...base,
+        status: 'verified',
+        diff: DIFF,
+        proof: {
+          level: 'second_check',
+          label: 'Second check agrees',
+          sentence: 'The rule no longer matches the patched file, and a second check agrees.',
+        },
+        second_check: {
+          status: 'agrees',
+          by: null,
+          cwe: 'CWE-94',
+          checker_model: 'checker',
+          reason: 'found it gone.',
+          evidence: null,
+        },
+      },
+    });
+    render(<VerifiedFix findingId={5} />);
+    expect(screen.getByTestId('verified-fix-badge')).toHaveTextContent('Fix: second check agrees');
+    expect(screen.getByTestId('verified-fix-second-check').textContent).toBe(
+      'Second check agrees: found it gone.',
+    );
+  });
+
+  it('W30-25: shows the shipped test, that Repo Pulse has not run it, and the CI report', () => {
+    const test = {
+      path: 'src/run.repopulse-fix.test.js',
+      diff: '--- /dev/null\n+++ b/src/run.repopulse-fix.test.js\n@@ -0,0 +1,1 @@\n+test()\n',
+      result: null,
+    };
+    respond({ eligible: true, patch: { ...base, status: 'verified', diff: DIFF, test } });
+    const { unmount } = render(<VerifiedFix findingId={5} />);
+    expect(screen.getByTestId('verified-fix-test').textContent).toContain(
+      'src/run.repopulse-fix.test.js',
+    );
+    expect(screen.getByTestId('verified-fix-test-result').textContent).toMatch(
+      /Repo Pulse does not run it/,
+    );
+    unmount();
+    respond({
+      eligible: true,
+      patch: {
+        ...base,
+        status: 'verified',
+        diff: DIFF,
+        test: {
+          ...test,
+          result: {
+            before: 'fail',
+            after: 'pass',
+            commit_sha: 'abcdef1234',
+            reported_by: 'ci_token:7',
+            via: 'cli',
+            reported_at: '2026-12-02T00:00:00Z',
+            counts: true,
+            reason: 'The test failed without the fix and passed with it, in your CI.',
+          },
+        },
+      },
+    });
+    render(<VerifiedFix findingId={5} />);
+    expect(screen.getByTestId('verified-fix-test-result').textContent).toContain(
+      'at commit abcdef1: failed without the fix, passed with it.',
+    );
+  });
+
   it('says when no model is set up to draft fixes', () => {
     respond({
       eligible: true,
@@ -233,6 +331,30 @@ describe('VerifiedFix', () => {
     );
     const region = within(screen.getByTestId('verified-fix-diff')).getByRole('region');
     expect(region.getAttribute('tabindex')).toBe('0');
+  });
+
+  // W30-23: a fix that passed the user's CI says so instead of "not tested".
+  it('names a higher level of proof, and drops "not tested" once CI tests passed', () => {
+    respond({
+      eligible: true,
+      patch: {
+        ...base,
+        status: 'verified',
+        diff: DIFF,
+        filename: 'x.patch',
+        proof: {
+          level: 'ci_tests',
+          label: 'Tests pass in your CI',
+          sentence: 'The rule no longer matches the patched file, and your own tests passed.',
+        },
+      },
+    });
+    render(<VerifiedFix findingId={5} />);
+    expect(screen.getByTestId('verified-fix-badge')).toHaveTextContent(
+      'Fix: tests pass in your ci',
+    );
+    expect(screen.getByTestId('verified-fix-limits')).toHaveTextContent(/your own tests passed/);
+    expect(screen.getByTestId('verified-fix-limits')).not.toHaveTextContent(/Not tested/);
   });
 
   // W20-11 (UX_TODO AI-66): an admin can see the diff that failed, collapsed.

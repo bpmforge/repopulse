@@ -19,11 +19,13 @@ import {
 } from './processors.js';
 import { startWorkerHealthServer } from './health.js';
 import { startWorkerHeartbeat, type WorkerCliStatus } from './heartbeat.js';
+import { serveCliProbes } from './claude-cli-probe.js';
 import { listenHost } from '../lib/listen-host.js';
 import { reportProcessor } from './report-processor.js';
 import { plansVerifyProcessor } from './plans-processor.js';
 import { scanProcessor } from './scan-processor.js';
 import { patchProcessor } from './patch-processor.js';
+import { mcpCheckProcessor } from './mcp-check-processor.js';
 import { aiPassProcessor } from './ai-pass-processor.js';
 import { aiPassBootRecoveryOn, recoverAiPassRuns } from './ai-pass-recovery.js';
 import { judgeConfigFromEnv, queueJudgeAfterScan } from './ai-judge.js';
@@ -31,6 +33,8 @@ import {
   firstLookConfigFromEnv,
   queueFirstLookAfterScan,
   rankFirstLookPaths,
+  huntRankConfigFromEnv,
+  FIRST_LOOK_CANDIDATES,
 } from './ai-first-look.js';
 import { fixConfigFor } from './ai-fix.js';
 import { createSecondModelVerifier, cveVerifyHook, inBackground } from './second-model.js';
@@ -65,6 +69,7 @@ import {
   runDependencyScan,
   runImageScan,
   runLoggingScan,
+  inventorySnapshot,
   runPerfScan,
   snapshotForScan,
   snapshotOrProvided,
@@ -92,6 +97,8 @@ import {
   buildCodeIndex,
   CODE_INDEX_EXTRACTOR,
   indexSnapshot,
+  extractFacts,
+  refreshCodeFacts,
 } from '@repopulse/security';
 import { security } from '@repopulse/shared';
 
@@ -241,9 +248,21 @@ async function main(): Promise<void> {
     AI_JUDGE_FAST_MIN_CONFIDENCE: process.env.AI_JUDGE_FAST_MIN_CONFIDENCE,
     AI_JUDGE_BATCH_SIZE: process.env.AI_JUDGE_BATCH_SIZE,
     AI_JUDGE_REASONING: process.env.AI_JUDGE_REASONING,
+    // W30-21: when a rule's record lets its hits skip the judge.
+    AI_JUDGE_SKIP_MIN_VERDICTS: process.env.AI_JUDGE_SKIP_MIN_VERDICTS,
+    AI_JUDGE_SKIP_MIN_REAL: process.env.AI_JUDGE_SKIP_MIN_REAL,
+    AI_JUDGE_SKIP_SAMPLE: process.env.AI_JUDGE_SKIP_SAMPLE,
   });
   // W25-01: the first-look pass after a repository's first scan.
-  const firstLookConfig = firstLookConfigFromEnv({ AI_FIRST_LOOK: process.env.AI_FIRST_LOOK });
+  const firstLookConfig = firstLookConfigFromEnv({
+    AI_FIRST_LOOK: process.env.AI_FIRST_LOOK,
+    AI_HUNT_INTERVAL_HOURS: process.env.AI_HUNT_INTERVAL_HOURS,
+  });
+  // W22-04: the hunt's rolling window and the languages it leaves out.
+  const huntRank = huntRankConfigFromEnv({
+    AI_HUNT_WINDOW_DAYS: process.env.AI_HUNT_WINDOW_DAYS,
+    AI_HUNT_SKIP_LANGS: process.env.AI_HUNT_SKIP_LANGS,
+  });
   // W22-09: verified fixes for the top confirmed findings, drafted in the
   // judge run after judging and within its budget.
   const fixConfig = fixConfigFor(judgeConfig);
@@ -645,6 +664,34 @@ async function main(): Promise<void> {
               }
             } catch (err) {
               log.warn({ err, repoId }, '[worker] code map not built');
+            }
+            // W22-01: routes, auth guards, sanitizers and sinks, from the fact
+            // pack over the same tree. Facts raise no finding; a failure only
+            // leaves the map without them until the next batch.
+            try {
+              const facts = await refreshCodeFacts(
+                db,
+                { workspaceId, repoId },
+                snapshot.dir,
+                (dir) => extractFacts({ targetDir: dir }),
+              );
+              log.info({ repoId, ...facts }, '[worker] code facts');
+            } catch (err) {
+              log.warn({ err, repoId }, '[worker] code facts not stored');
+            }
+            // W30-05: the AI inventory, from the same tree in the same
+            // bracket. Names, versions, paths and lines only; never source.
+            try {
+              const inv = await inventorySnapshot({
+                db,
+                workspaceId,
+                repoId,
+                commitSha,
+                dir: snapshot.dir,
+              });
+              log.info({ repoId, ...inv }, '[worker] AI inventory read');
+            } catch (err) {
+              log.warn({ err, repoId }, '[worker] AI inventory not stored');
             }
           },
         },
@@ -1410,6 +1457,20 @@ async function main(): Promise<void> {
         db,
         gatewayFor: async (workspaceId) => (await gateways.for(workspaceId))?.gateway ?? null,
         forgeFor: (workspaceId, repoId) => providerForRepo(scanForgeDeps, workspaceId, repoId),
+        // W30-24: the second check on a kept fix, on another connection than
+        // the drafter's; its calls go on the monthly cap (analysis_runs row).
+        secondCheckFor: async (workspaceId, repoId) => {
+          const built = await gateways.for(workspaceId);
+          if (!built) return null;
+          const verifier = secondModelFor(workspaceId, repoId, built.hosts);
+          return { ask: verifier.patchAsk, finish: () => verifier.finish() };
+        },
+      }),
+      // W30-02. A coding agent's check over MCP: the change and the files it
+      // touches, scanned before and after in the sandbox. Forge read only.
+      [QUEUE.mcpCheck]: mcpCheckProcessor({
+        db,
+        forgeFor: (workspaceId, repoId) => providerForRepo(scanForgeDeps, workspaceId, repoId),
       }),
       // W19-09. The AI pass: the planned specialists, then evidence-fed triage,
       // through this workspace's routing chain. Reads an archive (D9a), writes
@@ -1476,7 +1537,7 @@ async function main(): Promise<void> {
         },
         // W25-01: a first look's files, ranked from our database when it starts.
         rankFirstLook: ({ workspaceId, repoId }) =>
-          rankFirstLookPaths(db, workspaceId, repoId, new Date()),
+          rankFirstLookPaths(db, workspaceId, repoId, new Date(), FIRST_LOOK_CANDIDATES, huntRank),
         loadSources: snapshotSources({
           db,
           forgeFor: (workspaceId, repoId) => providerForRepo(scanForgeDeps, workspaceId, repoId),
@@ -1700,6 +1761,12 @@ async function main(): Promise<void> {
   const cliTimer = setInterval(() => void checkCli(), 10 * 60 * 1000);
   cliTimer.unref?.();
 
+  // W27-27: Settings -> Models, Test connection for the CLI, runs HERE, in the
+  // container that runs every pass. Its own connection, because BRPOP blocks.
+  const cliProbes = serveCliProbes(createRedisConnection(redisUrl), {
+    onError: (err) => log.warn({ err }, '[worker] claude cli probe failed'),
+  });
+
   const heartbeat = startWorkerHeartbeat({
     redis: healthRedis,
     queues: [...runtime.queues.keys()],
@@ -1771,18 +1838,29 @@ async function main(): Promise<void> {
   process.once('SIGTERM', () => {
     if (schedulerTimer) clearInterval(schedulerTimer);
     clearInterval(cliTimer);
-    void aiPassQueue.close().catch(() => {});
+    void cliProbes.stop();
+    void aiPassQueue.close().catch(() => {
+      /* shutting down: the connection may already be gone, and there is nothing left to do with an error */
+    });
     sweeper.stop();
     healthServer.close();
     // Remove the heartbeat BEFORE dropping the connection it needs, so a clean
     // stop is visible immediately instead of lingering for the TTL.
     void heartbeat
       .stop()
-      .catch(() => {})
+      .catch(() => {
+        /* the heartbeat key also expires on its TTL; the connections close next either way */
+      })
       .finally(() => {
-        void connection.quit().catch(() => {});
-        void publisher.quit().catch(() => {});
-        void healthRedis.quit().catch(() => {});
+        void connection.quit().catch(() => {
+          /* shutting down: the connection may already be gone, and there is nothing left to do with an error */
+        });
+        void publisher.quit().catch(() => {
+          /* shutting down: the connection may already be gone, and there is nothing left to do with an error */
+        });
+        void healthRedis.quit().catch(() => {
+          /* shutting down: the connection may already be gone, and there is nothing left to do with an error */
+        });
       });
   });
 

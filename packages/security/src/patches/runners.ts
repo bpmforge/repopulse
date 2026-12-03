@@ -55,6 +55,7 @@ function packRunner(spec: PackSpec, image?: string): FileRuleRunner {
   return {
     key: spec.key,
     scannerKeys: [spec.scannerKey],
+    scansDir: true,
     async run(input: RuleRunInput): Promise<RuleRunOutput> {
       const scan = await runSemgrepScan({
         targetDir: input.dir,
@@ -84,6 +85,7 @@ function packRunner(spec: PackSpec, image?: string): FileRuleRunner {
           // logging/run, perf/run).
           evidenceQuote: `${f.file}:${f.lineStart} — ${f.ruleId}`,
           title: f.title,
+          cwe: f.cwe,
         });
       }
       return { status: 'succeeded', hits, toolVersions: scan.toolVersions };

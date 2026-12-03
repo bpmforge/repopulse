@@ -55,7 +55,9 @@ export default async function eventsRoutes(
     const heartbeat = setInterval(() => reply.raw.write(': ping\n\n'), HEARTBEAT_MS);
     const cleanup = (): void => {
       clearInterval(heartbeat);
-      void sub.quit().catch(() => {});
+      void sub.quit().catch(() => {
+        /* the client went away; a failed quit of its subscriber leaves nothing to clean up */
+      });
     };
     request.raw.on('close', cleanup);
     request.raw.on('error', cleanup);

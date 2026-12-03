@@ -3,7 +3,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router';
 import { Route as rootRoute, type RouterContext } from '../../__root.js';
-import { cell, coverScope, findingHref, Route as printRoute, weightsLine } from './$reportId.js';
+import {
+  cell,
+  coverScope,
+  findingHref,
+  measureHref,
+  Route as printRoute,
+  weightsLine,
+} from './$reportId.js';
 import { createQueryClient } from '../../../api/queryClient.js';
 
 // Print layout (W17-26). The PDF is what a customer is handed, and the two ways
@@ -260,6 +267,52 @@ describe('finding rows link back to the finding (W20-15, UX_TODO X-23)', () => {
     expect(findingHref(7)).toBe(`${window.location.origin}/findings?finding=7`);
     expect(findingHref(null)).toBeNull();
     expect(findingHref('x')).toBeNull();
+  });
+});
+
+describe('measure rows link to their list (W30-17)', () => {
+  const REVIEW = {
+    ...DATA,
+    params: { ...DATA.params, type: 'repo_review' },
+    sections: [
+      {
+        kind: 'table',
+        id: 'review_areas',
+        columns: ['Area', 'Open', 'Act now', 'Raised by a model', 'First item', 'Finding #'],
+        findingIdColumn: 5,
+        rows: [
+          ['Security', 3, 1, 0, 'SQL built from input', 41],
+          ['AI slop', 0, 0, 0, 'None open', null],
+        ],
+        rowHrefs: ['/findings?repos=3&dimension_group=security', null],
+      },
+    ],
+  };
+
+  it('links the area to its findings list, and the first item to its finding', async () => {
+    (window as unknown as { __REPORT_DATA: unknown }).__REPORT_DATA = REVIEW;
+    (window as unknown as { __REPORT_LINK_BASE: unknown }).__REPORT_LINK_BASE =
+      'https://pulse.example.com/';
+    renderPrint();
+    const measures = await screen.findAllByTestId('report-measure-link');
+    expect(measures).toHaveLength(1);
+    expect(measures[0]).toHaveAttribute(
+      'href',
+      'https://pulse.example.com/findings?repos=3&dimension_group=security',
+    );
+    expect(measures[0]).toHaveTextContent('Security');
+    expect(screen.getByTestId('report-finding-link')).toHaveAttribute(
+      'href',
+      'https://pulse.example.com/findings?finding=41',
+    );
+    expect(screen.getByRole('heading', { name: 'By area' })).toBeInTheDocument();
+  });
+
+  it('links only an app path, never another site', () => {
+    expect(measureHref('/repos/3/security')).toBe(`${window.location.origin}/repos/3/security`);
+    expect(measureHref('//evil.example/x')).toBeNull();
+    expect(measureHref('https://evil.example/x')).toBeNull();
+    expect(measureHref(null)).toBeNull();
   });
 });
 

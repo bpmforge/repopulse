@@ -162,7 +162,7 @@ export function Chart({
             type="button"
             onClick={() => setAsTable((v) => !v)}
             // min-h-6: WCAG 2.2 target size (UX_SPEC §7), W18-28.
-            className="inline-flex min-h-6 items-center rounded-sm px-1.5 py-0.5 text-xs text-fg-muted hover:text-fg"
+            className="inline-flex min-h-6 items-center rounded-sm px-2 py-1 text-xs text-fg-muted hover:text-fg"
             data-testid="chart-table-toggle"
             aria-pressed={asTable}
           >
@@ -177,7 +177,7 @@ export function Chart({
             onClick={() =>
               downloadCsv(csvFileName(testId), toCsv(tableData.columns, tableData.rows))
             }
-            className="inline-flex min-h-6 items-center rounded-sm px-1.5 py-0.5 text-xs text-fg-muted hover:text-fg"
+            className="inline-flex min-h-6 items-center rounded-sm px-2 py-1 text-xs text-fg-muted hover:text-fg"
             data-testid="chart-csv"
           >
             Download CSV
@@ -238,11 +238,11 @@ export function Chart({
 function ChartSkeleton({ testId }: { testId: string }) {
   return (
     <div
-      className="absolute inset-0 flex flex-col justify-end gap-1.5"
+      className="absolute inset-0 flex flex-col justify-end gap-2"
       data-testid={`${testId}-pending`}
     >
       <span className="sr-only">Drawing chart…</span>
-      <div className="flex h-full items-end gap-1.5" aria-hidden="true">
+      <div className="flex h-full items-end gap-2" aria-hidden="true">
         {[40, 65, 30, 80, 55, 70, 45].map((pct, i) => (
           <div
             key={i}

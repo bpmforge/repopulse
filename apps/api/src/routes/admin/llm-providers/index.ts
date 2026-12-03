@@ -1,12 +1,11 @@
 import { existsSync } from 'node:fs';
+import { Redis } from 'ioredis';
 import { and, asc, eq } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { auditLog, core, isConstraintViolation, type Database } from '@repopulse/shared';
 import { credentials } from '@repopulse/auth';
 import {
   PROVIDER_PRESETS,
-  claudeCliStatus,
-  runClaudeCli,
   type CliDeps,
   PROVIDER_REGISTRY,
   ProviderConfigError,
@@ -26,6 +25,12 @@ import { isClaudeCliAccepted } from '../../../lib/claude-cli-acceptance.js';
 import { describeEndpoint } from '../../../lib/llm-routing.js';
 import { sendProblem } from '../../../lib/problem.js';
 import { hostsFromEnv } from '../../../workers/gateway.js';
+import { readWorkerHeartbeats } from '../../../workers/heartbeat.js';
+import {
+  CLI_PROBE_TIMEOUT_MS,
+  probeCliHere,
+  requestWorkerCliProbe,
+} from '../../../workers/claude-cli-probe.js';
 
 // Settings → Models (W16-07, D-LLM-1).
 //
@@ -57,6 +62,16 @@ export interface LlmProviderRoutesOptions {
    * for tests; detected from the marker files Docker and Podman write.
    */
   inContainer?: boolean;
+  /**
+   * W27-27. Where worker heartbeats live. When a worker reports a CLI check,
+   * Test connection for the Claude Code CLI runs in that worker, the container
+   * that runs every pass; without one it runs here.
+   */
+  redisUrl?: string;
+  redis?: Redis;
+  /** Test seams: how long to wait for a worker's answer, and the request list. */
+  cliProbeTimeoutMs?: number;
+  cliProbeKey?: string;
 }
 
 /**
@@ -152,6 +167,21 @@ export default async function llmProviderRoutes(
   const fetchImpl = opts.fetchImpl ?? globalThis.fetch;
   const inContainer =
     opts.inContainer ?? (existsSync('/.dockerenv') || existsSync('/run/.containerenv'));
+  const redis =
+    opts.redis ?? (opts.redisUrl ? new Redis(opts.redisUrl, { lazyConnect: true }) : null);
+  if (redis && opts.redis === undefined) {
+    redis.on('error', (err: Error) => app.log.warn({ err }, 'llm-providers redis error'));
+    app.addHook('onClose', async () => {
+      await redis.quit().catch(() => redis.disconnect());
+    });
+  }
+
+  /** True when a live worker has published its own CLI check (W20-16). */
+  async function workerRunsCli(): Promise<boolean> {
+    if (!redis) return false;
+    const beats = await readWorkerHeartbeats(redis).catch(() => []);
+    return beats.some((b) => b.claudeCli !== undefined);
+  }
 
   /** The catalogue the UI renders its form from — one source for both. */
   app.get('/admin/llm-providers/kinds', { preHandler: requireAdmin }, async (_request, reply) => {
@@ -670,24 +700,31 @@ export default async function llmProviderRoutes(
             'The Claude Code CLI option is off: an admin must read and accept the responsibility statement first.',
         });
       }
-      const started = Date.now();
-      try {
-        const status = await claudeCliStatus(opts.cli);
-        if (!status.found) return reply.send({ ok: false, stage: 'config', detail: status.reason });
-        const r = await runClaudeCli('Reply with the single word: ok', model, opts.cli);
-        return reply.send({
-          ok: true,
-          latency_ms: Date.now() - started,
-          model: r.model,
-          sample: r.text.slice(0, 120),
+      // W27-27: in the worker when one is running, because the worker runs
+      // every pass and the CLI is installed for it (the api image may not be
+      // able to run the same binary at all).
+      let r = null;
+      if (redis && (await workerRunsCli())) {
+        r = await requestWorkerCliProbe(redis, model, {
+          ...(opts.cliProbeTimeoutMs !== undefined ? { timeoutMs: opts.cliProbeTimeoutMs } : {}),
+          ...(opts.cliProbeKey !== undefined ? { key: opts.cliProbeKey } : {}),
         });
-      } catch (err) {
-        return reply.send({
-          ok: false,
-          stage: 'transport',
-          detail: err instanceof Error ? err.message : String(err),
-        });
+        if (r === null) {
+          return reply.send({
+            ok: false,
+            stage: 'transport',
+            ran_in: 'worker',
+            detail: `The worker did not answer within ${Math.round((opts.cliProbeTimeoutMs ?? CLI_PROBE_TIMEOUT_MS) / 1000)} seconds. It may be busy with a long pass, or stopped: System health shows whether it is running. Nothing was sent.`,
+          });
+        }
+      } else {
+        r = await probeCliHere(model, 'api', opts.cli);
       }
+      return reply.send(
+        r.ok
+          ? { ok: true, ran_in: r.ranIn, latency_ms: r.latencyMs, model: r.model, sample: r.sample }
+          : { ok: false, ran_in: r.ranIn, stage: r.stage, detail: r.detail },
+      );
     }
 
     let host: T2Host;

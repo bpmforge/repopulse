@@ -1,0 +1,7171 @@
+{
+  "date": "2026-12-02",
+  "base": "http://localhost:5273",
+  "rows": [
+    {
+      "id": "SP-1",
+      "name": "Spacing on the 4-px scale",
+      "pass": true,
+      "value": "all on scale",
+      "target": "0 off-scale values"
+    },
+    {
+      "id": "TY-1",
+      "name": "One type scale, 4–6 sizes per screen",
+      "pass": true,
+      "value": "6 sizes in the app (12, 14, 16, 20, 25, 31); up to 6 on one screen; 0 pairs 1 px apart",
+      "target": "≤6 per screen, none 1 px apart (12/14/16 allowed, see TY-1 note)"
+    },
+    {
+      "id": "TY-2",
+      "name": "Paragraph text ≥16 px (help notes ≥14, see TY-2 note)",
+      "pass": true,
+      "value": "0 of 141 paragraphs under 14 px; 96 at 14 (help notes)",
+      "target": "0 under 14"
+    },
+    {
+      "id": "IN-2",
+      "name": "Inputs 16 px text, ≥40 px tall (phone)",
+      "pass": true,
+      "value": "0 of 24 inputs too small at 390",
+      "target": "0"
+    },
+    {
+      "id": "TG-1",
+      "name": "Tap targets 44 px (phone), never under 24",
+      "pass": true,
+      "value": "0 of 294 under 44 px, 0 under 24 px at 390",
+      "target": "0 under 44"
+    },
+    {
+      "id": "GL-10",
+      "name": "Tap targets ≥8 px apart (phone)",
+      "pass": true,
+      "value": "0 neighbouring pairs closer than 8 px at 390",
+      "target": "0"
+    },
+    {
+      "id": "RS-1",
+      "name": "No horizontal overflow",
+      "pass": true,
+      "value": "none",
+      "target": "none"
+    },
+    {
+      "id": "LW-6",
+      "name": "Few controls before the first table row; row above the fold",
+      "pass": true,
+      "value": "/findings: 7 controls, row at y 467; /repos/:repo/findings: 4 controls, row at y 430; /pull-requests: 5 controls, row at y 375",
+      "target": "≤8 controls, first row y ≤900 at 1440×900"
+    },
+    {
+      "id": "DT-4",
+      "name": "Sticky header on long tables",
+      "pass": true,
+      "value": "/repos/:repo/security: 19 rows, sticky; /pull-requests: 15 rows, sticky; /admin/setup: 15 rows, sticky",
+      "target": "sticky when >10 rows"
+    }
+  ],
+  "results": [
+    {
+      "route": "/",
+      "width": "desk",
+      "spacing": {
+        "0": 3199,
+        "4": 104,
+        "8": 201,
+        "12": 121,
+        "16": 103,
+        "24": 4,
+        "32": 8
+      },
+      "fontSizes": {
+        "12": 80,
+        "14": 95,
+        "16": 23,
+        "20": 7,
+        "31": 2
+      },
+      "paragraphs": 10,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 9,
+      "inputs": 0,
+      "smallInputs": 0,
+      "targets": 62,
+      "under24": 26,
+      "under44": 55,
+      "crowded": 12,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": 1635,
+      "controlsAbove": 3,
+      "rowCount": 9,
+      "stickyHeader": false,
+      "offenders": [
+        {
+          "rule": "TG-1",
+          "size": "33x32",
+          "el": "button[rail-collapse] \"«\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-home] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-me] \"My Focus\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "31x28",
+          "el": "button[theme-toggle] \"☀\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "38x32",
+          "el": "button[user-menu] \"⋯\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "88x32",
+          "el": "select[filter-window] \"7d14d30d90d365dCustom range…\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "87x32",
+          "el": "button[filter-repos-button] \"All repos ▾\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "81x26",
+          "el": "button[inbox-button] \"Inbox2 new\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "80x26",
+          "el": "button[topbar-search] \"Search ⌘K\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "123x40",
+          "el": "button[save-as-view] \"Save as view…\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "269x20",
+          "el": "a \"Connect a forge and choose rep\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "163x20",
+          "el": "a \"Watch the first sync land\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "288x20",
+          "el": "a \"Run the first security and cod\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "237x20",
+          "el": "a \"Add a model for AI review (opt\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "266x20",
+          "el": "a \"Review the bot list and stale-\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "187x20",
+          "el": "a \"Add people and assign roles\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "70x32",
+          "el": "button[onboarding-dismiss] \"Dismiss\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "338x37",
+          "el": "a \"1 finding where a second model\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "377x15",
+          "el": "a[top-actions-notice-ai_review-not_configured] \"AI code review is not configur\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "24x24",
+          "el": "a \"ⓘ\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "333x16",
+          "el": "a[kpi-evidence-M5] \"See merged pull requests witho\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "146x32",
+          "el": "a[kpi-evidence-M9] \"See repositories (open one for\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "146x16",
+          "el": "a[kpi-evidence-M4] \"See merged pull requests\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "146x32",
+          "el": "a[kpi-evidence-M1] \"See repositories (open one for\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "342x42",
+          "el": "a[attention-1] \"acme/payments72watch\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "320x40",
+          "el": "a[pulse-link-M5] \"Review coverage improved by 49\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "275x20",
+          "el": "a[pulse-link-findings] \"3 findings are open, 3 raised \""
+        },
+        {
+          "rule": "TG-1",
+          "size": "266x20",
+          "el": "a[pulse-link-plan] \"No plan items were verified th\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "308x20",
+          "el": "a[pulse-link-M8] \"Stale pull requests worsened b\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "320x40",
+          "el": "a[pulse-link-M9] \"CI pass rate improved by 19%, \""
+        },
+        {
+          "rule": "TG-1",
+          "size": "24x24",
+          "el": "a \"ⓘ\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "109x32",
+          "el": "button[table-org-hotspots-csv] \"Download CSV\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "245x20",
+          "el": "button[sort-score] \"Hotspot score (within its repo\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "138x17",
+          "el": "a[hotspot-3-src/sync/webhook.ts] \"src/sync/webhook.ts\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "157x17",
+          "el": "a[hotspot-1-src/payments/charge.ts] \"src/payments/charge.ts\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "126x17",
+          "el": "a[hotspot-2-src/reports/build.ts] \"src/reports/build.ts\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "138x17",
+          "el": "a[hotspot-2-src/sync/webhook.ts] \"src/sync/webhook.ts\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "126x17",
+          "el": "a[hotspot-1-src/reports/build.ts] \"src/reports/build.ts\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "108x17",
+          "el": "a[hotspot-3-src/api/routes.ts] \"src/api/routes.ts\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "108x17",
+          "el": "a[hotspot-2-src/api/routes.ts] \"src/api/routes.ts\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "157x17",
+          "el": "a[hotspot-3-src/payments/charge.ts] \"src/payments/charge.ts\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "138x17",
+          "el": "a[hotspot-1-src/sync/webhook.ts] \"src/sync/webhook.ts\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "132x20",
+          "el": "a[plan-tile-empty-link] \"Generate a plan →\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "132x16",
+          "el": "a[plan-tile-agreements-link] \"Working agreements →\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "342x24",
+          "el": "a[rollup-drill] \"Open security findings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "39x24",
+          "el": "a[ai-governance-details] \"Details\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "768x16",
+          "el": "summary \"How each measure is computed\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "768x16",
+          "el": "a[ai-governance-patterns] \"Authorship patterns\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-home] \"Overview\"",
+          "b": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-repos] \"Repositories\"",
+          "b": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-findings] \"Findings2\"",
+          "b": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-plans] \"Improvement plans\"",
+          "b": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-reports] \"Reports\"",
+          "b": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-me] \"My Focus\"",
+          "b": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-pull-requests] \"Pull Requests\"",
+          "b": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[pulse-link-M5] \"Review coverage improved by 49\"",
+          "b": "a[pulse-link-findings] \"3 findings are open, 3 raised \""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[pulse-link-findings] \"3 findings are open, 3 raised \"",
+          "b": "a[pulse-link-plan] \"No plan items were verified th\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[pulse-link-plan] \"No plan items were verified th\"",
+          "b": "a[pulse-link-M8] \"Stale pull requests worsened b\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[pulse-link-M8] \"Stale pull requests worsened b\"",
+          "b": "a[pulse-link-M9] \"CI pass rate improved by 19%, \""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[plan-tile-empty-link] \"Generate a plan →\"",
+          "b": "a[plan-tile-agreements-link] \"Working agreements →\""
+        }
+      ]
+    },
+    {
+      "route": "/findings",
+      "width": "desk",
+      "spacing": {
+        "0": 743,
+        "4": 50,
+        "8": 130,
+        "12": 46,
+        "16": 12,
+        "28": 2
+      },
+      "fontSizes": {
+        "12": 45,
+        "14": 16,
+        "16": 2,
+        "31": 1
+      },
+      "paragraphs": 1,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 0,
+      "inputs": 3,
+      "smallInputs": 3,
+      "targets": 35,
+      "under24": 13,
+      "under44": 32,
+      "crowded": 7,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": 467,
+      "controlsAbove": 7,
+      "rowCount": 3,
+      "stickyHeader": true,
+      "offenders": [
+        {
+          "rule": "TG-1",
+          "size": "33x32",
+          "el": "button[rail-collapse] \"«\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-home] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-me] \"My Focus\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "31x28",
+          "el": "button[theme-toggle] \"☀\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "38x32",
+          "el": "button[user-menu] \"⋯\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "87x32",
+          "el": "button[filter-repos-button] \"All repos ▾\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "81x26",
+          "el": "button[inbox-button] \"Inbox2 new\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "80x26",
+          "el": "button[topbar-search] \"Search ⌘K\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "63x20",
+          "el": "a[breadcrumb-0] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "71x40",
+          "el": "summary[findings-more-button] \"More▾\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "188x40",
+          "el": "button[start-triage] \"Triage this page (3 of 3)\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "72x40",
+          "el": "button[filter-q-submit] \"Search\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "83x40",
+          "el": "summary[filters-add-button] \"+ Filter▾\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "126x17",
+          "el": "a[ai-accuracy-about] \"How it is measured\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "13x13",
+          "el": "input[finding-select-page] \"Select all findings on this pa\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "70x16",
+          "el": "button[sort-severity] \"Severity↕\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "49x16",
+          "el": "button[sort-risk] \"Risk▼\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "65x16",
+          "el": "button[sort-title] \"Finding↕\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "85x16",
+          "el": "button[sort-repository] \"Repository↕\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "43x16",
+          "el": "button[sort-file] \"File↕\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "59x16",
+          "el": "button[sort-status] \"Status↕\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "45x16",
+          "el": "button[sort-first_seen] \"Age↕\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "219x20",
+          "el": "button[finding-open-28] \"SQL built by string concatenat\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "249x20",
+          "el": "button[finding-open-29] \"Query inside a loop over pull \""
+        },
+        {
+          "rule": "TG-1",
+          "size": "216x20",
+          "el": "button[finding-open-30] \"Empty catch swallows the failu\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-home] \"Overview\"",
+          "b": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-repos] \"Repositories\"",
+          "b": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-findings] \"Findings2\"",
+          "b": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-plans] \"Improvement plans\"",
+          "b": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-reports] \"Reports\"",
+          "b": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-me] \"My Focus\"",
+          "b": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-pull-requests] \"Pull Requests\"",
+          "b": "a[rail-views] \"Saved Views\""
+        }
+      ]
+    },
+    {
+      "route": "/repos",
+      "width": "desk",
+      "spacing": {
+        "0": 301,
+        "4": 20,
+        "8": 29,
+        "12": 12,
+        "16": 11,
+        "28": 1
+      },
+      "fontSizes": {
+        "12": 10,
+        "14": 3,
+        "16": 5,
+        "31": 1
+      },
+      "paragraphs": 1,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 0,
+      "inputs": 2,
+      "smallInputs": 2,
+      "targets": 22,
+      "under24": 1,
+      "under44": 19,
+      "crowded": 7,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": null,
+      "controlsAbove": null,
+      "rowCount": 0,
+      "stickyHeader": null,
+      "offenders": [
+        {
+          "rule": "TG-1",
+          "size": "33x32",
+          "el": "button[rail-collapse] \"«\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-home] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-me] \"My Focus\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "31x28",
+          "el": "button[theme-toggle] \"☀\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "38x32",
+          "el": "button[user-menu] \"⋯\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "88x32",
+          "el": "select[filter-window] \"7d14d30d90d365dCustom range…\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "87x32",
+          "el": "button[filter-repos-button] \"All repos ▾\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "81x26",
+          "el": "button[inbox-button] \"Inbox2 new\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "80x26",
+          "el": "button[topbar-search] \"Search ⌘K\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "63x20",
+          "el": "a[breadcrumb-0] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "951x30",
+          "el": "input[repo-list-filter] \"\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "163x30",
+          "el": "select[repo-list-sort] \"Name (A–Z)Name (Z–A)Health (be\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-home] \"Overview\"",
+          "b": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-repos] \"Repositories\"",
+          "b": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-findings] \"Findings2\"",
+          "b": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-plans] \"Improvement plans\"",
+          "b": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-reports] \"Reports\"",
+          "b": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-me] \"My Focus\"",
+          "b": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-pull-requests] \"Pull Requests\"",
+          "b": "a[rail-views] \"Saved Views\""
+        }
+      ]
+    },
+    {
+      "route": "/repos/:repo",
+      "width": "desk",
+      "spacing": {
+        "0": 1369,
+        "4": 50,
+        "8": 101,
+        "12": 26,
+        "16": 68,
+        "32": 2
+      },
+      "fontSizes": {
+        "12": 36,
+        "14": 29,
+        "16": 7,
+        "20": 4,
+        "25": 1,
+        "31": 1
+      },
+      "paragraphs": 2,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 2,
+      "inputs": 0,
+      "smallInputs": 0,
+      "targets": 41,
+      "under24": 7,
+      "under44": 41,
+      "crowded": 12,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": null,
+      "controlsAbove": null,
+      "rowCount": 0,
+      "stickyHeader": null,
+      "offenders": [
+        {
+          "rule": "TG-1",
+          "size": "33x32",
+          "el": "button[rail-collapse] \"«\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-home] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-me] \"My Focus\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "31x28",
+          "el": "button[theme-toggle] \"☀\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "38x32",
+          "el": "button[user-menu] \"⋯\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "88x32",
+          "el": "select[filter-window] \"7d14d30d90d365dCustom range…\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "81x26",
+          "el": "button[inbox-button] \"Inbox2 new\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "80x26",
+          "el": "button[topbar-search] \"Search ⌘K\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "63x20",
+          "el": "a[breadcrumb-0] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x20",
+          "el": "a[breadcrumb-1] \"Repositories\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "102x24",
+          "el": "summary[axis-strip-unmeasured-summary] \"2 not measured: Code Health, S\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "38x24",
+          "el": "button[health-why-toggle] \"why?\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "123x40",
+          "el": "button[save-as-view] \"Save as view…\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "61x36",
+          "el": "a[repo-tab-pulse] \"Pulse\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "78x36",
+          "el": "a[repo-group-delivery] \"Delivery\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "80x36",
+          "el": "a[repo-tab-findings] \"Findings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "79x36",
+          "el": "a[repo-tab-security] \"Security\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "104x36",
+          "el": "a[repo-group-code-health] \"Code health\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "85x36",
+          "el": "a[repo-tab-ai-review] \"AI review\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "24x24",
+          "el": "a \"ⓘ\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "333x16",
+          "el": "a[kpi-evidence-M5] \"See merged pull requests witho\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "146x16",
+          "el": "a[kpi-evidence-M9] \"See CI\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "146x16",
+          "el": "a[kpi-evidence-M4] \"See PR flow\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "146x16",
+          "el": "a[kpi-evidence-M1] \"See activity\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "220x16",
+          "el": "a[plan-for-repo-link] \"Improvement plan for this repo\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "258x40",
+          "el": "button[generate-plan] \"Generate 30d plan for 1 reposi\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "91x24",
+          "el": "button[chart-table-toggle] \"View as table\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "101x24",
+          "el": "button[chart-csv] \"Download CSV\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "91x24",
+          "el": "button[chart-table-toggle] \"View as table\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "101x24",
+          "el": "button[chart-csv] \"Download CSV\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "91x24",
+          "el": "button[chart-table-toggle] \"View as table\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "101x24",
+          "el": "button[chart-csv] \"Download CSV\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "91x24",
+          "el": "button[chart-table-toggle] \"View as table\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "101x24",
+          "el": "button[chart-csv] \"Download CSV\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-home] \"Overview\"",
+          "b": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-repos] \"Repositories\"",
+          "b": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-findings] \"Findings2\"",
+          "b": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-plans] \"Improvement plans\"",
+          "b": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-reports] \"Reports\"",
+          "b": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-me] \"My Focus\"",
+          "b": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-pull-requests] \"Pull Requests\"",
+          "b": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-tab-pulse] \"Pulse\"",
+          "b": "a[repo-group-delivery] \"Delivery\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-group-delivery] \"Delivery\"",
+          "b": "a[repo-tab-findings] \"Findings\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-tab-findings] \"Findings\"",
+          "b": "a[repo-tab-security] \"Security\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-tab-security] \"Security\"",
+          "b": "a[repo-group-code-health] \"Code health\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-group-code-health] \"Code health\"",
+          "b": "a[repo-tab-ai-review] \"AI review\""
+        }
+      ]
+    },
+    {
+      "route": "/repos/:repo/findings",
+      "width": "desk",
+      "spacing": {
+        "0": 562,
+        "4": 60,
+        "8": 33,
+        "12": 42,
+        "16": 10,
+        "28": 1,
+        "32": 2
+      },
+      "fontSizes": {
+        "12": 30,
+        "14": 17,
+        "16": 1,
+        "25": 1
+      },
+      "paragraphs": 0,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 0,
+      "inputs": 1,
+      "smallInputs": 1,
+      "targets": 31,
+      "under24": 7,
+      "under44": 30,
+      "crowded": 12,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": 430,
+      "controlsAbove": 4,
+      "rowCount": 3,
+      "stickyHeader": true,
+      "offenders": [
+        {
+          "rule": "TG-1",
+          "size": "33x32",
+          "el": "button[rail-collapse] \"«\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-home] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-me] \"My Focus\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "31x28",
+          "el": "button[theme-toggle] \"☀\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "38x32",
+          "el": "button[user-menu] \"⋯\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "81x26",
+          "el": "button[inbox-button] \"Inbox2 new\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "80x26",
+          "el": "button[topbar-search] \"Search ⌘K\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "63x20",
+          "el": "a[breadcrumb-0] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x20",
+          "el": "a[breadcrumb-1] \"Repositories\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "65x20",
+          "el": "a[breadcrumb-2] \"payments\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "102x24",
+          "el": "summary[axis-strip-unmeasured-summary] \"2 not measured: Code Health, S\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "38x24",
+          "el": "button[health-why-toggle] \"why?\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "123x40",
+          "el": "button[save-as-view] \"Save as view…\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "60x36",
+          "el": "a[repo-tab-pulse] \"Pulse\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "78x36",
+          "el": "a[repo-group-delivery] \"Delivery\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "81x36",
+          "el": "a[repo-tab-findings] \"Findings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "79x36",
+          "el": "a[repo-tab-security] \"Security\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "104x36",
+          "el": "a[repo-group-code-health] \"Code health\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "85x36",
+          "el": "a[repo-tab-ai-review] \"AI review\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "221x20",
+          "el": "a[repo-findings-in-reviews] \"Open in Findings, with every f\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "219x20",
+          "el": "button[finding-open-28] \"SQL built by string concatenat\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "249x20",
+          "el": "button[finding-open-29] \"Query inside a loop over pull \""
+        },
+        {
+          "rule": "TG-1",
+          "size": "216x20",
+          "el": "button[finding-open-30] \"Empty catch swallows the failu\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-home] \"Overview\"",
+          "b": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-repos] \"Repositories\"",
+          "b": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-findings] \"Findings2\"",
+          "b": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-plans] \"Improvement plans\"",
+          "b": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-reports] \"Reports\"",
+          "b": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-me] \"My Focus\"",
+          "b": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-pull-requests] \"Pull Requests\"",
+          "b": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-tab-pulse] \"Pulse\"",
+          "b": "a[repo-group-delivery] \"Delivery\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-group-delivery] \"Delivery\"",
+          "b": "a[repo-tab-findings] \"Findings\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-tab-findings] \"Findings\"",
+          "b": "a[repo-tab-security] \"Security\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-tab-security] \"Security\"",
+          "b": "a[repo-group-code-health] \"Code health\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-group-code-health] \"Code health\"",
+          "b": "a[repo-tab-ai-review] \"AI review\""
+        }
+      ]
+    },
+    {
+      "route": "/repos/:repo/security",
+      "width": "desk",
+      "spacing": {
+        "0": 2418,
+        "4": 89,
+        "8": 340,
+        "12": 217,
+        "16": 72,
+        "32": 2
+      },
+      "fontSizes": {
+        "12": 77,
+        "14": 124,
+        "16": 13,
+        "20": 4,
+        "25": 1,
+        "31": 1
+      },
+      "paragraphs": 7,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 4,
+      "inputs": 0,
+      "smallInputs": 0,
+      "targets": 55,
+      "under24": 5,
+      "under44": 48,
+      "crowded": 12,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": 536,
+      "controlsAbove": 5,
+      "rowCount": 19,
+      "stickyHeader": true,
+      "offenders": [
+        {
+          "rule": "TG-1",
+          "size": "33x32",
+          "el": "button[rail-collapse] \"«\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-home] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-me] \"My Focus\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "31x28",
+          "el": "button[theme-toggle] \"☀\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "38x32",
+          "el": "button[user-menu] \"⋯\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "81x26",
+          "el": "button[inbox-button] \"Inbox2 new\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "80x26",
+          "el": "button[topbar-search] \"Search ⌘K\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "63x20",
+          "el": "a[breadcrumb-0] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x20",
+          "el": "a[breadcrumb-1] \"Repositories\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "65x20",
+          "el": "a[breadcrumb-2] \"payments\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "102x24",
+          "el": "summary[axis-strip-unmeasured-summary] \"2 not measured: Code Health, S\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "38x24",
+          "el": "button[health-why-toggle] \"why?\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "123x40",
+          "el": "button[save-as-view] \"Save as view…\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "60x36",
+          "el": "a[repo-tab-pulse] \"Pulse\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "78x36",
+          "el": "a[repo-group-delivery] \"Delivery\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "80x36",
+          "el": "a[repo-tab-findings] \"Findings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "80x36",
+          "el": "a[repo-tab-security] \"Security\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "104x36",
+          "el": "a[repo-group-code-health] \"Code health\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "85x36",
+          "el": "a[repo-tab-ai-review] \"AI review\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "112x26",
+          "el": "button[run-scan-button] \"Run scans now\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-anti_slop] \"On · turn off\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-architecture_register] \"On · turn off\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-attack_chainer] \"On · turn off\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-code_health_tools] \"On · turn off\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-dependency_cve] \"On · turn off\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-code_scanning_pull] \"On · turn off\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-slopsquat] \"On · turn off\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-knowledge_register] \"On · turn off\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-logging_hygiene] \"On · turn off\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-performance] \"On · turn off\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-rule_draft_pass] \"On · turn off\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-secrets] \"On · turn off\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-semgrep] \"On · turn off\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-sensitive_change] \"On · turn off\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-supply_chain_register] \"On · turn off\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-test_gap_register] \"On · turn off\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-container_image] \"Off · turn on\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-owasp_llm] \"Off · turn on\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-owasp_web] \"Off · turn on\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "1126x20",
+          "el": "a[security-findings-all] \"All 3 open findings for this r\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "538x20",
+          "el": "a[secrets-drill] \"Open in Findings\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-home] \"Overview\"",
+          "b": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-repos] \"Repositories\"",
+          "b": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-findings] \"Findings2\"",
+          "b": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-plans] \"Improvement plans\"",
+          "b": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-reports] \"Reports\"",
+          "b": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-me] \"My Focus\"",
+          "b": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-pull-requests] \"Pull Requests\"",
+          "b": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-tab-pulse] \"Pulse\"",
+          "b": "a[repo-group-delivery] \"Delivery\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-group-delivery] \"Delivery\"",
+          "b": "a[repo-tab-findings] \"Findings\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-tab-findings] \"Findings\"",
+          "b": "a[repo-tab-security] \"Security\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-tab-security] \"Security\"",
+          "b": "a[repo-group-code-health] \"Code health\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-group-code-health] \"Code health\"",
+          "b": "a[repo-tab-ai-review] \"AI review\""
+        }
+      ]
+    },
+    {
+      "route": "/repos/:repo/code-health",
+      "width": "desk",
+      "spacing": {
+        "0": 864,
+        "4": 24,
+        "8": 69,
+        "12": 43,
+        "16": 30,
+        "24": 2,
+        "32": 2
+      },
+      "fontSizes": {
+        "12": 23,
+        "14": 31,
+        "16": 7,
+        "20": 2,
+        "25": 1
+      },
+      "paragraphs": 3,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 0,
+      "inputs": 0,
+      "smallInputs": 0,
+      "targets": 30,
+      "under24": 3,
+      "under44": 30,
+      "crowded": 14,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": 580,
+      "controlsAbove": 5,
+      "rowCount": 3,
+      "stickyHeader": true,
+      "offenders": [
+        {
+          "rule": "TG-1",
+          "size": "33x32",
+          "el": "button[rail-collapse] \"«\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-home] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-me] \"My Focus\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "31x28",
+          "el": "button[theme-toggle] \"☀\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "38x32",
+          "el": "button[user-menu] \"⋯\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "81x26",
+          "el": "button[inbox-button] \"Inbox2 new\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "80x26",
+          "el": "button[topbar-search] \"Search ⌘K\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "63x20",
+          "el": "a[breadcrumb-0] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x20",
+          "el": "a[breadcrumb-1] \"Repositories\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "65x20",
+          "el": "a[breadcrumb-2] \"payments\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "102x24",
+          "el": "summary[axis-strip-unmeasured-summary] \"2 not measured: Code Health, S\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "38x24",
+          "el": "button[health-why-toggle] \"why?\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "123x40",
+          "el": "button[save-as-view] \"Save as view…\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "60x36",
+          "el": "a[repo-tab-pulse] \"Pulse\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "78x36",
+          "el": "a[repo-group-delivery] \"Delivery\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "80x36",
+          "el": "a[repo-tab-findings] \"Findings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "79x36",
+          "el": "a[repo-tab-security] \"Security\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "105x36",
+          "el": "a[repo-group-code-health] \"Code health\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "85x36",
+          "el": "a[repo-tab-ai-review] \"AI review\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "88x28",
+          "el": "a[repo-tab-code-health] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "83x28",
+          "el": "a[repo-tab-hotspots] \"Hotspots\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "110x28",
+          "el": "a[repo-tab-performance] \"Performance\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "112x26",
+          "el": "button[run-scan-button] \"Run scans now\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-home] \"Overview\"",
+          "b": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-repos] \"Repositories\"",
+          "b": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-findings] \"Findings2\"",
+          "b": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-plans] \"Improvement plans\"",
+          "b": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-reports] \"Reports\"",
+          "b": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-me] \"My Focus\"",
+          "b": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-pull-requests] \"Pull Requests\"",
+          "b": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-tab-pulse] \"Pulse\"",
+          "b": "a[repo-group-delivery] \"Delivery\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-group-delivery] \"Delivery\"",
+          "b": "a[repo-tab-findings] \"Findings\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-tab-findings] \"Findings\"",
+          "b": "a[repo-tab-security] \"Security\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-tab-security] \"Security\"",
+          "b": "a[repo-group-code-health] \"Code health\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-group-code-health] \"Code health\"",
+          "b": "a[repo-tab-ai-review] \"AI review\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-tab-code-health] \"Overview\"",
+          "b": "a[repo-tab-hotspots] \"Hotspots\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-tab-hotspots] \"Hotspots\"",
+          "b": "a[repo-tab-performance] \"Performance\""
+        }
+      ]
+    },
+    {
+      "route": "/pull-requests",
+      "width": "desk",
+      "spacing": {
+        "0": 1149,
+        "4": 222,
+        "8": 13,
+        "12": 98,
+        "16": 11,
+        "28": 3
+      },
+      "fontSizes": {
+        "12": 12,
+        "14": 121,
+        "16": 2,
+        "31": 1
+      },
+      "paragraphs": 0,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 0,
+      "inputs": 3,
+      "smallInputs": 3,
+      "targets": 36,
+      "under24": 17,
+      "under44": 33,
+      "crowded": 7,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": 375,
+      "controlsAbove": 5,
+      "rowCount": 15,
+      "stickyHeader": true,
+      "offenders": [
+        {
+          "rule": "TG-1",
+          "size": "33x32",
+          "el": "button[rail-collapse] \"«\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-home] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-me] \"My Focus\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "31x28",
+          "el": "button[theme-toggle] \"☀\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "38x32",
+          "el": "button[user-menu] \"⋯\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "87x32",
+          "el": "button[filter-repos-button] \"All repos ▾\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "128x30",
+          "el": "input[filter-person] \"Person\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "81x26",
+          "el": "button[inbox-button] \"Inbox2 new\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "80x26",
+          "el": "button[topbar-search] \"Search ⌘K\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "63x20",
+          "el": "a[breadcrumb-0] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "23x16",
+          "el": "button[pr-sort-age] \"Age\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x17",
+          "el": "a \"#5 feature 5\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x17",
+          "el": "a \"#5 feature 5\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x17",
+          "el": "a \"#5 feature 5\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x17",
+          "el": "a \"#4 feature 4\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x17",
+          "el": "a \"#4 feature 4\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x17",
+          "el": "a \"#4 feature 4\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x17",
+          "el": "a \"#3 feature 3\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x17",
+          "el": "a \"#3 feature 3\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x17",
+          "el": "a \"#3 feature 3\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x17",
+          "el": "a \"#2 feature 2\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x17",
+          "el": "a \"#2 feature 2\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x17",
+          "el": "a \"#2 feature 2\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x17",
+          "el": "a \"#1 feature 1\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x17",
+          "el": "a \"#1 feature 1\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x17",
+          "el": "a \"#1 feature 1\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-home] \"Overview\"",
+          "b": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-repos] \"Repositories\"",
+          "b": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-findings] \"Findings2\"",
+          "b": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-plans] \"Improvement plans\"",
+          "b": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-reports] \"Reports\"",
+          "b": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-me] \"My Focus\"",
+          "b": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-pull-requests] \"Pull Requests\"",
+          "b": "a[rail-views] \"Saved Views\""
+        }
+      ]
+    },
+    {
+      "route": "/plans",
+      "width": "desk",
+      "spacing": {
+        "0": 186,
+        "4": 4,
+        "8": 22,
+        "12": 2,
+        "16": 17,
+        "28": 1
+      },
+      "fontSizes": {
+        "12": 2,
+        "14": 3,
+        "16": 3,
+        "31": 1
+      },
+      "paragraphs": 3,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 2,
+      "inputs": 1,
+      "smallInputs": 1,
+      "targets": 20,
+      "under24": 2,
+      "under44": 20,
+      "crowded": 7,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": null,
+      "controlsAbove": null,
+      "rowCount": 0,
+      "stickyHeader": null,
+      "offenders": [
+        {
+          "rule": "TG-1",
+          "size": "33x32",
+          "el": "button[rail-collapse] \"«\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-home] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-me] \"My Focus\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "31x28",
+          "el": "button[theme-toggle] \"☀\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "38x32",
+          "el": "button[user-menu] \"⋯\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "88x32",
+          "el": "select[filter-window] \"7d14d30d90d365dCustom range…\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "87x32",
+          "el": "button[filter-repos-button] \"All repos ▾\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "81x26",
+          "el": "button[inbox-button] \"Inbox2 new\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "80x26",
+          "el": "button[topbar-search] \"Search ⌘K\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "63x20",
+          "el": "a[breadcrumb-0] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "320x40",
+          "el": "button[generate-plan] \"Generate 30d plan for the whol\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "1160x26",
+          "el": "select[plans-owner-filter] \"Anyone or nobodyMeNobody yetDe\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "1160x16",
+          "el": "a[plans-agreements-manage] \"Add or change agreements in Se\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-home] \"Overview\"",
+          "b": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-repos] \"Repositories\"",
+          "b": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-findings] \"Findings2\"",
+          "b": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-plans] \"Improvement plans\"",
+          "b": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-reports] \"Reports\"",
+          "b": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-me] \"My Focus\"",
+          "b": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-pull-requests] \"Pull Requests\"",
+          "b": "a[rail-views] \"Saved Views\""
+        }
+      ]
+    },
+    {
+      "route": "/reports",
+      "width": "desk",
+      "spacing": {
+        "0": 312,
+        "4": 26,
+        "8": 27,
+        "12": 13,
+        "16": 23,
+        "28": 5
+      },
+      "fontSizes": {
+        "12": 8,
+        "14": 5,
+        "16": 5,
+        "31": 1
+      },
+      "paragraphs": 3,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 2,
+      "inputs": 6,
+      "smallInputs": 6,
+      "targets": 24,
+      "under24": 1,
+      "under44": 18,
+      "crowded": 7,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": null,
+      "controlsAbove": null,
+      "rowCount": 0,
+      "stickyHeader": null,
+      "offenders": [
+        {
+          "rule": "TG-1",
+          "size": "33x32",
+          "el": "button[rail-collapse] \"«\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-home] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-me] \"My Focus\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "31x28",
+          "el": "button[theme-toggle] \"☀\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "38x32",
+          "el": "button[user-menu] \"⋯\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "81x26",
+          "el": "button[inbox-button] \"Inbox2 new\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "80x26",
+          "el": "button[topbar-search] \"Search ⌘K\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "63x20",
+          "el": "a[breadcrumb-0] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "640x24",
+          "el": "summary[report-repos-summary] \"Repositories: all\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "88x40",
+          "el": "button[generate-report] \"Generate\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "88x40",
+          "el": "button[schedule-add] \"Schedule\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-home] \"Overview\"",
+          "b": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-repos] \"Repositories\"",
+          "b": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-findings] \"Findings2\"",
+          "b": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-plans] \"Improvement plans\"",
+          "b": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-reports] \"Reports\"",
+          "b": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-me] \"My Focus\"",
+          "b": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-pull-requests] \"Pull Requests\"",
+          "b": "a[rail-views] \"Saved Views\""
+        }
+      ]
+    },
+    {
+      "route": "/admin/models",
+      "width": "desk",
+      "spacing": {
+        "0": 1836,
+        "4": 54,
+        "8": 207,
+        "12": 120,
+        "16": 49,
+        "24": 2,
+        "28": 9
+      },
+      "fontSizes": {
+        "12": 63,
+        "14": 73,
+        "16": 8,
+        "31": 1
+      },
+      "paragraphs": 7,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 6,
+      "inputs": 9,
+      "smallInputs": 9,
+      "targets": 41,
+      "under24": 3,
+      "under44": 41,
+      "crowded": 16,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": 1235,
+      "controlsAbove": 7,
+      "rowCount": 9,
+      "stickyHeader": true,
+      "offenders": [
+        {
+          "rule": "TG-1",
+          "size": "33x32",
+          "el": "button[rail-collapse] \"«\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-home] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-me] \"My Focus\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "31x28",
+          "el": "button[theme-toggle] \"☀\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "38x32",
+          "el": "button[user-menu] \"⋯\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "81x26",
+          "el": "button[inbox-button] \"Inbox2 new\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "80x26",
+          "el": "button[topbar-search] \"Search ⌘K\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "63x20",
+          "el": "a[breadcrumb-0] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "54x20",
+          "el": "a[breadcrumb-1] \"Settings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "192x36",
+          "el": "a[admin-tab-members] \"Members\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "192x36",
+          "el": "a[admin-tab-identities] \"Identities\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "192x36",
+          "el": "a[admin-tab-agreements] \"Agreements\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "192x36",
+          "el": "a[admin-tab-scoring] \"Scoring\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "192x36",
+          "el": "a[admin-tab-connections] \"Connections\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "192x36",
+          "el": "a[admin-tab-sync] \"Sync\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "192x36",
+          "el": "a[admin-tab-ci tokens] \"CI tokens\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "192x36",
+          "el": "a[admin-tab-rules] \"Rules\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "192x36",
+          "el": "a[admin-tab-analysis] \"Analysis\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "192x36",
+          "el": "a[admin-tab-models] \"Models\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "192x36",
+          "el": "a[admin-tab-verified fixes] \"Verified fixes\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "192x36",
+          "el": "a[admin-tab-setup] \"Setup\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "192x36",
+          "el": "a[admin-tab-audit log] \"Audit log\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "175x38",
+          "el": "button[wizard-next-0] \"Next: connect and test\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "918x20",
+          "el": "summary \"Advanced: add a connection by \""
+        },
+        {
+          "rule": "TG-1",
+          "size": "148x26",
+          "el": "select[routing-add-security] \"Add a connection…\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "148x26",
+          "el": "select[routing-add-performance] \"Add a connection…\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "148x26",
+          "el": "select[routing-add-code_health] \"Add a connection…\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "148x26",
+          "el": "select[routing-add-best_practices] \"Add a connection…\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "148x26",
+          "el": "select[routing-add-ai_slop] \"Add a connection…\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "148x26",
+          "el": "select[routing-add-test_coverage] \"Add a connection…\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "148x26",
+          "el": "select[routing-add-triage] \"Add a connection…\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "148x26",
+          "el": "select[routing-add-patch] \"Add a connection…\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "148x26",
+          "el": "select[routing-add-triage_fast] \"Add a connection…\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "109x38",
+          "el": "button[routing-save] \"Save routing\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-home] \"Overview\"",
+          "b": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-repos] \"Repositories\"",
+          "b": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-findings] \"Findings2\"",
+          "b": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-plans] \"Improvement plans\"",
+          "b": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-reports] \"Reports\"",
+          "b": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-me] \"My Focus\"",
+          "b": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-pull-requests] \"Pull Requests\"",
+          "b": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[admin-tab-members] \"Members\"",
+          "b": "a[admin-tab-identities] \"Identities\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[admin-tab-identities] \"Identities\"",
+          "b": "a[admin-tab-agreements] \"Agreements\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[admin-tab-agreements] \"Agreements\"",
+          "b": "a[admin-tab-scoring] \"Scoring\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[admin-tab-connections] \"Connections\"",
+          "b": "a[admin-tab-sync] \"Sync\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[admin-tab-sync] \"Sync\"",
+          "b": "a[admin-tab-ci tokens] \"CI tokens\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[admin-tab-rules] \"Rules\"",
+          "b": "a[admin-tab-analysis] \"Analysis\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[admin-tab-analysis] \"Analysis\"",
+          "b": "a[admin-tab-models] \"Models\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[admin-tab-models] \"Models\"",
+          "b": "a[admin-tab-verified fixes] \"Verified fixes\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[admin-tab-setup] \"Setup\"",
+          "b": "a[admin-tab-audit log] \"Audit log\""
+        }
+      ]
+    },
+    {
+      "route": "/admin/setup",
+      "width": "desk",
+      "spacing": {
+        "0": 1150,
+        "4": 28,
+        "8": 246,
+        "12": 83,
+        "16": 23,
+        "24": 2,
+        "32": 8
+      },
+      "fontSizes": {
+        "12": 100,
+        "14": 23,
+        "16": 4,
+        "31": 1
+      },
+      "paragraphs": 3,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 1,
+      "inputs": 0,
+      "smallInputs": 0,
+      "targets": 30,
+      "under24": 3,
+      "under44": 30,
+      "crowded": 16,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": 1351,
+      "controlsAbove": 0,
+      "rowCount": 15,
+      "stickyHeader": true,
+      "offenders": [
+        {
+          "rule": "TG-1",
+          "size": "33x32",
+          "el": "button[rail-collapse] \"«\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-home] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-me] \"My Focus\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "31x28",
+          "el": "button[theme-toggle] \"☀\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "38x32",
+          "el": "button[user-menu] \"⋯\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "81x26",
+          "el": "button[inbox-button] \"Inbox2 new\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "80x26",
+          "el": "button[topbar-search] \"Search ⌘K\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "63x20",
+          "el": "a[breadcrumb-0] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "54x20",
+          "el": "a[breadcrumb-1] \"Settings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "192x36",
+          "el": "a[admin-tab-members] \"Members\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "192x36",
+          "el": "a[admin-tab-identities] \"Identities\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "192x36",
+          "el": "a[admin-tab-agreements] \"Agreements\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "192x36",
+          "el": "a[admin-tab-scoring] \"Scoring\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "192x36",
+          "el": "a[admin-tab-connections] \"Connections\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "192x36",
+          "el": "a[admin-tab-sync] \"Sync\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "192x36",
+          "el": "a[admin-tab-ci tokens] \"CI tokens\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "192x36",
+          "el": "a[admin-tab-rules] \"Rules\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "192x36",
+          "el": "a[admin-tab-analysis] \"Analysis\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "192x36",
+          "el": "a[admin-tab-models] \"Models\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "192x36",
+          "el": "a[admin-tab-verified fixes] \"Verified fixes\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "192x36",
+          "el": "a[admin-tab-setup] \"Setup\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "192x36",
+          "el": "a[admin-tab-audit log] \"Audit log\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "910x16",
+          "el": "summary \"Show the 67 variables left on \""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-home] \"Overview\"",
+          "b": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-repos] \"Repositories\"",
+          "b": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-findings] \"Findings2\"",
+          "b": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-plans] \"Improvement plans\"",
+          "b": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-reports] \"Reports\"",
+          "b": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-me] \"My Focus\"",
+          "b": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-pull-requests] \"Pull Requests\"",
+          "b": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[admin-tab-members] \"Members\"",
+          "b": "a[admin-tab-identities] \"Identities\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[admin-tab-identities] \"Identities\"",
+          "b": "a[admin-tab-agreements] \"Agreements\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[admin-tab-agreements] \"Agreements\"",
+          "b": "a[admin-tab-scoring] \"Scoring\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[admin-tab-connections] \"Connections\"",
+          "b": "a[admin-tab-sync] \"Sync\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[admin-tab-sync] \"Sync\"",
+          "b": "a[admin-tab-ci tokens] \"CI tokens\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[admin-tab-rules] \"Rules\"",
+          "b": "a[admin-tab-analysis] \"Analysis\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[admin-tab-analysis] \"Analysis\"",
+          "b": "a[admin-tab-models] \"Models\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[admin-tab-models] \"Models\"",
+          "b": "a[admin-tab-verified fixes] \"Verified fixes\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[admin-tab-setup] \"Setup\"",
+          "b": "a[admin-tab-audit log] \"Audit log\""
+        }
+      ]
+    },
+    {
+      "route": "/findings?finding=:finding",
+      "width": "desk",
+      "spacing": {
+        "0": 1488,
+        "4": 83,
+        "8": 192,
+        "12": 64,
+        "16": 47,
+        "28": 3
+      },
+      "fontSizes": {
+        "12": 81,
+        "14": 39,
+        "16": 10,
+        "20": 1,
+        "31": 1
+      },
+      "paragraphs": 7,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 6,
+      "inputs": 5,
+      "smallInputs": 5,
+      "targets": 54,
+      "under24": 18,
+      "under44": 49,
+      "crowded": 7,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": 467,
+      "controlsAbove": 7,
+      "rowCount": 3,
+      "stickyHeader": true,
+      "offenders": [
+        {
+          "rule": "TG-1",
+          "size": "33x32",
+          "el": "button[rail-collapse] \"«\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-home] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-me] \"My Focus\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "31x28",
+          "el": "button[theme-toggle] \"☀\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "38x32",
+          "el": "button[user-menu] \"⋯\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "87x32",
+          "el": "button[filter-repos-button] \"All repos ▾\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "81x26",
+          "el": "button[inbox-button] \"Inbox2 new\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "80x26",
+          "el": "button[topbar-search] \"Search ⌘K\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "63x20",
+          "el": "a[breadcrumb-0] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "71x40",
+          "el": "summary[findings-more-button] \"More▾\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "186x40",
+          "el": "button[start-triage] \"Triage this page (3 of 3)\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "72x40",
+          "el": "button[filter-q-submit] \"Search\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "83x40",
+          "el": "summary[filters-add-button] \"+ Filter▾\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "126x17",
+          "el": "a[ai-accuracy-about] \"How it is measured\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "13x13",
+          "el": "input[finding-select-page] \"Select all findings on this pa\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "70x16",
+          "el": "button[sort-severity] \"Severity↕\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "49x16",
+          "el": "button[sort-risk] \"Risk▼\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "65x16",
+          "el": "button[sort-title] \"Finding↕\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "85x16",
+          "el": "button[sort-repository] \"Repository↕\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "43x16",
+          "el": "button[sort-file] \"File↕\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "59x16",
+          "el": "button[sort-status] \"Status↕\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "45x16",
+          "el": "button[sort-first_seen] \"Age↕\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "219x20",
+          "el": "button[finding-open-28] \"SQL built by string concatenat\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "249x20",
+          "el": "button[finding-open-29] \"Query inside a loop over pull \""
+        },
+        {
+          "rule": "TG-1",
+          "size": "216x20",
+          "el": "button[finding-open-30] \"Empty catch swallows the failu\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "48x26",
+          "el": "button \"Wrap\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "48x26",
+          "el": "button[code-copy] \"Copy\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "235x18",
+          "el": "a[finding-forge-link] \"src/payments/charge.ts:10–12\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "1126x24",
+          "el": "summary \"History (0)\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "120x38",
+          "el": "button[finding-confirm] \"Confirm\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "120x38",
+          "el": "button[finding-resolve] \"Mark fixed\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "120x38",
+          "el": "button[finding-dismiss] \"Dismiss\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "120x38",
+          "el": "button[finding-wontfix] \"Won't fix\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "34x15",
+          "el": "a[finding-pr-link] \"PR #4\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "169x15",
+          "el": "a[finding-file-page] \"Owners and history of this fil\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "85x26",
+          "el": "button[finding-ticket-edit] \"Link a ticket\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "144x26",
+          "el": "button[finding-copy-summary] \"Copy review summary\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "71x26",
+          "el": "button[finding-copy-link] \"Copy link\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "220x16",
+          "el": "a[plan-for-repo-link] \"Improvement plan for this repo\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "117x26",
+          "el": "button[finding-rescan] \"Re-scan to verify\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "195x26",
+          "el": "button[finding-propose-rule] \"Propose a rule from this findi\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "32x16",
+          "el": "button \"Close\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-home] \"Overview\"",
+          "b": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-repos] \"Repositories\"",
+          "b": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-findings] \"Findings2\"",
+          "b": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-plans] \"Improvement plans\"",
+          "b": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-reports] \"Reports\"",
+          "b": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-me] \"My Focus\"",
+          "b": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-pull-requests] \"Pull Requests\"",
+          "b": "a[rail-views] \"Saved Views\""
+        }
+      ]
+    },
+    {
+      "route": "/",
+      "width": "tablet",
+      "spacing": {
+        "0": 3199,
+        "4": 104,
+        "8": 201,
+        "12": 121,
+        "16": 103,
+        "24": 4,
+        "32": 8
+      },
+      "fontSizes": {
+        "12": 80,
+        "14": 95,
+        "16": 23,
+        "20": 7,
+        "31": 2
+      },
+      "paragraphs": 10,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 9,
+      "inputs": 0,
+      "smallInputs": 0,
+      "targets": 62,
+      "under24": 18,
+      "under44": 46,
+      "crowded": 12,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": 2291,
+      "controlsAbove": 3,
+      "rowCount": 9,
+      "stickyHeader": false,
+      "offenders": [
+        {
+          "rule": "TG-1",
+          "size": "33x32",
+          "el": "button[rail-collapse] \"«\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-home] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-me] \"My Focus\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "31x28",
+          "el": "button[theme-toggle] \"☀\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "38x32",
+          "el": "button[user-menu] \"⋯\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "88x32",
+          "el": "select[filter-window] \"7d14d30d90d365dCustom range…\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "87x32",
+          "el": "button[filter-repos-button] \"All repos ▾\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "81x26",
+          "el": "button[inbox-button] \"Inbox2 new\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "80x26",
+          "el": "button[topbar-search] \"Search ⌘K\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "123x40",
+          "el": "button[save-as-view] \"Save as view…\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "269x20",
+          "el": "a \"Connect a forge and choose rep\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "163x20",
+          "el": "a \"Watch the first sync land\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "288x20",
+          "el": "a \"Run the first security and cod\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "237x20",
+          "el": "a \"Add a model for AI review (opt\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "266x20",
+          "el": "a \"Review the bot list and stale-\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "187x20",
+          "el": "a \"Add people and assign roles\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "70x32",
+          "el": "button[onboarding-dismiss] \"Dismiss\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "377x15",
+          "el": "a[top-actions-notice-ai_review-not_configured] \"AI code review is not configur\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "24x24",
+          "el": "a \"ⓘ\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "34x112",
+          "el": "a[kpi-evidence-M9] \"See repositories (open one for\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "34x64",
+          "el": "a[kpi-evidence-M4] \"See merged pull requests\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "34x96",
+          "el": "a[kpi-evidence-M1] \"See repositories (open one for\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "118x42",
+          "el": "a[attention-1] \"acme/payments72watch\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "24x24",
+          "el": "a \"ⓘ\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "109x32",
+          "el": "button[table-org-hotspots-csv] \"Download CSV\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "138x17",
+          "el": "a[hotspot-3-src/sync/webhook.ts] \"src/sync/webhook.ts\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "157x17",
+          "el": "a[hotspot-1-src/payments/charge.ts] \"src/payments/charge.ts\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "126x17",
+          "el": "a[hotspot-2-src/reports/build.ts] \"src/reports/build.ts\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "138x17",
+          "el": "a[hotspot-2-src/sync/webhook.ts] \"src/sync/webhook.ts\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "126x17",
+          "el": "a[hotspot-1-src/reports/build.ts] \"src/reports/build.ts\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "108x17",
+          "el": "a[hotspot-3-src/api/routes.ts] \"src/api/routes.ts\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "108x17",
+          "el": "a[hotspot-2-src/api/routes.ts] \"src/api/routes.ts\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "157x17",
+          "el": "a[hotspot-3-src/payments/charge.ts] \"src/payments/charge.ts\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "138x17",
+          "el": "a[hotspot-1-src/sync/webhook.ts] \"src/sync/webhook.ts\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "118x40",
+          "el": "a[plan-tile-empty-link] \"Generate a plan →\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "118x32",
+          "el": "a[plan-tile-agreements-link] \"Working agreements →\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "39x24",
+          "el": "a[ai-governance-details] \"Details\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "454x16",
+          "el": "summary \"How each measure is computed\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "454x16",
+          "el": "a[ai-governance-patterns] \"Authorship patterns\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-home] \"Overview\"",
+          "b": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-repos] \"Repositories\"",
+          "b": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-findings] \"Findings2\"",
+          "b": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-plans] \"Improvement plans\"",
+          "b": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-reports] \"Reports\"",
+          "b": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-me] \"My Focus\"",
+          "b": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-pull-requests] \"Pull Requests\"",
+          "b": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[pulse-link-M5] \"Review coverage improved by 49\"",
+          "b": "a[pulse-link-findings] \"3 findings are open, 3 raised \""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[pulse-link-findings] \"3 findings are open, 3 raised \"",
+          "b": "a[pulse-link-plan] \"No plan items were verified th\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[pulse-link-plan] \"No plan items were verified th\"",
+          "b": "a[pulse-link-M8] \"Stale pull requests worsened b\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[pulse-link-M8] \"Stale pull requests worsened b\"",
+          "b": "a[pulse-link-M9] \"CI pass rate improved by 19%, \""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[plan-tile-empty-link] \"Generate a plan →\"",
+          "b": "a[plan-tile-agreements-link] \"Working agreements →\""
+        }
+      ]
+    },
+    {
+      "route": "/findings",
+      "width": "tablet",
+      "spacing": {
+        "0": 714,
+        "4": 46,
+        "8": 118,
+        "12": 42,
+        "16": 12,
+        "28": 2
+      },
+      "fontSizes": {
+        "12": 40,
+        "14": 16,
+        "16": 2,
+        "31": 1
+      },
+      "paragraphs": 1,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 0,
+      "inputs": 3,
+      "smallInputs": 3,
+      "targets": 34,
+      "under24": 9,
+      "under44": 28,
+      "crowded": 7,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": 695,
+      "controlsAbove": 7,
+      "rowCount": 3,
+      "stickyHeader": false,
+      "offenders": [
+        {
+          "rule": "TG-1",
+          "size": "33x32",
+          "el": "button[rail-collapse] \"«\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-home] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-me] \"My Focus\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "31x28",
+          "el": "button[theme-toggle] \"☀\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "38x32",
+          "el": "button[user-menu] \"⋯\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "87x32",
+          "el": "button[filter-repos-button] \"All repos ▾\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "81x26",
+          "el": "button[inbox-button] \"Inbox2 new\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "80x26",
+          "el": "button[topbar-search] \"Search ⌘K\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "63x20",
+          "el": "a[breadcrumb-0] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "71x40",
+          "el": "summary[findings-more-button] \"More▾\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "188x40",
+          "el": "button[start-triage] \"Triage this page (3 of 3)\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "72x40",
+          "el": "button[filter-q-submit] \"Search\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "83x40",
+          "el": "summary[filters-add-button] \"+ Filter▾\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "126x17",
+          "el": "a[ai-accuracy-about] \"How it is measured\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "13x13",
+          "el": "input[finding-select-page] \"Select all findings on this pa\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "70x16",
+          "el": "button[sort-severity] \"Severity↕\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "49x16",
+          "el": "button[sort-risk] \"Risk▼\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "65x16",
+          "el": "button[sort-title] \"Finding↕\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "85x16",
+          "el": "button[sort-repository] \"Repository↕\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "43x16",
+          "el": "button[sort-file] \"File↕\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "59x16",
+          "el": "button[sort-status] \"Status↕\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-home] \"Overview\"",
+          "b": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-repos] \"Repositories\"",
+          "b": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-findings] \"Findings2\"",
+          "b": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-plans] \"Improvement plans\"",
+          "b": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-reports] \"Reports\"",
+          "b": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-me] \"My Focus\"",
+          "b": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-pull-requests] \"Pull Requests\"",
+          "b": "a[rail-views] \"Saved Views\""
+        }
+      ]
+    },
+    {
+      "route": "/repos",
+      "width": "tablet",
+      "spacing": {
+        "0": 301,
+        "4": 20,
+        "8": 29,
+        "12": 12,
+        "16": 11,
+        "28": 1
+      },
+      "fontSizes": {
+        "12": 10,
+        "14": 3,
+        "16": 5,
+        "31": 1
+      },
+      "paragraphs": 1,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 0,
+      "inputs": 2,
+      "smallInputs": 2,
+      "targets": 22,
+      "under24": 1,
+      "under44": 19,
+      "crowded": 7,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": null,
+      "controlsAbove": null,
+      "rowCount": 0,
+      "stickyHeader": null,
+      "offenders": [
+        {
+          "rule": "TG-1",
+          "size": "33x32",
+          "el": "button[rail-collapse] \"«\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-home] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-me] \"My Focus\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "31x28",
+          "el": "button[theme-toggle] \"☀\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "38x32",
+          "el": "button[user-menu] \"⋯\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "88x32",
+          "el": "select[filter-window] \"7d14d30d90d365dCustom range…\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "87x32",
+          "el": "button[filter-repos-button] \"All repos ▾\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "81x26",
+          "el": "button[inbox-button] \"Inbox2 new\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "80x26",
+          "el": "button[topbar-search] \"Search ⌘K\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "63x20",
+          "el": "a[breadcrumb-0] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "279x30",
+          "el": "input[repo-list-filter] \"\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "163x30",
+          "el": "select[repo-list-sort] \"Name (A–Z)Name (Z–A)Health (be\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-home] \"Overview\"",
+          "b": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-repos] \"Repositories\"",
+          "b": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-findings] \"Findings2\"",
+          "b": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-plans] \"Improvement plans\"",
+          "b": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-reports] \"Reports\"",
+          "b": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-me] \"My Focus\"",
+          "b": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-pull-requests] \"Pull Requests\"",
+          "b": "a[rail-views] \"Saved Views\""
+        }
+      ]
+    },
+    {
+      "route": "/repos/:repo",
+      "width": "tablet",
+      "spacing": {
+        "0": 1369,
+        "4": 50,
+        "8": 101,
+        "12": 26,
+        "16": 68,
+        "32": 2
+      },
+      "fontSizes": {
+        "12": 36,
+        "14": 29,
+        "16": 7,
+        "20": 4,
+        "25": 1,
+        "31": 1
+      },
+      "paragraphs": 2,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 2,
+      "inputs": 0,
+      "smallInputs": 0,
+      "targets": 41,
+      "under24": 3,
+      "under44": 40,
+      "crowded": 12,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": null,
+      "controlsAbove": null,
+      "rowCount": 0,
+      "stickyHeader": null,
+      "offenders": [
+        {
+          "rule": "TG-1",
+          "size": "33x32",
+          "el": "button[rail-collapse] \"«\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-home] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-me] \"My Focus\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "31x28",
+          "el": "button[theme-toggle] \"☀\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "38x32",
+          "el": "button[user-menu] \"⋯\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "88x32",
+          "el": "select[filter-window] \"7d14d30d90d365dCustom range…\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "81x26",
+          "el": "button[inbox-button] \"Inbox2 new\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "80x26",
+          "el": "button[topbar-search] \"Search ⌘K\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "63x20",
+          "el": "a[breadcrumb-0] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x20",
+          "el": "a[breadcrumb-1] \"Repositories\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "102x24",
+          "el": "summary[axis-strip-unmeasured-summary] \"2 not measured: Code Health, S\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "38x24",
+          "el": "button[health-why-toggle] \"why?\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "123x40",
+          "el": "button[save-as-view] \"Save as view…\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "61x36",
+          "el": "a[repo-tab-pulse] \"Pulse\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "78x36",
+          "el": "a[repo-group-delivery] \"Delivery\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "80x36",
+          "el": "a[repo-tab-findings] \"Findings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "79x36",
+          "el": "a[repo-tab-security] \"Security\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "104x36",
+          "el": "a[repo-group-code-health] \"Code health\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "85x36",
+          "el": "a[repo-tab-ai-review] \"AI review\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "24x24",
+          "el": "a \"ⓘ\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "34x32",
+          "el": "a[kpi-evidence-M9] \"See CI\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "34x48",
+          "el": "a[kpi-evidence-M4] \"See PR flow\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "34x32",
+          "el": "a[kpi-evidence-M1] \"See activity\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "220x16",
+          "el": "a[plan-for-repo-link] \"Improvement plan for this repo\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "258x40",
+          "el": "button[generate-plan] \"Generate 30d plan for 1 reposi\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "91x24",
+          "el": "button[chart-table-toggle] \"View as table\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "101x24",
+          "el": "button[chart-csv] \"Download CSV\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "91x24",
+          "el": "button[chart-table-toggle] \"View as table\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "101x24",
+          "el": "button[chart-csv] \"Download CSV\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "91x24",
+          "el": "button[chart-table-toggle] \"View as table\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "101x24",
+          "el": "button[chart-csv] \"Download CSV\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "91x24",
+          "el": "button[chart-table-toggle] \"View as table\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "101x24",
+          "el": "button[chart-csv] \"Download CSV\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-home] \"Overview\"",
+          "b": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-repos] \"Repositories\"",
+          "b": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-findings] \"Findings2\"",
+          "b": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-plans] \"Improvement plans\"",
+          "b": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-reports] \"Reports\"",
+          "b": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-me] \"My Focus\"",
+          "b": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-pull-requests] \"Pull Requests\"",
+          "b": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-tab-pulse] \"Pulse\"",
+          "b": "a[repo-group-delivery] \"Delivery\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-group-delivery] \"Delivery\"",
+          "b": "a[repo-tab-findings] \"Findings\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-tab-findings] \"Findings\"",
+          "b": "a[repo-tab-security] \"Security\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-tab-security] \"Security\"",
+          "b": "a[repo-group-code-health] \"Code health\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-group-code-health] \"Code health\"",
+          "b": "a[repo-tab-ai-review] \"AI review\""
+        }
+      ]
+    },
+    {
+      "route": "/repos/:repo/findings",
+      "width": "tablet",
+      "spacing": {
+        "0": 562,
+        "4": 60,
+        "8": 33,
+        "12": 42,
+        "16": 10,
+        "28": 1,
+        "32": 2
+      },
+      "fontSizes": {
+        "12": 30,
+        "14": 17,
+        "16": 1,
+        "25": 1
+      },
+      "paragraphs": 0,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 0,
+      "inputs": 1,
+      "smallInputs": 1,
+      "targets": 31,
+      "under24": 4,
+      "under44": 28,
+      "crowded": 12,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": 542,
+      "controlsAbove": 4,
+      "rowCount": 3,
+      "stickyHeader": false,
+      "offenders": [
+        {
+          "rule": "TG-1",
+          "size": "33x32",
+          "el": "button[rail-collapse] \"«\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-home] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-me] \"My Focus\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "31x28",
+          "el": "button[theme-toggle] \"☀\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "38x32",
+          "el": "button[user-menu] \"⋯\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "81x26",
+          "el": "button[inbox-button] \"Inbox2 new\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "80x26",
+          "el": "button[topbar-search] \"Search ⌘K\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "63x20",
+          "el": "a[breadcrumb-0] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x20",
+          "el": "a[breadcrumb-1] \"Repositories\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "65x20",
+          "el": "a[breadcrumb-2] \"payments\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "102x24",
+          "el": "summary[axis-strip-unmeasured-summary] \"2 not measured: Code Health, S\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "38x24",
+          "el": "button[health-why-toggle] \"why?\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "123x40",
+          "el": "button[save-as-view] \"Save as view…\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "60x36",
+          "el": "a[repo-tab-pulse] \"Pulse\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "78x36",
+          "el": "a[repo-group-delivery] \"Delivery\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "81x36",
+          "el": "a[repo-tab-findings] \"Findings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "79x36",
+          "el": "a[repo-tab-security] \"Security\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "104x36",
+          "el": "a[repo-group-code-health] \"Code health\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "85x36",
+          "el": "a[repo-tab-ai-review] \"AI review\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "221x20",
+          "el": "a[repo-findings-in-reviews] \"Open in Findings, with every f\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "124x40",
+          "el": "button[finding-open-28] \"SQL built by string concatenat\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-home] \"Overview\"",
+          "b": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-repos] \"Repositories\"",
+          "b": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-findings] \"Findings2\"",
+          "b": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-plans] \"Improvement plans\"",
+          "b": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-reports] \"Reports\"",
+          "b": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-me] \"My Focus\"",
+          "b": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-pull-requests] \"Pull Requests\"",
+          "b": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-tab-pulse] \"Pulse\"",
+          "b": "a[repo-group-delivery] \"Delivery\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-group-delivery] \"Delivery\"",
+          "b": "a[repo-tab-findings] \"Findings\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-tab-findings] \"Findings\"",
+          "b": "a[repo-tab-security] \"Security\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-tab-security] \"Security\"",
+          "b": "a[repo-group-code-health] \"Code health\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-group-code-health] \"Code health\"",
+          "b": "a[repo-tab-ai-review] \"AI review\""
+        }
+      ]
+    },
+    {
+      "route": "/repos/:repo/security",
+      "width": "tablet",
+      "spacing": {
+        "0": 2418,
+        "4": 89,
+        "8": 340,
+        "12": 217,
+        "16": 72,
+        "32": 2
+      },
+      "fontSizes": {
+        "12": 77,
+        "14": 124,
+        "16": 13,
+        "20": 4,
+        "25": 1,
+        "31": 1
+      },
+      "paragraphs": 7,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 4,
+      "inputs": 0,
+      "smallInputs": 0,
+      "targets": 55,
+      "under24": 5,
+      "under44": 48,
+      "crowded": 12,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": 743,
+      "controlsAbove": 5,
+      "rowCount": 19,
+      "stickyHeader": false,
+      "offenders": [
+        {
+          "rule": "TG-1",
+          "size": "33x32",
+          "el": "button[rail-collapse] \"«\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-home] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-me] \"My Focus\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "31x28",
+          "el": "button[theme-toggle] \"☀\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "38x32",
+          "el": "button[user-menu] \"⋯\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "81x26",
+          "el": "button[inbox-button] \"Inbox2 new\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "80x26",
+          "el": "button[topbar-search] \"Search ⌘K\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "63x20",
+          "el": "a[breadcrumb-0] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x20",
+          "el": "a[breadcrumb-1] \"Repositories\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "65x20",
+          "el": "a[breadcrumb-2] \"payments\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "102x24",
+          "el": "summary[axis-strip-unmeasured-summary] \"2 not measured: Code Health, S\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "38x24",
+          "el": "button[health-why-toggle] \"why?\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "123x40",
+          "el": "button[save-as-view] \"Save as view…\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "60x36",
+          "el": "a[repo-tab-pulse] \"Pulse\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "78x36",
+          "el": "a[repo-group-delivery] \"Delivery\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "80x36",
+          "el": "a[repo-tab-findings] \"Findings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "80x36",
+          "el": "a[repo-tab-security] \"Security\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "104x36",
+          "el": "a[repo-group-code-health] \"Code health\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "85x36",
+          "el": "a[repo-tab-ai-review] \"AI review\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "112x26",
+          "el": "button[run-scan-button] \"Run scans now\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-anti_slop] \"On · turn off\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-architecture_register] \"On · turn off\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-attack_chainer] \"On · turn off\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-code_health_tools] \"On · turn off\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-dependency_cve] \"On · turn off\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-code_scanning_pull] \"On · turn off\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-slopsquat] \"On · turn off\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-knowledge_register] \"On · turn off\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-logging_hygiene] \"On · turn off\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-performance] \"On · turn off\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-rule_draft_pass] \"On · turn off\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-secrets] \"On · turn off\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-semgrep] \"On · turn off\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-sensitive_change] \"On · turn off\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-supply_chain_register] \"On · turn off\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-test_gap_register] \"On · turn off\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-container_image] \"Off · turn on\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-owasp_llm] \"Off · turn on\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "94x32",
+          "el": "button[scanner-toggle-owasp_web] \"Off · turn on\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "454x20",
+          "el": "a[security-findings-all] \"All 3 open findings for this r\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "202x20",
+          "el": "a[secrets-drill] \"Open in Findings\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-home] \"Overview\"",
+          "b": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-repos] \"Repositories\"",
+          "b": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-findings] \"Findings2\"",
+          "b": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-plans] \"Improvement plans\"",
+          "b": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-reports] \"Reports\"",
+          "b": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-me] \"My Focus\"",
+          "b": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-pull-requests] \"Pull Requests\"",
+          "b": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-tab-pulse] \"Pulse\"",
+          "b": "a[repo-group-delivery] \"Delivery\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-group-delivery] \"Delivery\"",
+          "b": "a[repo-tab-findings] \"Findings\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-tab-findings] \"Findings\"",
+          "b": "a[repo-tab-security] \"Security\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-tab-security] \"Security\"",
+          "b": "a[repo-group-code-health] \"Code health\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-group-code-health] \"Code health\"",
+          "b": "a[repo-tab-ai-review] \"AI review\""
+        }
+      ]
+    },
+    {
+      "route": "/repos/:repo/code-health",
+      "width": "tablet",
+      "spacing": {
+        "0": 864,
+        "4": 24,
+        "8": 69,
+        "12": 43,
+        "16": 30,
+        "24": 2,
+        "32": 2
+      },
+      "fontSizes": {
+        "12": 23,
+        "14": 31,
+        "16": 7,
+        "20": 2,
+        "25": 1
+      },
+      "paragraphs": 3,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 0,
+      "inputs": 0,
+      "smallInputs": 0,
+      "targets": 30,
+      "under24": 3,
+      "under44": 30,
+      "crowded": 14,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": 760,
+      "controlsAbove": 5,
+      "rowCount": 3,
+      "stickyHeader": true,
+      "offenders": [
+        {
+          "rule": "TG-1",
+          "size": "33x32",
+          "el": "button[rail-collapse] \"«\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-home] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-me] \"My Focus\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "31x28",
+          "el": "button[theme-toggle] \"☀\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "38x32",
+          "el": "button[user-menu] \"⋯\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "81x26",
+          "el": "button[inbox-button] \"Inbox2 new\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "80x26",
+          "el": "button[topbar-search] \"Search ⌘K\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "63x20",
+          "el": "a[breadcrumb-0] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x20",
+          "el": "a[breadcrumb-1] \"Repositories\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "65x20",
+          "el": "a[breadcrumb-2] \"payments\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "102x24",
+          "el": "summary[axis-strip-unmeasured-summary] \"2 not measured: Code Health, S\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "38x24",
+          "el": "button[health-why-toggle] \"why?\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "123x40",
+          "el": "button[save-as-view] \"Save as view…\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "60x36",
+          "el": "a[repo-tab-pulse] \"Pulse\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "78x36",
+          "el": "a[repo-group-delivery] \"Delivery\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "80x36",
+          "el": "a[repo-tab-findings] \"Findings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "79x36",
+          "el": "a[repo-tab-security] \"Security\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "105x36",
+          "el": "a[repo-group-code-health] \"Code health\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "85x36",
+          "el": "a[repo-tab-ai-review] \"AI review\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "88x28",
+          "el": "a[repo-tab-code-health] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "83x28",
+          "el": "a[repo-tab-hotspots] \"Hotspots\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "110x28",
+          "el": "a[repo-tab-performance] \"Performance\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "112x26",
+          "el": "button[run-scan-button] \"Run scans now\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-home] \"Overview\"",
+          "b": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-repos] \"Repositories\"",
+          "b": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-findings] \"Findings2\"",
+          "b": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-plans] \"Improvement plans\"",
+          "b": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-reports] \"Reports\"",
+          "b": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-me] \"My Focus\"",
+          "b": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-pull-requests] \"Pull Requests\"",
+          "b": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-tab-pulse] \"Pulse\"",
+          "b": "a[repo-group-delivery] \"Delivery\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-group-delivery] \"Delivery\"",
+          "b": "a[repo-tab-findings] \"Findings\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-tab-findings] \"Findings\"",
+          "b": "a[repo-tab-security] \"Security\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-tab-security] \"Security\"",
+          "b": "a[repo-group-code-health] \"Code health\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-group-code-health] \"Code health\"",
+          "b": "a[repo-tab-ai-review] \"AI review\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-tab-code-health] \"Overview\"",
+          "b": "a[repo-tab-hotspots] \"Hotspots\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[repo-tab-hotspots] \"Hotspots\"",
+          "b": "a[repo-tab-performance] \"Performance\""
+        }
+      ]
+    },
+    {
+      "route": "/pull-requests",
+      "width": "tablet",
+      "spacing": {
+        "0": 1149,
+        "4": 222,
+        "8": 13,
+        "12": 98,
+        "16": 11,
+        "28": 3
+      },
+      "fontSizes": {
+        "12": 12,
+        "14": 121,
+        "16": 2,
+        "31": 1
+      },
+      "paragraphs": 0,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 0,
+      "inputs": 3,
+      "smallInputs": 3,
+      "targets": 36,
+      "under24": 17,
+      "under44": 33,
+      "crowded": 7,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": 492,
+      "controlsAbove": 5,
+      "rowCount": 15,
+      "stickyHeader": false,
+      "offenders": [
+        {
+          "rule": "TG-1",
+          "size": "33x32",
+          "el": "button[rail-collapse] \"«\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-home] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-me] \"My Focus\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "31x28",
+          "el": "button[theme-toggle] \"☀\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "38x32",
+          "el": "button[user-menu] \"⋯\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "87x32",
+          "el": "button[filter-repos-button] \"All repos ▾\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "128x30",
+          "el": "input[filter-person] \"Person\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "81x26",
+          "el": "button[inbox-button] \"Inbox2 new\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "80x26",
+          "el": "button[topbar-search] \"Search ⌘K\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "63x20",
+          "el": "a[breadcrumb-0] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "23x16",
+          "el": "button[pr-sort-age] \"Age\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x17",
+          "el": "a \"#5 feature 5\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x17",
+          "el": "a \"#5 feature 5\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x17",
+          "el": "a \"#5 feature 5\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x17",
+          "el": "a \"#4 feature 4\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x17",
+          "el": "a \"#4 feature 4\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x17",
+          "el": "a \"#4 feature 4\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x17",
+          "el": "a \"#3 feature 3\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x17",
+          "el": "a \"#3 feature 3\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x17",
+          "el": "a \"#3 feature 3\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x17",
+          "el": "a \"#2 feature 2\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x17",
+          "el": "a \"#2 feature 2\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x17",
+          "el": "a \"#2 feature 2\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x17",
+          "el": "a \"#1 feature 1\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x17",
+          "el": "a \"#1 feature 1\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "82x17",
+          "el": "a \"#1 feature 1\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-home] \"Overview\"",
+          "b": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-repos] \"Repositories\"",
+          "b": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-findings] \"Findings2\"",
+          "b": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-plans] \"Improvement plans\"",
+          "b": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-reports] \"Reports\"",
+          "b": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-me] \"My Focus\"",
+          "b": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-pull-requests] \"Pull Requests\"",
+          "b": "a[rail-views] \"Saved Views\""
+        }
+      ]
+    },
+    {
+      "route": "/plans",
+      "width": "tablet",
+      "spacing": {
+        "0": 186,
+        "4": 4,
+        "8": 22,
+        "12": 2,
+        "16": 17,
+        "28": 1
+      },
+      "fontSizes": {
+        "12": 2,
+        "14": 3,
+        "16": 3,
+        "31": 1
+      },
+      "paragraphs": 3,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 2,
+      "inputs": 1,
+      "smallInputs": 1,
+      "targets": 20,
+      "under24": 2,
+      "under44": 20,
+      "crowded": 7,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": null,
+      "controlsAbove": null,
+      "rowCount": 0,
+      "stickyHeader": null,
+      "offenders": [
+        {
+          "rule": "TG-1",
+          "size": "33x32",
+          "el": "button[rail-collapse] \"«\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-home] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-me] \"My Focus\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "31x28",
+          "el": "button[theme-toggle] \"☀\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "38x32",
+          "el": "button[user-menu] \"⋯\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "88x32",
+          "el": "select[filter-window] \"7d14d30d90d365dCustom range…\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "87x32",
+          "el": "button[filter-repos-button] \"All repos ▾\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "81x26",
+          "el": "button[inbox-button] \"Inbox2 new\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "80x26",
+          "el": "button[topbar-search] \"Search ⌘K\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "63x20",
+          "el": "a[breadcrumb-0] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "320x40",
+          "el": "button[generate-plan] \"Generate 30d plan for the whol\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "488x26",
+          "el": "select[plans-owner-filter] \"Anyone or nobodyMeNobody yetDe\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "488x16",
+          "el": "a[plans-agreements-manage] \"Add or change agreements in Se\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-home] \"Overview\"",
+          "b": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-repos] \"Repositories\"",
+          "b": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-findings] \"Findings2\"",
+          "b": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-plans] \"Improvement plans\"",
+          "b": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-reports] \"Reports\"",
+          "b": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-me] \"My Focus\"",
+          "b": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-pull-requests] \"Pull Requests\"",
+          "b": "a[rail-views] \"Saved Views\""
+        }
+      ]
+    },
+    {
+      "route": "/reports",
+      "width": "tablet",
+      "spacing": {
+        "0": 312,
+        "4": 26,
+        "8": 27,
+        "12": 13,
+        "16": 23,
+        "28": 5
+      },
+      "fontSizes": {
+        "12": 8,
+        "14": 5,
+        "16": 5,
+        "31": 1
+      },
+      "paragraphs": 3,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 2,
+      "inputs": 6,
+      "smallInputs": 6,
+      "targets": 24,
+      "under24": 1,
+      "under44": 18,
+      "crowded": 7,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": null,
+      "controlsAbove": null,
+      "rowCount": 0,
+      "stickyHeader": null,
+      "offenders": [
+        {
+          "rule": "TG-1",
+          "size": "33x32",
+          "el": "button[rail-collapse] \"«\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-home] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-me] \"My Focus\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "31x28",
+          "el": "button[theme-toggle] \"☀\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "38x32",
+          "el": "button[user-menu] \"⋯\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "81x26",
+          "el": "button[inbox-button] \"Inbox2 new\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "80x26",
+          "el": "button[topbar-search] \"Search ⌘K\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "63x20",
+          "el": "a[breadcrumb-0] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "454x24",
+          "el": "summary[report-repos-summary] \"Repositories: all\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "88x40",
+          "el": "button[generate-report] \"Generate\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "88x40",
+          "el": "button[schedule-add] \"Schedule\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-home] \"Overview\"",
+          "b": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-repos] \"Repositories\"",
+          "b": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-findings] \"Findings2\"",
+          "b": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-plans] \"Improvement plans\"",
+          "b": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-reports] \"Reports\"",
+          "b": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-me] \"My Focus\"",
+          "b": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-pull-requests] \"Pull Requests\"",
+          "b": "a[rail-views] \"Saved Views\""
+        }
+      ]
+    },
+    {
+      "route": "/admin/models",
+      "width": "tablet",
+      "spacing": {
+        "0": 1834,
+        "4": 58,
+        "8": 207,
+        "12": 112,
+        "16": 49,
+        "28": 9
+      },
+      "fontSizes": {
+        "12": 59,
+        "14": 73,
+        "16": 8,
+        "31": 1
+      },
+      "paragraphs": 7,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 6,
+      "inputs": 9,
+      "smallInputs": 9,
+      "targets": 37,
+      "under24": 2,
+      "under44": 37,
+      "crowded": 14,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": 1552,
+      "controlsAbove": 7,
+      "rowCount": 9,
+      "stickyHeader": false,
+      "offenders": [
+        {
+          "rule": "TG-1",
+          "size": "33x32",
+          "el": "button[rail-collapse] \"«\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-home] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-me] \"My Focus\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "31x28",
+          "el": "button[theme-toggle] \"☀\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "38x32",
+          "el": "button[user-menu] \"⋯\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "81x26",
+          "el": "button[inbox-button] \"Inbox2 new\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "80x26",
+          "el": "button[topbar-search] \"Search ⌘K\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "63x20",
+          "el": "a[breadcrumb-0] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "54x20",
+          "el": "a[breadcrumb-1] \"Settings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "107x36",
+          "el": "a[admin-tab-connections] \"Connections\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "57x36",
+          "el": "a[admin-tab-sync] \"Sync\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "86x36",
+          "el": "a[admin-tab-ci tokens] \"CI tokens\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "60x36",
+          "el": "a[admin-tab-rules] \"Rules\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "79x36",
+          "el": "a[admin-tab-analysis] \"Analysis\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "73x36",
+          "el": "a[admin-tab-models] \"Models\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "111x36",
+          "el": "a[admin-tab-verified fixes] \"Verified fixes\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "63x36",
+          "el": "a[admin-tab-setup] \"Setup\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "83x36",
+          "el": "a[admin-tab-audit log] \"Audit log\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "175x38",
+          "el": "button[wizard-next-0] \"Next: connect and test\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "462x40",
+          "el": "summary \"Advanced: add a connection by \""
+        },
+        {
+          "rule": "TG-1",
+          "size": "148x26",
+          "el": "select[routing-add-security] \"Add a connection…\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "148x26",
+          "el": "select[routing-add-performance] \"Add a connection…\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "148x26",
+          "el": "select[routing-add-code_health] \"Add a connection…\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "148x26",
+          "el": "select[routing-add-best_practices] \"Add a connection…\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "148x26",
+          "el": "select[routing-add-ai_slop] \"Add a connection…\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "148x26",
+          "el": "select[routing-add-test_coverage] \"Add a connection…\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "148x26",
+          "el": "select[routing-add-triage] \"Add a connection…\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "148x26",
+          "el": "select[routing-add-patch] \"Add a connection…\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "148x26",
+          "el": "select[routing-add-triage_fast] \"Add a connection…\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "109x38",
+          "el": "button[routing-save] \"Save routing\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-home] \"Overview\"",
+          "b": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-repos] \"Repositories\"",
+          "b": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-findings] \"Findings2\"",
+          "b": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-plans] \"Improvement plans\"",
+          "b": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-reports] \"Reports\"",
+          "b": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 5,
+          "a": "a[rail-admin] \"Settings\"",
+          "b": "a[admin-tab-connections] \"Connections\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-me] \"My Focus\"",
+          "b": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-pull-requests] \"Pull Requests\"",
+          "b": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[admin-tab-connections] \"Connections\"",
+          "b": "a[admin-tab-sync] \"Sync\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[admin-tab-sync] \"Sync\"",
+          "b": "a[admin-tab-ci tokens] \"CI tokens\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[admin-tab-rules] \"Rules\"",
+          "b": "a[admin-tab-analysis] \"Analysis\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[admin-tab-analysis] \"Analysis\"",
+          "b": "a[admin-tab-models] \"Models\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[admin-tab-models] \"Models\"",
+          "b": "a[admin-tab-verified fixes] \"Verified fixes\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[admin-tab-setup] \"Setup\"",
+          "b": "a[admin-tab-audit log] \"Audit log\""
+        }
+      ]
+    },
+    {
+      "route": "/admin/setup",
+      "width": "tablet",
+      "spacing": {
+        "0": 1148,
+        "4": 32,
+        "8": 246,
+        "12": 75,
+        "16": 23,
+        "32": 8
+      },
+      "fontSizes": {
+        "12": 96,
+        "14": 23,
+        "16": 4,
+        "31": 1
+      },
+      "paragraphs": 3,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 1,
+      "inputs": 0,
+      "smallInputs": 0,
+      "targets": 24,
+      "under24": 3,
+      "under44": 24,
+      "crowded": 11,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": 1580,
+      "controlsAbove": 0,
+      "rowCount": 15,
+      "stickyHeader": false,
+      "offenders": [
+        {
+          "rule": "TG-1",
+          "size": "33x32",
+          "el": "button[rail-collapse] \"«\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-home] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-me] \"My Focus\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "223x36",
+          "el": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "31x28",
+          "el": "button[theme-toggle] \"☀\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "38x32",
+          "el": "button[user-menu] \"⋯\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "81x26",
+          "el": "button[inbox-button] \"Inbox2 new\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "80x26",
+          "el": "button[topbar-search] \"Search ⌘K\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "63x20",
+          "el": "a[breadcrumb-0] \"Overview\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "54x20",
+          "el": "a[breadcrumb-1] \"Settings\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "86x36",
+          "el": "a[admin-tab-ci tokens] \"CI tokens\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "60x36",
+          "el": "a[admin-tab-rules] \"Rules\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "79x36",
+          "el": "a[admin-tab-analysis] \"Analysis\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "73x36",
+          "el": "a[admin-tab-models] \"Models\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "111x36",
+          "el": "a[admin-tab-verified fixes] \"Verified fixes\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "63x36",
+          "el": "a[admin-tab-setup] \"Setup\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "83x36",
+          "el": "a[admin-tab-audit log] \"Audit log\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "454x16",
+          "el": "summary \"Show the 67 variables left on \""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-home] \"Overview\"",
+          "b": "a[rail-repos] \"Repositories\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-repos] \"Repositories\"",
+          "b": "a[rail-findings] \"Findings2\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-findings] \"Findings2\"",
+          "b": "a[rail-plans] \"Improvement plans\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-plans] \"Improvement plans\"",
+          "b": "a[rail-reports] \"Reports\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-reports] \"Reports\"",
+          "b": "a[rail-admin] \"Settings\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-me] \"My Focus\"",
+          "b": "a[rail-pull-requests] \"Pull Requests\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[rail-pull-requests] \"Pull Requests\"",
+          "b": "a[rail-views] \"Saved Views\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[admin-tab-rules] \"Rules\"",
+          "b": "a[admin-tab-analysis] \"Analysis\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[admin-tab-analysis] \"Analysis\"",
+          "b": "a[admin-tab-models] \"Models\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[admin-tab-models] \"Models\"",
+          "b": "a[admin-tab-verified fixes] \"Verified fixes\""
+        },
+        {
+          "rule": "GL-10",
+          "gap": 4,
+          "a": "a[admin-tab-setup] \"Setup\"",
+          "b": "a[admin-tab-audit log] \"Audit log\""
+        }
+      ]
+    },
+    {
+      "route": "/findings?finding=:finding",
+      "width": "tablet",
+      "spacing": {
+        "0": 1476,
+        "4": 79,
+        "8": 182,
+        "12": 61,
+        "16": 53,
+        "28": 3
+      },
+      "fontSizes": {
+        "12": 76,
+        "14": 39,
+        "16": 12,
+        "20": 1,
+        "31": 1
+      },
+      "paragraphs": 7,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 6,
+      "inputs": 5,
+      "smallInputs": 5,
+      "targets": 20,
+      "under24": 5,
+      "under44": 17,
+      "crowded": 0,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": 695,
+      "controlsAbove": 10,
+      "rowCount": 3,
+      "stickyHeader": false,
+      "offenders": [
+        {
+          "rule": "TG-1",
+          "size": "48x26",
+          "el": "button \"Wrap\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "48x26",
+          "el": "button[code-copy] \"Copy\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "235x18",
+          "el": "a[finding-forge-link] \"src/payments/charge.ts:10–12\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "702x24",
+          "el": "summary \"History (0)\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "120x38",
+          "el": "button[finding-confirm] \"Confirm\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "120x38",
+          "el": "button[finding-resolve] \"Mark fixed\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "120x38",
+          "el": "button[finding-dismiss] \"Dismiss\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "120x38",
+          "el": "button[finding-wontfix] \"Won't fix\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "34x15",
+          "el": "a[finding-pr-link] \"PR #4\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "169x15",
+          "el": "a[finding-file-page] \"Owners and history of this fil\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "85x26",
+          "el": "button[finding-ticket-edit] \"Link a ticket\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "144x26",
+          "el": "button[finding-copy-summary] \"Copy review summary\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "71x26",
+          "el": "button[finding-copy-link] \"Copy link\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "220x16",
+          "el": "a[plan-for-repo-link] \"Improvement plan for this repo\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "117x26",
+          "el": "button[finding-rescan] \"Re-scan to verify\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "195x26",
+          "el": "button[finding-propose-rule] \"Propose a rule from this findi\""
+        },
+        {
+          "rule": "TG-1",
+          "size": "32x16",
+          "el": "button \"Close\""
+        }
+      ]
+    },
+    {
+      "route": "/",
+      "width": "phone",
+      "spacing": {
+        "0": 3182,
+        "4": 116,
+        "8": 207,
+        "12": 121,
+        "16": 103,
+        "24": 6,
+        "32": 6
+      },
+      "fontSizes": {
+        "12": 80,
+        "14": 95,
+        "16": 23,
+        "20": 7,
+        "31": 2
+      },
+      "paragraphs": 10,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 9,
+      "inputs": 0,
+      "smallInputs": 0,
+      "targets": 50,
+      "under24": 0,
+      "under44": 0,
+      "crowded": 0,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": 3664,
+      "controlsAbove": 3,
+      "rowCount": 9,
+      "stickyHeader": false,
+      "offenders": []
+    },
+    {
+      "route": "/findings",
+      "width": "phone",
+      "spacing": {
+        "0": 699,
+        "4": 99,
+        "8": 18,
+        "12": 47,
+        "16": 12
+      },
+      "fontSizes": {
+        "12": 42,
+        "14": 14,
+        "16": 2,
+        "31": 1
+      },
+      "paragraphs": 1,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 0,
+      "inputs": 0,
+      "smallInputs": 0,
+      "targets": 14,
+      "under24": 0,
+      "under44": 0,
+      "crowded": 0,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": 697,
+      "controlsAbove": 3,
+      "rowCount": 3,
+      "stickyHeader": false,
+      "offenders": []
+    },
+    {
+      "route": "/repos",
+      "width": "phone",
+      "spacing": {
+        "0": 301,
+        "4": 20,
+        "8": 29,
+        "12": 12,
+        "16": 11,
+        "28": 1
+      },
+      "fontSizes": {
+        "12": 10,
+        "14": 3,
+        "16": 5,
+        "31": 1
+      },
+      "paragraphs": 1,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 0,
+      "inputs": 2,
+      "smallInputs": 0,
+      "targets": 10,
+      "under24": 0,
+      "under44": 0,
+      "crowded": 0,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": null,
+      "controlsAbove": null,
+      "rowCount": 0,
+      "stickyHeader": null,
+      "offenders": []
+    },
+    {
+      "route": "/repos/:repo",
+      "width": "phone",
+      "spacing": {
+        "0": 1369,
+        "4": 46,
+        "8": 105,
+        "12": 26,
+        "16": 68,
+        "24": 2
+      },
+      "fontSizes": {
+        "12": 36,
+        "14": 29,
+        "16": 7,
+        "20": 4,
+        "25": 1,
+        "31": 1
+      },
+      "paragraphs": 2,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 2,
+      "inputs": 0,
+      "smallInputs": 0,
+      "targets": 29,
+      "under24": 0,
+      "under44": 0,
+      "crowded": 0,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": null,
+      "controlsAbove": null,
+      "rowCount": 0,
+      "stickyHeader": null,
+      "offenders": []
+    },
+    {
+      "route": "/repos/:repo/findings",
+      "width": "phone",
+      "spacing": {
+        "0": 562,
+        "4": 58,
+        "8": 35,
+        "12": 42,
+        "16": 10,
+        "24": 2,
+        "28": 1
+      },
+      "fontSizes": {
+        "12": 30,
+        "14": 17,
+        "16": 1,
+        "25": 1
+      },
+      "paragraphs": 0,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 0,
+      "inputs": 1,
+      "smallInputs": 0,
+      "targets": 19,
+      "under24": 0,
+      "under44": 0,
+      "crowded": 0,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": 773,
+      "controlsAbove": 4,
+      "rowCount": 3,
+      "stickyHeader": false,
+      "offenders": []
+    },
+    {
+      "route": "/repos/:repo/security",
+      "width": "phone",
+      "spacing": {
+        "0": 2418,
+        "4": 47,
+        "8": 382,
+        "12": 217,
+        "16": 72,
+        "24": 2
+      },
+      "fontSizes": {
+        "12": 77,
+        "14": 124,
+        "16": 13,
+        "20": 4,
+        "25": 1,
+        "31": 1
+      },
+      "paragraphs": 7,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 4,
+      "inputs": 0,
+      "smallInputs": 0,
+      "targets": 43,
+      "under24": 0,
+      "under44": 0,
+      "crowded": 0,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": 1024,
+      "controlsAbove": 5,
+      "rowCount": 19,
+      "stickyHeader": false,
+      "offenders": []
+    },
+    {
+      "route": "/repos/:repo/code-health",
+      "width": "phone",
+      "spacing": {
+        "0": 864,
+        "4": 20,
+        "8": 73,
+        "12": 43,
+        "16": 30,
+        "24": 4
+      },
+      "fontSizes": {
+        "12": 23,
+        "14": 31,
+        "16": 7,
+        "20": 2,
+        "25": 1
+      },
+      "paragraphs": 3,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 0,
+      "inputs": 0,
+      "smallInputs": 0,
+      "targets": 18,
+      "under24": 0,
+      "under44": 0,
+      "crowded": 0,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": 1039,
+      "controlsAbove": 5,
+      "rowCount": 3,
+      "stickyHeader": true,
+      "offenders": []
+    },
+    {
+      "route": "/pull-requests",
+      "width": "phone",
+      "spacing": {
+        "0": 1119,
+        "4": 252,
+        "8": 13,
+        "12": 98,
+        "16": 11,
+        "28": 3
+      },
+      "fontSizes": {
+        "12": 12,
+        "14": 121,
+        "16": 2,
+        "31": 1
+      },
+      "paragraphs": 0,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 0,
+      "inputs": 3,
+      "smallInputs": 0,
+      "targets": 24,
+      "under24": 0,
+      "under44": 0,
+      "crowded": 0,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": 630,
+      "controlsAbove": 5,
+      "rowCount": 15,
+      "stickyHeader": false,
+      "offenders": []
+    },
+    {
+      "route": "/plans",
+      "width": "phone",
+      "spacing": {
+        "0": 186,
+        "4": 2,
+        "8": 24,
+        "12": 2,
+        "16": 17,
+        "28": 1
+      },
+      "fontSizes": {
+        "12": 2,
+        "14": 3,
+        "16": 3,
+        "31": 1
+      },
+      "paragraphs": 3,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 2,
+      "inputs": 1,
+      "smallInputs": 0,
+      "targets": 8,
+      "under24": 0,
+      "under44": 0,
+      "crowded": 0,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": null,
+      "controlsAbove": null,
+      "rowCount": 0,
+      "stickyHeader": null,
+      "offenders": []
+    },
+    {
+      "route": "/reports",
+      "width": "phone",
+      "spacing": {
+        "0": 312,
+        "4": 26,
+        "8": 27,
+        "12": 13,
+        "16": 23,
+        "28": 5
+      },
+      "fontSizes": {
+        "12": 8,
+        "14": 5,
+        "16": 5,
+        "31": 1
+      },
+      "paragraphs": 3,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 2,
+      "inputs": 6,
+      "smallInputs": 0,
+      "targets": 12,
+      "under24": 0,
+      "under44": 0,
+      "crowded": 0,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": null,
+      "controlsAbove": null,
+      "rowCount": 0,
+      "stickyHeader": null,
+      "offenders": []
+    },
+    {
+      "route": "/admin/models",
+      "width": "phone",
+      "spacing": {
+        "0": 1834,
+        "4": 48,
+        "8": 217,
+        "12": 112,
+        "16": 49,
+        "28": 9
+      },
+      "fontSizes": {
+        "12": 59,
+        "14": 73,
+        "16": 8,
+        "31": 1
+      },
+      "paragraphs": 7,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 6,
+      "inputs": 9,
+      "smallInputs": 0,
+      "targets": 29,
+      "under24": 0,
+      "under44": 0,
+      "crowded": 0,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": 1943,
+      "controlsAbove": 7,
+      "rowCount": 9,
+      "stickyHeader": false,
+      "offenders": []
+    },
+    {
+      "route": "/admin/setup",
+      "width": "phone",
+      "spacing": {
+        "0": 1212,
+        "4": 134,
+        "8": 80,
+        "12": 75,
+        "16": 23,
+        "32": 8
+      },
+      "fontSizes": {
+        "12": 96,
+        "14": 23,
+        "16": 4,
+        "31": 1
+      },
+      "paragraphs": 3,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 1,
+      "inputs": 0,
+      "smallInputs": 0,
+      "targets": 18,
+      "under24": 0,
+      "under44": 0,
+      "crowded": 0,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": 2121,
+      "controlsAbove": 0,
+      "rowCount": 15,
+      "stickyHeader": false,
+      "offenders": []
+    },
+    {
+      "route": "/findings?finding=:finding",
+      "width": "phone",
+      "spacing": {
+        "0": 1460,
+        "4": 129,
+        "8": 88,
+        "12": 63,
+        "16": 53,
+        "28": 1
+      },
+      "fontSizes": {
+        "12": 78,
+        "14": 37,
+        "16": 12,
+        "20": 1,
+        "31": 1
+      },
+      "paragraphs": 7,
+      "smallParagraphs": 0,
+      "mutedParagraphs": 6,
+      "inputs": 2,
+      "smallInputs": 0,
+      "targets": 20,
+      "under24": 0,
+      "under44": 0,
+      "crowded": 0,
+      "pageOverflow": false,
+      "overflowing": 0,
+      "firstRowTop": 697,
+      "controlsAbove": 6,
+      "rowCount": 3,
+      "stickyHeader": false,
+      "offenders": []
+    }
+  ]
+}

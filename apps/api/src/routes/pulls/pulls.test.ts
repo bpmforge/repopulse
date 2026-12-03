@@ -460,6 +460,33 @@ describeIfLiveInfra('CI pull: PR findings API + read-only CI token (W18-18)', ()
     }
   });
 
+  // W30-01: the only other scope is the read-only MCP one; anything else is refused.
+  it('mints an mcp:read token for a coding agent, and refuses any other scope', async () => {
+    const mcp = await app.inject({
+      method: 'POST',
+      url: '/api/v1/admin/ci-tokens',
+      headers: XRW,
+      cookies: { repopulse_sid: adminCookie },
+      payload: { name: 'agent', scope: 'mcp:read', repo_ids: [repoA], expires_in_days: 1 },
+    });
+    expect(mcp.statusCode).toBe(201);
+    expect(mcp.json().scope).toBe('mcp:read');
+    // An MCP token cannot read the CI pull route either.
+    const pr = await get(findingsUrl(repoA), { token: mcp.json().token as string });
+    expect(pr.statusCode).toBe(403);
+    await db.delete(core.ciTokens).where(eq(core.ciTokens.id, mcp.json().id as number));
+    for (const scope of ['admin:write', 'pr_findings:write', 7]) {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/api/v1/admin/ci-tokens',
+        headers: XRW,
+        cookies: { repopulse_sid: adminCookie },
+        payload: { name: 'bad', scope, repo_ids: [repoA] },
+      });
+      expect(res.statusCode).toBe(400);
+    }
+  });
+
   it('an admin mints a token: shown once, hashed at rest, audited without the secret', async () => {
     const res = await app.inject({
       method: 'POST',
@@ -604,6 +631,7 @@ describeIfLiveInfra('CI pull: PR findings API + read-only CI token (W18-18)', ()
         'experimental',
         'file',
         'first_seen_at',
+        'fix',
         'found_by',
         'id',
         'introduced_by_pr',
@@ -632,6 +660,40 @@ describeIfLiveInfra('CI pull: PR findings API + read-only CI token (W18-18)', ()
     expect(first.found_by).toMatchObject({ kind: expect.stringMatching(/scanner|model|imported/) });
     if ((first.found_by as { kind: string }).kind === 'scanner') {
       expect(first.found_by).toMatchObject({ scanner: first.scanner_key });
+    }
+    expect(first.fix).toBeNull();
+  });
+
+  // W30-23: a ready fix reaches CI named by its level of proof, in words.
+  it('names a ready fix by its level of proof, never the bare word verified', async () => {
+    const before = (await get(findingsUrl(repoA), { token })).json() as {
+      items: { id: number }[];
+    };
+    const target = before.items[0]!.id;
+    const [patch] = await db
+      .insert(read.verifiedPatches)
+      .values({
+        workspaceId,
+        repoId: repoA,
+        findingId: target,
+        commitSha: 'w30-23-ci',
+        targetDedupKey: 'w30-23-ci-key',
+        status: 'verified',
+        proofLevel: 'rule_cleared',
+      })
+      .returning();
+    try {
+      const after = (await get(findingsUrl(repoA), { token })).json() as {
+        items: { id: number; fix: unknown }[];
+      };
+      expect(after.items.find((i) => i.id === target)!.fix).toEqual({
+        proof_level: 'rule_cleared',
+        proof: 'Rule no longer matches',
+        commit_sha: 'w30-23-ci',
+      });
+      expect(after.items.filter((i) => i.fix !== null)).toHaveLength(1);
+    } finally {
+      await db.delete(read.verifiedPatches).where(eq(read.verifiedPatches.id, patch!.id));
     }
   });
 
@@ -781,6 +843,10 @@ describeIfLiveInfra('CI pull: PR findings API + read-only CI token (W18-18)', ()
     const allowed = new Set([
       'GET /api/v1/repos/:id/pulls/:number/findings',
       'GET /api/v1/cli/repopulse.mjs',
+      // W30-31: the proven fix `repopulse fix apply` reads (GET, read-only).
+      'GET /api/v1/findings/:id/fix',
+      // W30-25: the one token POST records a test result in RepoPulse only.
+      'POST /api/v1/findings/:id/fix/test-result',
     ]);
     const walked = routes().filter(
       (r) =>

@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, gte, sql } from 'drizzle-orm';
+import { MODEL_CALL_STEP_LABELS, MODEL_CALL_STEPS, type ModelCallStep } from '@repopulse/analysis';
 import { read, type Database } from '@repopulse/shared';
 import { requireAdmin } from '../../lib/rbac.js';
 import { sendProblem } from '../../lib/problem.js';
@@ -72,6 +73,81 @@ export function cacheHitByModel(
     .sort((a, b) => a.model.localeCompare(b.model));
 }
 
+// ---- W30-12: calls and tokens per step -------------------------------------
+
+/** The windows Settings offers, in days. */
+export const USAGE_WINDOWS = [1, 7, 30, 90] as const;
+
+/** One step's totals, as the grouped query returns them. */
+export interface StepUsageRow {
+  step: string;
+  calls: number;
+  failed: number;
+  /** SUM over rows with a reported count; null when no row in the group reported one. */
+  tokensIn: number | null;
+  tokensOut: number | null;
+  callsWithoutUsage: number;
+  durationMs: number;
+}
+
+export interface StepUsage {
+  step: string;
+  label: string;
+  calls: number;
+  failed: number;
+  /** Over the calls whose provider reported usage; null when none did ("not reported", never 0). */
+  tokens_in: number | null;
+  tokens_out: number | null;
+  /** Successful calls whose provider reported no usage: their tokens are unknown. */
+  calls_without_usage: number;
+  duration_ms: number;
+}
+
+/** Labelled, in the order a scan runs the steps. */
+export function usageByStep(rows: readonly StepUsageRow[]): StepUsage[] {
+  const order = (k: string) => {
+    const i = (MODEL_CALL_STEPS as readonly string[]).indexOf(k);
+    return i < 0 ? MODEL_CALL_STEPS.length : i;
+  };
+  return [...rows]
+    .sort((a, b) => order(a.step) - order(b.step) || a.step.localeCompare(b.step))
+    .map((r) => ({
+      step: r.step,
+      label: MODEL_CALL_STEP_LABELS[r.step as ModelCallStep] ?? r.step,
+      calls: Number(r.calls),
+      failed: Number(r.failed),
+      tokens_in: r.tokensIn === null ? null : Number(r.tokensIn),
+      tokens_out: r.tokensOut === null ? null : Number(r.tokensOut),
+      calls_without_usage: Number(r.callsWithoutUsage),
+      duration_ms: Number(r.durationMs),
+    }));
+}
+
+/** One workspace's calls per step over the last `days` (Law 5: workspace-filtered). */
+export async function stepUsageFor(
+  db: Database,
+  workspaceId: number,
+  days: number,
+  now: Date = new Date(),
+): Promise<StepUsage[]> {
+  const since = new Date(now.getTime() - days * 86_400_000);
+  const m = read.modelCalls;
+  const rows = await db
+    .select({
+      step: m.step,
+      calls: sql<number>`count(*)::int`,
+      failed: sql<number>`count(*) filter (where not ${m.ok})::int`,
+      tokensIn: sql<number | null>`sum(${m.tokensIn})::bigint`,
+      tokensOut: sql<number | null>`sum(${m.tokensOut})::bigint`,
+      callsWithoutUsage: sql<number>`count(*) filter (where ${m.ok} and ${m.tokensIn} is null and ${m.tokensOut} is null)::int`,
+      durationMs: sql<number>`coalesce(sum(${m.durationMs}), 0)::bigint`,
+    })
+    .from(m)
+    .where(and(eq(m.workspaceId, workspaceId), gte(m.calledAt, since)))
+    .groupBy(m.step);
+  return usageByStep(rows);
+}
+
 export default async function modelCacheRoutes(
   app: FastifyInstance,
   opts: ModelCacheRoutesOptions,
@@ -101,4 +177,25 @@ export default async function modelCacheRoutes(
       .limit(SCAN_LIMIT);
     return reply.send({ window_runs: CACHE_WINDOW_RUNS, models: cacheHitByModel(rows) });
   });
+
+  app.get<{ Querystring: { days?: string } }>(
+    '/admin/models/usage',
+    { preHandler: requireAdmin },
+    async (request, reply) => {
+      const workspaceId = request.workspace?.id;
+      if (workspaceId === undefined) {
+        sendProblem(request, reply, 401, 'No active session', {});
+        return reply;
+      }
+      const days = Number(request.query.days ?? 7);
+      if (!(USAGE_WINDOWS as readonly number[]).includes(days)) {
+        sendProblem(request, reply, 400, 'Bad Request', {
+          detail: `days must be one of ${USAGE_WINDOWS.join(', ')}`,
+        });
+        return reply;
+      }
+      const steps = await stepUsageFor(db, workspaceId, days);
+      return reply.send({ days, windows: USAGE_WINDOWS, steps });
+    },
+  );
 }

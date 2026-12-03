@@ -2,6 +2,7 @@ import type { DeclaredDependency, DeclaredEcosystem } from '../../validation/dec
 import { normalizePackage } from './dep-categories.js';
 import { NOT_A_PROJECT } from './duplicate-deps.js';
 import { importsOf, lineAt, maskSource } from './source-graph.js';
+import { pathRule } from '@repopulse/shared';
 
 // Library reimplementation (W18-06, mechanical-checks plan R-30).
 //
@@ -300,8 +301,7 @@ const LANGUAGE: readonly [RegExp, Language, DeclaredEcosystem][] = [
 ];
 
 /** Tests, generated output and declaration files say nothing about shipped code. */
-const SKIP_FILE =
-  /(\.(test|spec)\.[cm]?[jt]sx?$)|(_test\.go$)|((^|\/)test_[^/]*\.py$)|(_test\.py$)|(\.d\.[cm]?ts$)|(\.min\.js$)|((^|\/)(__tests__|src\/test|node_modules|vendor|third_party|generated|__generated__|dist|build)\/)/;
+const SKIP_FILE = pathRule(['test', 'generated']);
 
 export interface Reimplementation {
   ruleId: typeof LIBRARY_REIMPLEMENTATION_RULE_ID;

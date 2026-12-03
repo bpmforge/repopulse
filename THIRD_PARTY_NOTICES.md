@@ -18,7 +18,7 @@ requirements or the rule-pack ledger changes.
 | GitLab sast-rules (270 files) | `packages/security/rulepacks/third-party/gitlab/` | 244 MIT, 26 Apache-2.0 (gosec-derived `go/` rules) | Imported by per-file `License:` header; the GPL, LGPL, Commons Clause and GitLab EE folders are excluded |
 | bpmforge/bpm-rulepacks (219 files) | `packages/security/rulepacks/third-party/bpm-rulepacks/` | MIT | The owner's own rules |
 | gitleaks default config (`config/gitleaks.toml`, 222 secrets rules) | `packages/security/rulepacks/third-party/gitleaks/` | MIT (Zachary Rice) | Verbatim, pinned by commit; read by the secrets scanner, not Opengrep |
-| bpmforge/lodestone 0.1.0 at bd1e554 (packed npm tarball) | `vendor/lodestone/` | MIT | The owner's own code map; installed as `@bpmforge/lodestone` (W22-01) |
+| bpmforge/lodestone 0.2.0 at ff0d3eb (packed npm tarball) | `vendor/lodestone/` | MIT | The owner's own code map; installed as `@bpmforge/lodestone` (W22-01) |
 | OWASP Juice Shop excerpts | `packages/security/fixtures/benchmark/juice-shop/` | MIT | Benchmark fixture, LICENSE kept beside it |
 | SampleCo (from bpmforge/slop-scorecard) | `packages/security/fixtures/benchmark/sampleco/` | MIT | The owner's own code |
 | jwt-go (vendored in two fixtures) | `packages/security/fixtures/dependency/go-*/vendor/` | MIT | Test fixture for the reachability scanner |

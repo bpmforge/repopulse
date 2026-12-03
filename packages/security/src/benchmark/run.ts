@@ -9,7 +9,7 @@ import {
   type AdapterRun,
   type YamlTool,
 } from './engines.js';
-import { matchFindings, type BenchFinding } from './match.js';
+import { matchFindings, type BenchFinding, type MatchInput } from './match.js';
 import { buildReport, type BenchmarkReport, type EngineSummary, type RuleInfo } from './report.js';
 
 export interface BenchmarkOptions {
@@ -39,7 +39,9 @@ export function validateLabels(suites: readonly Suite[]): void {
   for (const suite of suites) {
     if (!suite.prepared) continue;
     const dot = suite.manifest.lane === 'adapters';
-    const files = new Map(suite.trees.map((t) => [t.id, new Set(treeFiles(t.dir, dot))]));
+    const files = new Map(
+      suite.trees.map((t) => [t.id, new Set(treeFiles(t.dir, dot || t.dotfiles === true))]),
+    );
     for (const l of suite.labels) {
       if (!files.get(l.tree)?.has(l.file)) {
         throw new Error(
@@ -50,7 +52,22 @@ export function validateLabels(suites: readonly Suite[]): void {
   }
 }
 
-export function runBenchmark(opts: BenchmarkOptions = {}): BenchmarkReport {
+/**
+ * Everything the scorer needs, before scoring: the corpus, the findings every
+ * engine raised over it, and the match inputs. The rules-only report is built
+ * from this, and so are the staged runs (stages.ts, W22-10), which re-score the
+ * same findings after a model judged them and add the ones a model hunt found.
+ */
+export interface PreparedBenchmark {
+  suites: Suite[];
+  findings: BenchFinding[];
+  rules: RuleInfo[];
+  fastRules: number;
+  yaml: EngineSummary['yaml'];
+  match: Omit<MatchInput, 'findings'>;
+}
+
+export function prepareBenchmark(opts: BenchmarkOptions = {}): PreparedBenchmark {
   const suites = loadCorpus(opts.corpusDir ?? CORPUS_DIR);
   validateLabels(suites);
   const scored = suites.filter((s) => s.prepared);
@@ -132,19 +149,29 @@ export function runBenchmark(opts: BenchmarkOptions = {}): BenchmarkReport {
     }
   }
 
-  const rulesRun = new Set(rules.map((r) => r.rule));
-  const outcomes = matchFindings({
+  return {
+    suites,
     findings,
-    labels: scored.flatMap((s) => s.labels),
-    rulesRun,
-    dimensionsRun: new Set(rules.map((r) => r.dimension)),
-    policy: (id) => suites.find((s) => s.manifest.id === id)?.policy ?? 'fp',
-    ...(unparsed ? { unparsed } : {}),
-  });
+    rules,
+    fastRules: fast.size,
+    yaml,
+    match: {
+      labels: scored.flatMap((s) => s.labels),
+      rulesRun: new Set(rules.map((r) => r.rule)),
+      dimensionsRun: new Set(rules.map((r) => r.dimension)),
+      policy: (id) => suites.find((s) => s.manifest.id === id)?.policy ?? 'fp',
+      ...(unparsed ? { unparsed } : {}),
+    },
+  };
+}
+
+export function runBenchmark(opts: BenchmarkOptions = {}): BenchmarkReport {
+  const { suites, findings, rules, fastRules, yaml, match } = prepareBenchmark(opts);
+  const outcomes = matchFindings({ findings, ...match });
 
   return buildReport({
     engines: {
-      fastLane: { rules: fast.size },
+      fastLane: { rules: fastRules },
       yaml,
       adapters: opts.adapters
         ? { status: 'ran', tools: opts.adapters.tools, trees: opts.adapters.trees }

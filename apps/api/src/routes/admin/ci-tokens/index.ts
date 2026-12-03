@@ -39,6 +39,8 @@ function fail(
 }
 
 interface CreateBody {
+  /** W30-01: 'pr_findings:read' (the default) or 'mcp:read'. */
+  scope?: unknown;
   name?: unknown;
   repo_ids?: unknown;
   expires_in_days?: unknown;
@@ -97,6 +99,12 @@ export default async function ciTokenRoutes(
     const name = typeof body.name === 'string' ? body.name.trim() : '';
     if (!name || name.length > 200) return fail(request, reply, 400, 'A name is required');
 
+    const scope = body.scope === undefined ? 'pr_findings:read' : body.scope;
+    if (!(core.CI_TOKEN_SCOPES as readonly unknown[]).includes(scope)) {
+      return fail(request, reply, 400, `scope must be one of ${core.CI_TOKEN_SCOPES.join(', ')}`);
+    }
+    const tokenScope = scope as core.CiTokenScope;
+
     const repoIds = Array.isArray(body.repo_ids) ? body.repo_ids : [];
     if (
       repoIds.length === 0 ||
@@ -143,7 +151,7 @@ export default async function ciTokenRoutes(
         name,
         tokenHash: minted.hash,
         tokenPrefix: minted.displayPrefix,
-        scope: 'pr_findings:read',
+        scope: tokenScope,
         repoIds: unique,
         createdBy: userId,
         createdByLogin: actorLogin,
@@ -161,7 +169,7 @@ export default async function ciTokenRoutes(
         ci_token_id: row?.id ?? null,
         name,
         prefix: minted.displayPrefix,
-        scope: 'pr_findings:read',
+        scope: tokenScope,
         repo_ids: unique,
         expires_at: expiresAt.toISOString(),
       },
@@ -173,7 +181,7 @@ export default async function ciTokenRoutes(
       // The ONLY time this value leaves the server.
       token: minted.token,
       prefix: minted.displayPrefix,
-      scope: 'pr_findings:read',
+      scope: tokenScope,
       repo_ids: unique,
       expires_at: expiresAt.toISOString(),
     });

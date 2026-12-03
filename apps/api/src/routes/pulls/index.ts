@@ -3,7 +3,7 @@ import { and, eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { core, type Database } from '@repopulse/shared';
+import { PROOF_LEVELS, core, type Database } from '@repopulse/shared';
 import { sendProblem } from '../../lib/problem.js';
 import { decodePrCursor, prFindings, SEVERITY_LABELS } from './new-findings.js';
 
@@ -84,6 +84,14 @@ const item = z.object({
     z.object({ kind: z.literal('scanner'), scanner: z.string(), version: z.string().nullable() }),
     z.object({ kind: z.literal('unknown') }),
   ]),
+  // W30-23: a fix ready for the finding, its level of proof in words.
+  fix: z
+    .object({
+      proof_level: z.enum(PROOF_LEVELS),
+      proof: z.string(),
+      commit_sha: z.string(),
+    })
+    .nullable(),
 });
 
 const response = z.object({

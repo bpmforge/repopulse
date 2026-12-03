@@ -82,7 +82,7 @@ export function CreateUser() {
       <h3 id="create-user-title" className="text-sm font-medium text-fg">
         Add a member
       </h3>
-      <p className="mt-1 text-xs text-fg-muted">
+      <p className="mt-1 text-sm text-fg-muted">
         Creates a local account with a one-time password. They must choose their own before they can
         reach anything. You get a ready-to-send invite with the sign-in address.
       </p>
@@ -159,7 +159,7 @@ export function CreateUser() {
           type="submit"
           data-testid="create-user-submit"
           disabled={create.isPending}
-          className="inline-flex items-center justify-center self-start rounded-md btn-primary px-3 py-1.5 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          className="inline-flex items-center justify-center self-start rounded-md btn-primary text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent h-10 px-3"
         >
           {create.isPending ? 'Creating…' : 'Create account'}
         </button>
@@ -171,7 +171,7 @@ export function CreateUser() {
           data-testid="create-user-result"
           role="status"
         >
-          <p className="text-xs text-fg">
+          <p className="text-sm text-fg">
             <strong>{created.user.email ?? created.user.login}</strong> can now sign in
             {created.role === 'admin' ? ' as an admin' : ''}
             {created.sign_in_url ? (
@@ -186,7 +186,7 @@ export function CreateUser() {
             .
           </p>
           <div className="mt-2" data-testid="create-user-invite">
-            <p className="text-xs text-fg-muted">
+            <p className="text-sm text-fg-muted">
               Invite to send them. It leaves the password out on purpose: send that separately, so
               no chat or mail log holds both.
             </p>
@@ -199,7 +199,7 @@ export function CreateUser() {
             <button
               type="button"
               data-testid="create-user-copy-invite"
-              className="mt-1 rounded-md border border-border px-2 py-1 text-xs text-fg hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="mt-1 rounded-md border border-border text-xs text-fg hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
               onClick={() => {
                 void navigator.clipboard
                   ?.writeText(inviteMessage(created, window.location.origin))
@@ -212,7 +212,7 @@ export function CreateUser() {
           </div>
           {created.temporary_password ? (
             <>
-              <p className="mt-2 text-xs text-fg-muted">
+              <p className="mt-2 text-sm text-fg-muted">
                 Their one-time password. This is the only time it can be read — RepoPulse stores
                 only a hash, so nobody, including you, can retrieve it again.
               </p>
@@ -226,7 +226,7 @@ export function CreateUser() {
                 <button
                   type="button"
                   data-testid="create-user-copy"
-                  className="rounded-md border border-border px-2 py-1 text-xs text-fg hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                  className="rounded-md border border-border text-xs text-fg hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
                   onClick={() => {
                     const value = created.temporary_password as string;
                     // Clipboard access can be refused (insecure origin, denied
@@ -244,7 +244,7 @@ export function CreateUser() {
               </div>
             </>
           ) : (
-            <p className="mt-2 text-xs text-fg-muted">
+            <p className="mt-2 text-sm text-fg-muted">
               They sign in with the password you supplied, then must change it.
             </p>
           )}

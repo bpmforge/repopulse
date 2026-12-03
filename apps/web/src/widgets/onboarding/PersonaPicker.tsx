@@ -124,7 +124,7 @@ export function PersonaPicker() {
       role="dialog"
       aria-modal="true"
       aria-labelledby="persona-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-bg/80 p-4"
+      className="scrim fixed inset-0 z-50 flex items-center justify-center p-4"
       data-testid="persona-picker"
       onKeyDown={onKeyDown}
     >
@@ -132,7 +132,7 @@ export function PersonaPicker() {
         <h2 id="persona-title" className="text-base font-semibold text-fg">
           What best describes you?
         </h2>
-        <p className="mt-1 text-xs text-fg-muted">
+        <p className="mt-1 text-sm text-fg-muted">
           This picks your home screen. You can change it any time from the user menu — it does not
           affect what you are permitted to see.
         </p>
@@ -143,7 +143,7 @@ export function PersonaPicker() {
                 type="button"
                 data-testid={`persona-${persona}`}
                 disabled={setPersona.isPending}
-                className="w-full rounded-md border border-border px-3 py-2 text-left hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                className="w-full rounded-md border border-border text-left hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-10 px-3"
                 onClick={() =>
                   setPersona.mutate(
                     { persona },
@@ -173,7 +173,7 @@ export function PersonaPicker() {
         </ul>
         {/* W20-17 (UX_TODO INS-16): a failed save said nothing at all. */}
         {setPersona.isError ? (
-          <p className="mt-3 text-xs text-crit" role="alert" data-testid="persona-error">
+          <p className="mt-3 text-sm text-crit" role="alert" data-testid="persona-error">
             Could not save your choice ({setPersona.error.message}). Try again, or choose Not now
             and set it later from the user menu.
           </p>

@@ -52,13 +52,13 @@ function Section<T>({
               : `${section.items.length} listed`}
         </span>
       </h3>
-      <p className="mt-0.5 text-xs text-fg-muted" data-testid={`${testId}-checked`}>
+      <p className="mt-1 text-sm text-fg-muted" data-testid={`${testId}-checked`}>
         {section.checked}
       </p>
       {section.items.length > 0 ? (
         children(section.items)
       ) : section.evidence === 'known' ? (
-        <p className="mt-1 text-xs text-fg-faint">{none}</p>
+        <p className="mt-1 text-sm text-fg-faint">{none}</p>
       ) : null}
     </section>
   );
@@ -96,7 +96,7 @@ export function CoverageMap({ repoId }: { repoId: string | number }) {
                 {items.map((l) => (
                   <li
                     key={l.language}
-                    className="rounded border border-border px-2 py-0.5"
+                    className="rounded border border-border px-2 py-1"
                     data-testid={`coverage-language-${l.language}`}
                   >
                     {l.language} <span className="text-fg-muted">· {l.files} files</span>
@@ -112,7 +112,7 @@ export function CoverageMap({ repoId }: { repoId: string | number }) {
                   ? 'The 1 language seen, and what reads it'
                   : `All ${map.languages.present.length} languages seen, and what reads them`}
               </summary>
-              <ul className="mt-1 flex flex-col gap-0.5">
+              <ul className="mt-1 flex flex-col gap-1">
                 {map.languages.present.map((l) => (
                   <li key={l.language}>
                     <span className="text-fg">{l.language}</span> · {l.files} files ·{' '}
@@ -161,13 +161,13 @@ export function CoverageMap({ repoId }: { repoId: string | number }) {
                 {SCANNER_GAP_ORDER.filter((reason) => items.some((s) => s.reason === reason)).map(
                   (reason) => (
                     <div key={reason} data-testid={`coverage-scanners-${reason}`}>
-                      <h4 className="font-medium">
+                      <h3 className="font-medium">
                         {SCANNER_GAP_LABEL[reason]}{' '}
                         <span className="font-normal text-fg-muted">
                           ({items.filter((s) => s.reason === reason).length})
                         </span>
-                      </h4>
-                      <ul className="mt-0.5 flex flex-col gap-0.5">
+                      </h3>
+                      <ul className="mt-1 flex flex-col gap-1">
                         {items
                           .filter((s) => s.reason === reason)
                           .map((s) => (
@@ -195,7 +195,7 @@ export function CoverageMap({ repoId }: { repoId: string | number }) {
             testId="coverage-shadow"
           >
             {(items) => (
-              <ul className="mt-1 flex flex-col gap-0.5 text-xs">
+              <ul className="mt-1 flex flex-col gap-1 text-xs">
                 {items.map((r) => (
                   <li key={r.ruleId} data-testid={`coverage-shadow-${r.ruleId}`}>
                     {/* W20-13 (FND-40): to its findings, and to where it is

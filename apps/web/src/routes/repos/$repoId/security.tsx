@@ -6,8 +6,10 @@ import { ScannerStatusList, ScanToolingNote } from '../../../widgets/security/Sc
 import { RunScanButton } from '../../../widgets/security/RunScanButton.js';
 import { SarifImport } from '../../../widgets/security/SarifImport.js';
 import { LicensesPanel } from '../../../widgets/security/LicensesPanel.js';
+import { AiInventoryPanel } from '../../../widgets/security/AiInventoryPanel.js';
 import { ChainsPanel } from '../../../widgets/security/ChainsPanel.js';
 import { CoverageMap } from '../../../widgets/trust/CoverageMap.js';
+import { RepoExposure } from '../../../widgets/repo/RepoExposure.js';
 // W8-14. OUT OF THAT TICKET'S DECLARED WRITE SCOPE and mounted anyway: a
 // funnel widget nobody renders is a widget that does not exist, and FR-SEC-15
 // is about what the Security tab SHOWS. Declared in the handoff.
@@ -105,17 +107,10 @@ function SecurityTab() {
         testId="security-coverage"
         id="security-coverage"
       >
-        {/* W20-08 (UX_TODO FND-07): admins switch scanners on and off here. */}
-        {data && (
-          <ScannerStatusList
-            scanners={data.scanners}
-            manage={isAdmin ? { repoId, invalidate: [queryKeyFor(descriptor)] } : null}
-          />
-        )}
-        {data?.tooling && <ScanToolingNote tooling={data.tooling} />}
         {/* W16-10 (F15). This table said "never run" for every scanner and
-            offered no way to change that. */}
-        <div className="mt-3">
+            offered no way to change that. W29-04 (LW-6): above the table, as
+            the one run-everything action; rows no longer repeat it. */}
+        <div className="mb-3">
           <RunScanButton
             repoId={repoId}
             invalidate={[queryKeyFor(descriptor)]}
@@ -126,6 +121,24 @@ function SecurityTab() {
             {...(me?.role ? { canRun: isAdmin } : {})}
           />
         </div>
+        {/* W20-08 (UX_TODO FND-07): admins switch scanners on and off here. */}
+        {data && (
+          <ScannerStatusList
+            scanners={data.scanners}
+            manage={isAdmin ? { repoId, invalidate: [queryKeyFor(descriptor)] } : null}
+          />
+        )}
+        {data?.tooling && <ScanToolingNote tooling={data.tooling} />}
+      </WidgetFrame>
+
+      {/* W30-18: where the code runs feeds every finding's score here. */}
+      <WidgetFrame
+        title="Where this code runs"
+        state={state}
+        testId="security-exposure"
+        id="security-exposure"
+      >
+        <RepoExposure repoId={repoId} canEdit={isAdmin} />
       </WidgetFrame>
 
       {/* W20-13 (UX_TODO FND-32): the findings themselves sit right under
@@ -139,7 +152,7 @@ function SecurityTab() {
       >
         {data &&
           (findings.length === 0 ? (
-            <p className="text-sm text-fg-muted" data-testid="security-findings-empty">
+            <p className="text-base text-fg-muted" data-testid="security-findings-empty">
               {/* "No findings" is only good news after a run that could have
                   found some. The board's own words: no findings in a completed
                   scan requires a successful applicable run. */}
@@ -184,12 +197,12 @@ function SecurityTab() {
                   finding, this panel only the security ones. Both numbers are
                   said, each for what it is. */}
               {(data.security_open_total ?? findings.length) > findings.length && (
-                <p className="mt-2 text-xs text-fg-muted" data-testid="security-findings-shown">
+                <p className="mt-2 text-sm text-fg-muted" data-testid="security-findings-shown">
                   The {findings.length} worst of {data.security_open_total} open security findings.
                 </p>
               )}
               {(data.experimental_open ?? 0) > 0 && (
-                <p className="mt-2 text-xs text-fg-muted" data-testid="security-findings-trial">
+                <p className="mt-2 text-sm text-fg-muted" data-testid="security-findings-trial">
                   +{data.experimental_open} from rules in trial, not counted here.
                 </p>
               )}
@@ -213,7 +226,7 @@ function SecurityTab() {
       {/* W24-04 (UX review: the AI panel was buried here, under the scanner
           table and the open findings). It has its own tab now; one line says
           where it went, for people who learned to look here. */}
-      <p className="text-xs text-fg-muted" data-testid="security-ai-pass-moved">
+      <p className="max-w-[70ch] text-sm text-fg-muted" data-testid="security-ai-pass-moved">
         The AI review pass (start a pass, its history and its schedule) is on the{' '}
         <Link
           to="/repos/$repoId/ai-review"
@@ -297,7 +310,7 @@ function SecurityTab() {
           {data &&
             (data.cves.length === 0 ? (
               <p
-                className="text-sm text-fg-muted"
+                className="text-base text-fg-muted"
                 data-testid="cves-empty"
                 data-state={dependencyScanner?.state ?? 'unregistered'}
               >
@@ -401,6 +414,11 @@ function SecurityTab() {
         <LicensesPanel repoId={repoId} />
       </WidgetFrame>
 
+      {/* W30-05: what AI this repository uses, as a register. */}
+      <WidgetFrame title="AI inventory" state="ready" testId="security-ai-inventory">
+        <AiInventoryPanel repoId={repoId} />
+      </WidgetFrame>
+
       {/* W20-03 (UX_TODO FND-06): the OpenVEX export and the NOTICE-style
           attribution existed on the API with no link anywhere in the UI.
           Plain links, not fetch(): the browser streams the download and the
@@ -479,7 +497,7 @@ function Collapsible({
 }) {
   return (
     <details className="group flex flex-col gap-4" data-testid={testId}>
-      <summary className="panel cursor-pointer select-none px-4 py-3 text-[15px] font-semibold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+      <summary className="panel cursor-pointer select-none px-4 py-3 text-base font-semibold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
         {title}
       </summary>
       <div className="mt-4 flex flex-col gap-4">{children}</div>
@@ -525,19 +543,26 @@ function SecuritySummary({ data }: { data: RepoSecurity }) {
     },
   ];
   return (
+    // W29-01 (HI-2): open security findings lead (two columns, large number);
+    // the other four are secondary links without a box.
     <ul
-      className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
+      className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
       data-testid="security-summary"
     >
-      {stats.map((s) => (
-        <li key={s.key} className="min-w-0">
+      {stats.map((s, i) => (
+        <li key={s.key} className={`min-w-0 ${i === 0 ? 'col-span-2' : ''}`}>
           <a
             href={s.href}
-            className="panel flex h-full flex-col gap-0.5 px-4 py-3 hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className={`flex h-full flex-col gap-1 px-4 py-3 hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${i === 0 ? 'panel' : 'rounded-md border border-transparent'}`}
             data-testid={`security-summary-${s.key}`}
+            data-lead={i === 0 ? 'true' : 'false'}
           >
             <span className="text-xs text-fg-muted">{s.label}</span>
-            <span className="text-xl font-semibold tabular-nums text-fg">{s.value}</span>
+            <span
+              className={`${i === 0 ? 'text-3xl' : 'text-xl'} font-semibold tabular-nums text-fg`}
+            >
+              {s.value}
+            </span>
             {s.sub && <span className="text-xs text-fg-muted">{s.sub}</span>}
           </a>
         </li>

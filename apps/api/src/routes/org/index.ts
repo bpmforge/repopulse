@@ -12,6 +12,7 @@ import { intentsWithStatus } from '../../lib/intent-status.js';
 import { latestSnapshotAt, scopedMetrics } from '../../lib/scope-metrics.js';
 import { isMeasured, repoHealthMany } from './health.js';
 import { collectTopActions, serializeTopActions } from './top-actions.js';
+import { collectDecisions } from './decisions.js';
 
 // Org composites (UX §4.a, FR-INSIGHTS-2/3/4, FR-API-2). Warehouse-only —
 // snapshots + the W3-11 score/trend, never a forge call. Session-authed.
@@ -427,6 +428,22 @@ export default async function orgRoutes(
       const repoIds = repoIdsOf(request.query.repos);
       const result = await collectTopActions(opts.db, workspaceId, { repoIds });
       return reply.send(serializeTopActions(result));
+    },
+  );
+
+  // GET /org/decisions — the Overview's Decide and Coverage blocks (W30-16):
+  // counts of what waits on a person, the open-findings total with its
+  // meaning, and each scanner's latest run state per repository. Takes the
+  // same `repos` csv as the other cards; no window (it is current state).
+  typedApp.get(
+    '/org/decisions',
+    { schema: { querystring: z.object({ repos: reposCsv }) } },
+    async (request, reply) => {
+      const workspaceId = request.workspace?.id;
+      if (workspaceId === undefined) return fail(request, reply, 401, 'No active session');
+      return reply.send(
+        await collectDecisions(opts.db, workspaceId, repoIdsOf(request.query.repos)),
+      );
     },
   );
 

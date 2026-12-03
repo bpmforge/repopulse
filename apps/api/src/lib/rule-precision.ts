@@ -2,6 +2,8 @@ import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { read, security, type Database } from '@repopulse/shared';
 import {
   HAND_CHECKED_REASON,
+  LAB_REASON,
+  labMeasuredEntry,
   STARTER_SET_REASON,
   fpRate,
   handCheckedEntry,
@@ -180,7 +182,8 @@ export interface RulePrecision {
     | 'observed shadow findings'
     | 'rulepack'
     | 'starter set'
-    | 'hand-checked';
+    | 'hand-checked'
+    | 'rule lab';
   /**
    * W21-04: set when the rule is live because it is in the starter set (its
    * precision measured on independent benchmarks), with that evidence and the
@@ -252,6 +255,34 @@ function lifecycleFor(
       lifecycle: 'active',
       lifecycleSource: 'hand-checked',
       starter: { reason: HAND_CHECKED_REASON, evidence: handChecked },
+    };
+  }
+  // W30-29: its Rule Lab hits on public projects cleared the install's own
+  // promotion bar. The evidence is the judged Lab sample, in the starter set's
+  // shape: one "suite" naming the Lab and how many repositories it covered.
+  const lab = labMeasuredEntry(ruleId);
+  if (lab) {
+    return {
+      lifecycle: 'active',
+      lifecycleSource: 'rule lab',
+      starter: {
+        reason: LAB_REASON,
+        evidence: {
+          ruleId,
+          engine: 'yaml',
+          dimension: null,
+          tp: lab.real,
+          fp: lab.false,
+          precision: lab.precision ?? 0,
+          suites: [
+            {
+              suite: `Rule Lab (${lab.repos.length} public ${lab.repos.length === 1 ? 'repository' : 'repositories'})`,
+              tp: lab.real,
+              fp: lab.false,
+            },
+          ],
+        },
+      },
     };
   }
   if (SHIPPED_SHADOW_RULES.includes(ruleId)) {

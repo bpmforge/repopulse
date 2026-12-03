@@ -53,7 +53,7 @@ export function DebtTargetsPanel({ effective, isDefaulted, saving, onSave }: Pro
             onSave(parsed.targets);
           }}
         >
-          <p className="text-xs text-fg-muted">
+          <p className="text-sm text-fg-muted">
             The most each Code Health debt signal should be, for every repository in this workspace.
             Leave a box empty for no target; the Code Health tab then shows the value and its change
             only.
@@ -80,7 +80,7 @@ export function DebtTargetsPanel({ effective, isDefaulted, saving, onSave }: Pro
             ))}
           </div>
           {problem && (
-            <p role="alert" className="text-xs text-crit" data-testid="debt-targets-error">
+            <p role="alert" className="text-sm text-crit" data-testid="debt-targets-error">
               {problem}
             </p>
           )}
@@ -88,7 +88,7 @@ export function DebtTargetsPanel({ effective, isDefaulted, saving, onSave }: Pro
             <button
               type="submit"
               disabled={saving}
-              className="panel-inset px-3 py-1.5 text-sm hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="panel-inset text-sm hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-10 px-3"
               data-testid="save-debt-targets"
             >
               Save targets

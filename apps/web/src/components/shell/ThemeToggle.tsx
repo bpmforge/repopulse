@@ -11,7 +11,7 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
     <button
       type="button"
       onClick={toggleTheme}
-      className={`inline-flex items-center gap-1.5 rounded-sm px-2 py-1 text-sm text-fg-muted hover:text-fg ${className}`}
+      className={`inline-flex items-center gap-2 rounded-sm px-2 py-1 text-sm text-fg-muted hover:text-fg ${className}`}
       data-testid="theme-toggle"
       aria-label={`Switch to ${next} theme`}
       title={`Switch to ${next} theme`}

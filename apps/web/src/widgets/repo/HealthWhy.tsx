@@ -163,6 +163,11 @@ export function HealthWhy({ health, repoId, search }: Props) {
 
   return (
     <div className="relative flex items-center gap-2" data-testid="health-why" ref={rootRef}>
+      {/* W29-01 (HI-5, LX-4): the badge sits beside the security score, so it
+          needs a visible name; the badge's own aria-label already says it. */}
+      <span className="text-sm text-fg-muted" aria-hidden="true" data-testid="health-label">
+        Health
+      </span>
       <HealthBadge score={health.score} />
       <button
         type="button"
@@ -194,7 +199,7 @@ export function HealthWhy({ health, repoId, search }: Props) {
           className="absolute right-0 top-full z-10 mt-2 w-72 max-w-[calc(100vw-2rem)] panel p-3 shadow-sm"
           data-testid="health-why-popover"
         >
-          <p className="mb-2 text-xs text-fg-muted">
+          <p className="mb-2 text-sm text-fg-muted">
             <span data-testid="health-basis">
               {basisWords(
                 health.not_measured?.map((m) => m.key),
@@ -203,11 +208,11 @@ export function HealthWhy({ health, repoId, search }: Props) {
             </span>
           </p>
           {axes.length === 0 ? (
-            <p className="text-xs text-fg-muted">No sub-scores computed yet for this window.</p>
+            <p className="text-sm text-fg-muted">No sub-scores computed yet for this window.</p>
           ) : (
             <dl className="flex flex-col gap-1">
               {axes.map((axis) => (
-                <div key={axis.key} className="flex flex-col gap-0.5 text-xs">
+                <div key={axis.key} className="flex flex-col gap-1 text-xs">
                   <div className="flex items-baseline justify-between gap-3">
                     {/* When space runs out the label wraps and the arithmetic does
                         not: a half-printed number is worse than a wrapped word. */}
@@ -257,7 +262,7 @@ export function HealthWhy({ health, repoId, search }: Props) {
               from two of seven parts read exactly like one from all seven. */}
           {missing.length > 0 && (
             <div className="mt-2 border-t border-border pt-2 text-xs" data-testid="health-missing">
-              <ul className="flex flex-col gap-0.5 text-fg-muted">
+              <ul className="flex flex-col gap-1 text-fg-muted">
                 {missing.map((m) => (
                   <li key={m.key} className="flex justify-between gap-3">
                     <span>{axisLabel(m.key)}</span>

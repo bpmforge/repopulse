@@ -98,6 +98,29 @@ async function verify(after: string, runners: FileRuleRunner[] = [stubRunner()])
 }
 
 describe('verifyPatch', () => {
+  it('W30-22: a patch that breaks the syntax is refused before any rule runs, in plain words', async () => {
+    const runner = stubRunner();
+    const result = await verify('function run(cmd) {\n  return (cmd\n', [runner]);
+    expect(result).toMatchObject({ status: 'rejected', code: 'patch_unparseable' });
+    expect(result.reason).toMatch(/^The patched file is no longer valid JavaScript/);
+    expect(runner.seen).toEqual([]);
+    expect(result.runs).toEqual([
+      expect.objectContaining({ runner: 'parse', status: 'failed', state: 'after' }),
+    ]);
+  });
+
+  it('W30-22: a language with no parser is recorded as parse not checked, and the rules still decide', async () => {
+    const result = await verifyPatch({
+      target: { ...targetFor(BEFORE), file: 'src/run.rb' },
+      before: BEFORE,
+      after: BEFORE.replace('eval(cmd)', 'JSON.parse(cmd)'),
+      runners: [],
+      root,
+    });
+    expect(result.runs[0]).toMatchObject({ runner: 'parse', status: 'skipped' });
+    expect(result.runs[0]!.reason).toMatch(/^Parse not checked: no parser for \.rb/);
+  });
+
   it('a correct fix is VERIFIED, and the scratch dir is gone afterwards', async () => {
     const { after } = validateAndApply({
       modelText: diff(
@@ -113,9 +136,13 @@ describe('verifyPatch', () => {
     const result = await verify(after);
     expect(result.status).toBe('verified');
     expect(result.code).toBe('verified');
-    // One run per runner per state, each with its own id.
-    expect(result.runs.map((r) => r.state)).toEqual(['before', 'after']);
-    expect(new Set(result.runs.map((r) => r.id)).size).toBe(2);
+    // W30-22: the parse check first, then one run per runner per state, each with its own id.
+    expect(result.runs.map((r) => `${r.runner}:${r.state}`)).toEqual([
+      'parse:after',
+      'stub_pack:before',
+      'stub_pack:after',
+    ]);
+    expect(new Set(result.runs.map((r) => r.id)).size).toBe(3);
     // Shredded on the way out: nothing of the customer's file is left behind.
     expect(await readdir(root)).toEqual([]);
   });
@@ -131,11 +158,17 @@ describe('verifyPatch', () => {
       scannerKeys: ['semgrep'],
       async run(input) {
         dirs.push(input.dir);
-        if (path.dirname(input.dir) !== root || !SNAPSHOT_NAME_PATTERN.test(path.basename(input.dir))) {
+        if (
+          path.dirname(input.dir) !== root ||
+          !SNAPSHOT_NAME_PATTERN.test(path.basename(input.dir))
+        ) {
           return { status: 'failed', hits: [], reason: `refused ${input.dir}` };
         }
         const onDisk = await readFile(path.join(input.dir, input.file), 'utf8');
-        return { status: 'succeeded', hits: [...evalRule(input.file, onDisk), ...htmlRule(input.file, onDisk)] };
+        return {
+          status: 'succeeded',
+          hits: [...evalRule(input.file, onDisk), ...htmlRule(input.file, onDisk)],
+        };
       },
     };
     const after = BEFORE.replace('eval(cmd)', 'JSON.parse(cmd)');

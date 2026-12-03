@@ -259,6 +259,13 @@ jsonb, created_at`; unique `(repo_id, commit_sha)`. The one allowed persistence 
 findings (coordinates only, no repo code — SECURITY_SUITE.md §3.2). Feeds CVE matching,
 `owasp_llm` auto-enablement, and posture rollups.
 
+**ai_inventories** (W30-05) — `id, workspace_id, repo_id, commit_sha, status ('succeeded' |
+'failed'), version, entries jsonb [{kind: sdk|model|mcp|agent|prompt, name, detail, file,
+line}], checked jsonb, not_checked jsonb, files_read, error, created_at`; unique
+`(workspace_id, repo_id, commit_sha)`. What AI a repository uses, read from a scan batch's
+snapshot: names, versions, paths and line numbers only, never source. No row = not read
+yet; `failed` = could not be read. Joins the SBOM export. Purged with the repository.
+
 **repo_scanner_config** — `workspace_id, repo_id, scanner_key, enabled bool, config jsonb,
 updated_by, updated_at`; PK `(workspace_id, repo_id, scanner_key)`. Admin-only mutation
 (FR-AUTH-4, FR-SEC-11); workspace defaults per SECURITY_SUITE.md §1.

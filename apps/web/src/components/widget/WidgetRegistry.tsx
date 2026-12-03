@@ -45,7 +45,7 @@ function TextWidget({ widget }: WidgetComponentProps) {
       state={text ? 'ready' : 'empty'}
       emptyMessage="Empty note."
     >
-      <p className="whitespace-pre-wrap text-sm text-fg">{text}</p>
+      <p className="whitespace-pre-wrap text-base text-fg">{text}</p>
     </WidgetFrame>
   );
 }

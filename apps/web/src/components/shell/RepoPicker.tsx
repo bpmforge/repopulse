@@ -204,7 +204,7 @@ export function RepoPicker({
         >
           {savedSets && savedSets.length > 0 && (
             <div
-              className="flex flex-col gap-0.5 border-b border-border pb-2"
+              className="flex flex-col gap-1 border-b border-border pb-2"
               role="group"
               aria-label="Saved repository sets"
               data-testid={`${testId}-sets`}
@@ -218,7 +218,7 @@ export function RepoPicker({
                   <button
                     key={set.id}
                     type="button"
-                    className="flex items-baseline gap-2 rounded-sm px-1 py-0.5 text-left text-sm hover:bg-surface-2 disabled:opacity-50"
+                    className="flex items-baseline gap-2 rounded-sm px-1 py-1 text-left text-sm hover:bg-surface-2 disabled:opacity-50"
                     data-testid={`${testId}-set-${set.id}`}
                     aria-current={current ? 'true' : undefined}
                     disabled={usable.length === 0}
@@ -283,15 +283,15 @@ export function RepoPicker({
             aria-label="Repositories by organization"
           >
             {groups.length === 0 && (
-              <p className="px-1 py-2 text-xs text-fg-muted">No repository matches.</p>
+              <p className="px-1 py-2 text-sm text-fg-muted">No repository matches.</p>
             )}
             {groups.map(([org, list]) => (
-              <fieldset key={org} className="mb-1.5">
+              <fieldset key={org} className="mb-2">
                 <legend className="px-1 text-xs font-medium text-fg-muted">{org}</legend>
                 {list.map((o) => (
                   <label
                     key={o.id}
-                    className="flex cursor-pointer items-center gap-2 rounded-sm px-1 py-0.5 text-sm hover:bg-surface-2"
+                    className="flex cursor-pointer items-center gap-2 rounded-sm px-1 py-1 text-sm hover:bg-surface-2"
                   >
                     <input
                       type="checkbox"
@@ -307,7 +307,7 @@ export function RepoPicker({
           </div>
           {onSaveSet && setName !== null && (
             <form
-              className="flex flex-wrap items-center gap-1.5 border-t border-border pt-2"
+              className="flex flex-wrap items-center gap-2 border-t border-border pt-2"
               data-testid={`${testId}-save-form`}
               onSubmit={(e) => {
                 e.preventDefault();
@@ -322,13 +322,13 @@ export function RepoPicker({
                   maxLength={200}
                   value={setName}
                   onChange={(e) => setSetName(e.target.value)}
-                  className="min-w-0 flex-1 rounded-sm border border-border bg-surface px-2 py-0.5 text-sm text-fg"
+                  className="min-w-0 flex-1 rounded-sm border border-border bg-surface px-2 py-1 text-sm text-fg"
                   data-testid={`${testId}-set-name`}
                 />
               </label>
               <button
                 type="submit"
-                className="rounded-md btn-primary px-2 py-1 text-xs disabled:opacity-50"
+                className="rounded-md btn-primary text-xs disabled:opacity-50 inline-flex items-center justify-center h-8 px-3"
                 disabled={saving || setName.trim() === ''}
                 data-testid={`${testId}-set-save`}
               >
@@ -337,7 +337,7 @@ export function RepoPicker({
               {saveError && (
                 <p
                   role="alert"
-                  className="w-full text-xs text-crit"
+                  className="w-full text-sm text-crit"
                   data-testid={`${testId}-set-error`}
                 >
                   {saveError}
@@ -358,14 +358,14 @@ export function RepoPicker({
             )}
             <button
               type="button"
-              className="rounded-md border border-border px-2 py-1 text-xs"
+              className="rounded-md border border-border text-xs inline-flex items-center justify-center h-8 px-3"
               onClick={close}
             >
               Cancel
             </button>
             <button
               type="button"
-              className="rounded-md btn-primary px-2 py-1 text-xs"
+              className="rounded-md btn-primary text-xs inline-flex items-center justify-center h-8 px-3"
               data-testid={`${testId}-apply`}
               onClick={apply}
             >

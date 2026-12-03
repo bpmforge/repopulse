@@ -15,7 +15,8 @@
 //
 // Usage: repopulse check --server URL --repo ID --pr N [options]   (see HELP)
 
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
@@ -28,6 +29,8 @@ export const EXIT = Object.freeze({
   USAGE: 2,
   SERVER: 3,
   NOT_READY: 4,
+  /** fix apply: the checkout is not the one the fix was proven on. */
+  REFUSED: 5,
 });
 
 export const SEVERITIES = /** @type {const} */ (['info', 'low', 'medium', 'high', 'critical']);
@@ -53,6 +56,8 @@ export const SEVERITIES = /** @type {const} */ (['info', 'low', 'medium', 'high'
  * @property {string} status
  * @property {boolean} introduced_by_pr
  * @property {boolean} seen_at_head
+ * @property {{ proof_level: string, proof: string, commit_sha: string } | null} [fix]
+ *   W30-23: a fix ready in Repo Pulse, with its level of proof in words.
  */
 
 /**
@@ -84,6 +89,8 @@ export const HELP = `repopulse ${VERSION} — RepoPulse CI check
 
 Usage:
   repopulse check --server URL --repo ID --pr N [options]
+  repopulse fix apply FINDING --server URL [--dry-run]
+  repopulse fix report FINDING --before pass|fail --after pass|fail --sha SHA --server URL
 
 Reads the CI token from REPOPULSE_TOKEN (a read-only token an admin minted in
 RepoPulse). The server may also come from REPOPULSE_SERVER.
@@ -101,12 +108,29 @@ Options:
   --sarif PATH           write SARIF 2.1.0 (for code-scanning upload)
   --markdown PATH        write a markdown summary (for your CI to post)
   --json PATH            write the raw findings as JSON
+
+fix apply (W30-31): fetch the fix Repo Pulse proved for FINDING, print its
+level of proof and the diff, and apply it to the git checkout you run it in.
+It refuses when the file differs from the commit the fix was proven at. It
+never commits, pushes or opens a pull request: you review, test and do that
+with your own credentials.
+  --dry-run              print and check only; change nothing
+When the fix ships with a test (W30-25), fix apply also adds the test file.
+Repo Pulse never runs it: run it in your CI without the fix and with it.
+
+fix report (W30-25): tell Repo Pulse what that test did in your CI. A test
+that failed without the fix (--before fail) and passed with it (--after pass)
+raises the fix to the top level of proof, recorded with this token and --sha
+(the commit you ran it on). This is the one call that records anything, and
+only in Repo Pulse; nothing is written to your repository.
+
   -h, --help             this text
   -v, --version          print the version
 
 Exit codes:
   0 pass   1 threshold breached   2 usage error   3 server/auth error
   4 the PR head has not been scanned yet (see --wait / --allow-unscanned)
+  5 fix apply refused: the checkout does not match the commit the fix was proven at
 `;
 
 export class UsageError extends Error {}
@@ -124,14 +148,20 @@ export const PR_NOT_SYNCED_PROBLEM = 'urn:repopulse:problem:pr-not-synced';
 /**
  * @param {string[]} argv arguments after the script name
  * @param {Record<string, string | undefined>} env
- * @returns {{ kind: 'help' } | { kind: 'version' } | { kind: 'check', config: CheckConfig }}
+ * @returns {{ kind: 'help' } | { kind: 'version' } | { kind: 'check', config: CheckConfig } | { kind: 'fix-apply', config: FixConfig } | { kind: 'fix-report', config: ReportConfig }}
  */
 export function parseArgs(argv, env) {
   const args = [...argv];
   if (args.includes('-h') || args.includes('--help') || args.length === 0) return { kind: 'help' };
   if (args.includes('-v') || args.includes('--version')) return { kind: 'version' };
   const command = args.shift();
-  if (command !== 'check') throw new UsageError(`unknown command "${command}" (expected "check")`);
+  if (command === 'fix' && args[0] === 'report') {
+    args.shift();
+    return { kind: 'fix-report', config: parseReportArgs(args, env) };
+  }
+  if (command === 'fix') return { kind: 'fix-apply', config: parseFixArgs(args, env) };
+  if (command !== 'check')
+    throw new UsageError(`unknown command "${command}" (expected "check" or "fix apply")`);
 
   /** @type {Record<string, string>} */
   const values = {};
@@ -200,6 +230,105 @@ export function parseArgs(argv, env) {
   };
 }
 
+/**
+ * @typedef {object} FixConfig
+ * @property {string} server
+ * @property {string} token
+ * @property {number} finding
+ * @property {boolean} dryRun
+ */
+
+/**
+ * `fix apply FINDING [--server URL] [--dry-run]`
+ * @param {string[]} args
+ * @param {Record<string, string | undefined>} env
+ * @returns {FixConfig}
+ */
+function parseFixArgs(args, env) {
+  const sub = args.shift();
+  if (sub !== 'apply')
+    throw new UsageError(`unknown fix command "${sub}" (expected "fix apply" or "fix report")`);
+  /** @type {string | undefined} */
+  let finding;
+  /** @type {string | undefined} */
+  let serverArg;
+  let dryRun = false;
+  while (args.length > 0) {
+    const raw = /** @type {string} */ (args.shift());
+    if (raw === '--dry-run') dryRun = true;
+    else if (raw === '--server' || raw.startsWith('--server=')) {
+      serverArg = raw === '--server' ? args.shift() : raw.slice('--server='.length);
+      if (!serverArg) throw new UsageError('--server needs a value');
+    } else if (raw.startsWith('--')) throw new UsageError(`unknown option ${raw}`);
+    else if (finding === undefined) finding = raw;
+    else throw new UsageError(`unexpected argument "${raw}"`);
+  }
+  const server = (serverArg ?? env['REPOPULSE_SERVER'] ?? '').replace(/\/+$/, '');
+  if (!server) throw new UsageError('--server (or REPOPULSE_SERVER) is required');
+  if (!/^https?:\/\//.test(server)) throw new UsageError('--server must be an http(s) URL');
+  const token = env['REPOPULSE_TOKEN'] ?? '';
+  if (!token) throw new UsageError('REPOPULSE_TOKEN is not set');
+  if (finding === undefined) throw new UsageError('fix apply needs a finding id');
+  const n = Number(finding.replace(/^#/, ''));
+  if (!Number.isInteger(n) || n <= 0)
+    throw new UsageError('the finding id must be a positive integer');
+  return { server, token, finding: n, dryRun };
+}
+
+/**
+ * @typedef {object} ReportConfig
+ * @property {string} server
+ * @property {string} token
+ * @property {number} finding
+ * @property {'pass' | 'fail'} before
+ * @property {'pass' | 'fail'} after
+ * @property {string} sha
+ */
+
+/**
+ * `fix report FINDING --before pass|fail --after pass|fail --sha SHA [--server URL]`
+ * @param {string[]} args
+ * @param {Record<string, string | undefined>} env
+ * @returns {ReportConfig}
+ */
+function parseReportArgs(args, env) {
+  /** @type {Record<string, string>} */
+  const values = {};
+  /** @type {string | undefined} */
+  let finding;
+  while (args.length > 0) {
+    const raw = /** @type {string} */ (args.shift());
+    if (raw.startsWith('--')) {
+      const eq = raw.indexOf('=');
+      const name = eq === -1 ? raw.slice(2) : raw.slice(2, eq);
+      if (!['server', 'before', 'after', 'sha'].includes(name))
+        throw new UsageError(`unknown option --${name}`);
+      const value = eq === -1 ? args.shift() : raw.slice(eq + 1);
+      if (!value) throw new UsageError(`--${name} needs a value`);
+      values[name] = value;
+    } else if (finding === undefined) finding = raw;
+    else throw new UsageError(`unexpected argument "${raw}"`);
+  }
+  const server = (values['server'] ?? env['REPOPULSE_SERVER'] ?? '').replace(/\/+$/, '');
+  if (!server) throw new UsageError('--server (or REPOPULSE_SERVER) is required');
+  if (!/^https?:\/\//.test(server)) throw new UsageError('--server must be an http(s) URL');
+  const token = env['REPOPULSE_TOKEN'] ?? '';
+  if (!token) throw new UsageError('REPOPULSE_TOKEN is not set');
+  if (finding === undefined) throw new UsageError('fix report needs a finding id');
+  const n = Number(finding.replace(/^#/, ''));
+  if (!Number.isInteger(n) || n <= 0)
+    throw new UsageError('the finding id must be a positive integer');
+  const outcome = (/** @type {string} */ name) => {
+    const v = values[name];
+    if (v !== 'pass' && v !== 'fail') throw new UsageError(`--${name} must be pass or fail`);
+    return /** @type {'pass' | 'fail'} */ (v);
+  };
+  const sha = values['sha'] ?? '';
+  if (!/^[0-9a-f]{7,64}$/i.test(sha))
+    throw new UsageError('--sha must be the commit you ran the test on');
+  return { server, token, finding: n, before: outcome('before'), after: outcome('after'), sha };
+}
+
 /** @param {string} name @param {string | undefined} raw */
 function positiveInt(name, raw) {
   if (raw === undefined) throw new UsageError(`--${name} is required`);
@@ -213,6 +342,31 @@ function nonNegativeInt(name, raw) {
   const n = Number(raw);
   if (!Number.isInteger(n) || n < 0) throw new UsageError(`--${name} must be a whole number`);
   return n;
+}
+
+/**
+ * The read requests this tool makes: a GET to RepoPulse with the CI token.
+ * Every read goes through here; the one POST is `fix report` (W30-25), which
+ * records a test result in RepoPulse and writes nothing to a repository (D9a).
+ *
+ * @param {typeof fetch} fetchImpl
+ * @param {URL} url
+ * @param {{ server: string, token: string }} config
+ * @returns {Promise<Response>}
+ */
+async function apiGet(fetchImpl, url, config) {
+  try {
+    return await fetchImpl(url, {
+      method: 'GET',
+      headers: {
+        authorization: `Bearer ${config.token}`,
+        accept: 'application/json',
+        'user-agent': `repopulse-cli/${VERSION}`,
+      },
+    });
+  } catch (err) {
+    throw new ServerError(`could not reach ${config.server}: ${describe(err)}`);
+  }
 }
 
 /**
@@ -238,20 +392,7 @@ export async function fetchPrFindings(config, fetchImpl) {
     url.searchParams.set('limit', '100');
     if (cursor) url.searchParams.set('cursor', cursor);
 
-    /** @type {Response} */
-    let res;
-    try {
-      res = await fetchImpl(url, {
-        method: 'GET',
-        headers: {
-          authorization: `Bearer ${config.token}`,
-          accept: 'application/json',
-          'user-agent': `repopulse-cli/${VERSION}`,
-        },
-      });
-    } catch (err) {
-      throw new ServerError(`could not reach ${config.server}: ${describe(err)}`);
-    }
+    const res = await apiGet(fetchImpl, url, config);
     if (!res.ok) {
       const problem = await readProblem(res);
       if (res.status === 404 && problem.type === PR_NOT_SYNCED_PROBLEM) {
@@ -450,6 +591,7 @@ export function toSarif(result, config) {
               dimension: f.dimension,
               experimental: f.experimental,
               suggestedFix: f.suggested_fix,
+              ...(f.fix ? { fixReady: f.fix.proof } : {}),
             },
           };
           // A repository-level finding (a vulnerable dependency) has no file;
@@ -568,6 +710,13 @@ export function toMarkdown(result, verdict, config) {
     lines.push(fenced(f.evidence));
     lines.push('');
     if (f.suggested_fix) lines.push(`**Suggested fix:** ${f.suggested_fix.replace(/\r?\n/g, ' ')}`);
+    // W30-23: a fix is named by how far it was proven, never "verified" alone.
+    if (f.fix) {
+      lines.push('');
+      lines.push(
+        `**Fix ready in RepoPulse** (${cell(f.fix.proof.toLowerCase())}): [copy the patch](${findingUrl(config, f.id)}).`,
+      );
+    }
     lines.push('</details>');
   }
   lines.push('');
@@ -576,6 +725,204 @@ export function toMarkdown(result, verdict, config) {
     '_A finding that is wrong? Open it with "View in RepoPulse" and dismiss it with a reason; a dismissed finding no longer counts, so the next run of this check clears it._',
   );
   return lines.join('\n') + '\n';
+}
+
+/**
+ * @typedef {object} ProvenFix
+ * @property {number} finding_id
+ * @property {string} file
+ * @property {string} commit_sha
+ * @property {'repopulse' | 'agent'} source
+ * @property {{ level: string, label: string, sentence: string }} proof
+ * @property {string} filename
+ * @property {string} diff
+ * @property {{ path: string, diff: string } | null} [test] W30-25: a test to run in your CI
+ */
+
+/**
+ * @typedef {object} GitResult
+ * @property {number} code
+ * @property {string} stdout
+ * @property {string} stderr
+ */
+
+/**
+ * @typedef {object} FixIo
+ * @property {(args: string[], opts?: { cwd?: string, input?: string }) => Promise<GitResult>} git
+ *   Runs `git` with these arguments (no shell).
+ * @property {(path: string) => Promise<string | null>} readFile  null when absent
+ */
+
+/** @param {FixConfig} config @param {typeof fetch} fetchImpl @returns {Promise<ProvenFix>} */
+export async function fetchProvenFix(config, fetchImpl) {
+  const url = new URL(`${config.server}/api/v1/findings/${config.finding}/fix`);
+  const res = await apiGet(fetchImpl, url, config);
+  if (!res.ok) throw new ServerError(problemText(res.status, await readProblem(res)));
+  return /** @type {ProvenFix} */ (await res.json());
+}
+
+/** The files a unified diff writes to, from its +++ lines. @param {string} diff */
+export function diffTargets(diff) {
+  return [
+    ...new Set(
+      [...diff.matchAll(/^\+\+\+ (?:b\/)?([^\t\n]+)/gm)].map((m) =>
+        /** @type {string} */ (m[1]).trim(),
+      ),
+    ),
+  ];
+}
+
+/**
+ * `repopulse fix apply`: the customer's own checkout applies the proven fix.
+ * GET only from RepoPulse; locally `git cat-file`, `git show`, `git apply`.
+ * It never runs `git commit` or `git push`, and opens no pull request.
+ *
+ * @param {FixConfig} config
+ * @param {Io & FixIo} io
+ * @returns {Promise<number>}
+ */
+export async function fixApply(config, io) {
+  /** @type {ProvenFix} */
+  let fix;
+  try {
+    fix = await fetchProvenFix(config, io.fetch);
+  } catch (err) {
+    io.err(`repopulse: ${describe(err)}\n`);
+    return EXIT.SERVER;
+  }
+  const refuse = (/** @type {string} */ why) => {
+    io.err(`repopulse: not applied. ${why}\n`);
+    return EXIT.REFUSED;
+  };
+  const sha = fix.commit_sha;
+  io.out(
+    [
+      `Fix for finding ${fix.finding_id} in ${fix.file}`,
+      `Proof: ${fix.proof.label}. ${fix.proof.sentence}`,
+      fix.source === 'agent'
+        ? "Written by a coding agent; proven by Repo Pulse's re-scan."
+        : 'Drafted and proven by Repo Pulse.',
+      `Proven at commit ${sha.slice(0, 12)}.`,
+      '',
+      fix.diff.endsWith('\n') ? fix.diff : `${fix.diff}\n`,
+    ].join('\n'),
+  );
+
+  // The diff must write the finding's file and nothing else, inside the repo.
+  const targets = diffTargets(fix.diff);
+  if (
+    targets.length !== 1 ||
+    targets[0] !== fix.file ||
+    fix.file.startsWith('/') ||
+    fix.file.split('/').includes('..')
+  ) {
+    return refuse(`the patch does not touch only ${fix.file}.`);
+  }
+
+  const top = await io.git(['rev-parse', '--show-toplevel']);
+  if (top.code !== 0) return refuse('run it inside a git checkout of the repository.');
+  const root = top.stdout.trim();
+  const has = await io.git(['cat-file', '-e', `${sha}^{commit}`], { cwd: root });
+  if (has.code !== 0) {
+    return refuse(
+      `commit ${sha.slice(0, 12)} is not in this checkout, so it cannot tell whether ${fix.file} has changed. Fetch it first (git fetch origin ${sha}).`,
+    );
+  }
+  const then = await io.git(['show', `${sha}:${fix.file}`], { cwd: root });
+  if (then.code !== 0) return refuse(`${fix.file} does not exist at commit ${sha.slice(0, 12)}.`);
+  const now = await io.readFile(`${root}/${fix.file}`);
+  if (now === null) return refuse(`${fix.file} is not in this checkout.`);
+  if (now !== then.stdout) {
+    return refuse(
+      `${fix.file} has changed since commit ${sha.slice(0, 12)}, where the fix was proven. Ask Repo Pulse for a fix after its next scan, or apply the diff above by hand.`,
+    );
+  }
+  const check = await io.git(['apply', '--check', '-'], { cwd: root, input: fix.diff });
+  if (check.code !== 0) return refuse(`git apply --check failed: ${check.stderr.trim()}`);
+  if (config.dryRun) {
+    io.out('Dry run: the fix applies cleanly. Nothing was changed.\n');
+    return EXIT.PASS;
+  }
+  const applied = await io.git(['apply', '-'], { cwd: root, input: fix.diff });
+  if (applied.code !== 0) return refuse(`git apply failed: ${applied.stderr.trim()}`);
+  io.out(
+    `Applied to ${fix.file}. Nothing was committed or pushed: review it, run your tests, then commit and open the pull request with your own credentials.\n`,
+  );
+  // W30-25: the test shipped with the fix, added as a new file only.
+  const test = fix.test;
+  if (test) {
+    const safe =
+      diffTargets(test.diff).length === 1 &&
+      diffTargets(test.diff)[0] === test.path &&
+      !test.path.startsWith('/') &&
+      !test.path.split('/').includes('..') &&
+      test.diff.startsWith('--- /dev/null');
+    if (!safe) {
+      io.err(`repopulse: the shipped test was not added: it is not a new file at ${test.path}.\n`);
+      return EXIT.PASS;
+    }
+    if ((await io.readFile(`${root}/${test.path}`)) !== null) {
+      io.err(`repopulse: the shipped test was not added: ${test.path} already exists.\n`);
+      return EXIT.PASS;
+    }
+    const added = await io.git(['apply', '-'], { cwd: root, input: test.diff });
+    if (added.code !== 0) {
+      io.err(`repopulse: the shipped test was not added: ${added.stderr.trim()}\n`);
+      return EXIT.PASS;
+    }
+    io.out(
+      [
+        `Added the test ${test.path}. Repo Pulse has not run it.`,
+        'Run it in your CI without the fix and with it, then report both results:',
+        `  repopulse fix report ${fix.finding_id} --before fail --after pass --sha <commit>`,
+        '',
+      ].join('\n'),
+    );
+  }
+  return EXIT.PASS;
+}
+
+/**
+ * `repopulse fix report`: the customer's own run of the shipped test, sent
+ * to Repo Pulse. The one POST this tool makes; it records a result on the
+ * fix in Repo Pulse and writes nothing to a repository.
+ *
+ * @param {ReportConfig} config
+ * @param {Io} io
+ * @returns {Promise<number>}
+ */
+export async function fixReport(config, io) {
+  const url = new URL(`${config.server}/api/v1/findings/${config.finding}/fix/test-result`);
+  /** @type {Response} */
+  let res;
+  try {
+    res = await io.fetch(url, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${config.token}`,
+        accept: 'application/json',
+        'content-type': 'application/json',
+        'user-agent': `repopulse-cli/${VERSION}`,
+      },
+      body: JSON.stringify({
+        before: config.before,
+        after: config.after,
+        commit_sha: config.sha,
+      }),
+    });
+  } catch (err) {
+    io.err(`repopulse: could not reach ${config.server}: ${describe(err)}\n`);
+    return EXIT.SERVER;
+  }
+  if (!res.ok) {
+    io.err(`repopulse: ${problemText(res.status, await readProblem(res))}\n`);
+    return EXIT.SERVER;
+  }
+  const body = /** @type {{ counts: boolean, reason: string, proof: { label: string } }} */ (
+    await res.json()
+  );
+  io.out(`${body.reason}\nProof: ${body.proof.label}.\n`);
+  return EXIT.PASS;
 }
 
 /**
@@ -591,7 +938,7 @@ export function toMarkdown(result, verdict, config) {
 /**
  * @param {string[]} argv
  * @param {Record<string, string | undefined>} env
- * @param {Io} io
+ * @param {Io & Partial<FixIo>} io
  * @returns {Promise<number>} the exit code
  */
 export async function main(argv, env, io) {
@@ -610,6 +957,14 @@ export async function main(argv, env, io) {
   if (parsed.kind === 'version') {
     io.out(`${VERSION}\n`);
     return EXIT.PASS;
+  }
+  if (parsed.kind === 'fix-report') return fixReport(parsed.config, io);
+  if (parsed.kind === 'fix-apply') {
+    if (!io.git || !io.readFile) {
+      io.err('repopulse: fix apply needs git and the file system\n');
+      return EXIT.USAGE;
+    }
+    return fixApply(parsed.config, { ...io, git: io.git, readFile: io.readFile });
   }
   const config = parsed.config;
 
@@ -652,6 +1007,24 @@ if (isEntryPoint()) {
     writeFile: (p, d) => writeFile(p, d, 'utf8'),
     sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
     now: () => Date.now(),
+    git: (args, opts = {}) =>
+      new Promise((resolve) => {
+        const child = spawn('git', args, { cwd: opts.cwd, stdio: ['pipe', 'pipe', 'pipe'] });
+        let stdout = '';
+        let stderr = '';
+        child.stdout.setEncoding('utf8').on('data', (d) => (stdout += d));
+        child.stderr.setEncoding('utf8').on('data', (d) => (stderr += d));
+        child.on('error', (e) => resolve({ code: 127, stdout, stderr: e.message }));
+        child.on('close', (c) => resolve({ code: c ?? 1, stdout, stderr }));
+        child.stdin.end(opts.input ?? '');
+      }),
+    readFile: async (p) => {
+      try {
+        return await readFile(p, 'utf8');
+      } catch {
+        return null;
+      }
+    },
   });
   process.exitCode = code;
 }

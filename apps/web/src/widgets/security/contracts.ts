@@ -45,6 +45,8 @@ export interface ScannerStatus {
    * "not measured", never as zero.
    */
   validation_funnel: { proposed?: number; rejected?: number; created?: number } | null;
+  /** W27-32: why the CVE second opinion was not asked. Absent from older payloads. */
+  second_opinion_note?: string | null;
   open_findings: number;
   /** W20-21 (FND-52): when it runs on its own; absent from older payloads. */
   runs?: {
@@ -379,7 +381,7 @@ export function dependencyEmptyCopy(scanner: ScannerStatus | undefined): string 
 
 export const SCANNER_STATE_LABEL: Record<ScannerState, string> = {
   not_enabled: '○ not enabled — nothing has looked',
-  never_run: '· enabled, has never run',
+  never_run: '○ enabled, has never run',
   ok: '✓ ran clean',
   // A scan in flight has no result, and "ran clean" about one that has not
   // finished is a claim with nothing behind it. A checklist takes minutes.

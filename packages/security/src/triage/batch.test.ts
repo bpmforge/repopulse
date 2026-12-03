@@ -170,7 +170,7 @@ describe('packTriageBatch', () => {
     const plan = packTriageBatch([hitA(), hitB({ ruleId: 'other' }), hitB()], { maxHits: 4 });
     expect(plan.hits).toHaveLength(1);
     expect(plan.left).toHaveLength(2);
-    const many = Array.from({ length: 12 }, (_, i) => hitA({ dedupKey: `k${i}` }));
+    const many = Array.from({ length: TRIAGE_BATCH_MAX + 4 }, (_, i) => hitA({ dedupKey: `k${i}` }));
     expect(packTriageBatch(many, { maxHits: 50 }).hits).toHaveLength(TRIAGE_BATCH_MAX);
   });
 

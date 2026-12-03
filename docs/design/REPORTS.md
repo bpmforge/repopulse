@@ -32,16 +32,28 @@ Traces: FR-REPORTS-1..7, FR-METRICS-12/13/15, FR-INSIGHTS-2, NFR-9, P3/P4. Repor
 3. Dependency & secret signals (v1.x: manifest-diff heuristics from PR files; labeled heuristic)
 4. Egress audit summary (T3 calls: count, bytes, repos, initiators — from `egress_audit`, NFR-9)
 5. Finding lifecycle stats (mean time open→resolved, dismissal/false-positive rate)
+6. Compliance mapping (W30-19, §7): OWASP Top 10:2025, OWASP ASVS 4.0.3 and PCI DSS v4.0.1, each a summary and a table of open and fixed findings by requirement
 
 **Delivery/DORA (FR-REPORTS-5, MVP)** — repo set × window.
 1. Four DORA tiles + trends, **each footnoted with its heuristic basis** (FR-METRICS-12; MTTR renders "needs incident data")
 2. Cycle-time stages (M4) · 3. Release cadence (M11) · 4. Throughput trend · 5. Change-failure drill-down (the reverts/hotfixes counted, so the number is inspectable)
 
+**Repository Review (W30-17)** — exactly one repository (the API refuses none or several; not schedulable). Built only from stored findings (open or confirmed, active rules, first seen at or before the pin) and the AI register. **No grade (N-9)**: no health score, no score breakdown, no letter; counts and an order, each saying what it rests on. Assembler: `packages/reports/src/assembler/repo-review.ts`.
+1. The short answer (`review_answer`): open total, how many in the risk engine's act band, and plan step 1.
+2. By area (`review_areas`): Security, Performance, Model cost (`bpm-perf-ai-*` rules), Code health (everything else), AI slop — open, act band, raised by a model, first item. The area cell links to that area's Findings list (`rowHrefs`), the first item to its finding (`findingIdColumn`).
+3. Per area, the first three findings (`review_top_<area>`), or a no-data line saying none are open.
+4. AI in this repository (`review_ai_inventory`): the latest AI inventory at the pin, by kind, linking to the Security tab.
+5. The plan, in order (`review_plan`): ten steps, ordered by risk band, then area (security first), priced risk, severity, id. Each step is the recommendation's first sentence and links to its finding.
+Then the improvement-plan sections every report closes with (§5). No risk opener and no governance section: the areas table is the opener.
+
+Tables may carry `rowHrefs` (one app path or null per row) for rows that are a measure rather than one finding; the viewer links the row's first cell to it on the report's public base, and links nothing that is not an app path.
+
 ## 2. Data snapshot determinism (FR-REPORTS-1/7)
 
 ```ts
 interface ReportParams {           // stored with the report; "regenerate with same scope" reuses it
-  type: 'repo_health' | 'org_exec' | 'security_posture' | 'delivery_dora';
+  type: 'repo_health' | 'org_exec' | 'security_posture' | 'delivery_dora'
+      | 'code_health' | 'repo_review';  // reports_type_check, migration 0079
   workspaceId: string; repoIds: string[]; windowDays: 7 | 30 | 90 | 365;
   windowEnd: string;               // pinned at generation ("now" resolved once)
   snapshotAt: string;              // metric_snapshot computed_at high-watermark used — THE determinism pin
@@ -137,3 +149,40 @@ generate → poll ready → download → `pdf-parse` asserts section headings + 
 present and generation ≤30s (FR-REPORTS-6); byte-stability test regenerates from the same
 stored ReportData and diffs PDF bytes. Metrics (NFR-12): `report_generate_seconds` histogram,
 `report_failures_total{type}`, queue depth on the admin ops page.
+
+## 7. Compliance mapping (W30-19)
+
+The Security Posture pack maps findings to three frameworks
+(`packages/reports/src/compliance/`, assembler `assembler/compliance.ts`). Version
+`compliance.v1`.
+
+**The join is the CWE.** A finding's CWE is its rule's `metadata.cwe` (security packs in
+`packages/security/rulepacks/semgrep`, generated into `rule-cwe.data.ts`; a drift test fails
+when a pack changes without `pnpm --filter @repopulse/reports compliance:extract`). A leaked
+secret is CWE-798 and a vulnerable dependency CWE-1395, by class. A finding with no CWE is
+counted as "not mapped" in each framework's summary, never placed by title or guess.
+
+**Sources.**
+
+| Framework | Requirement → CWE table | Where it comes from |
+|---|---|---|
+| OWASP Top 10:2025 | each category's "List of Mapped CWEs" | OWASP's own pages (github.com/OWASP/Top10, 2025/docs/en), extracted verbatim |
+| OWASP ASVS 4.0.3 | the CWE column of the requirement table | OWASP's own CSV (github.com/OWASP/ASVS, tag v4.0.3). 4.0.3, not 5.0: ASVS 5.0 publishes no CWE mapping |
+| PCI DSS v4.0.1 | Repo Pulse's own reading | PCI publishes no CWE mapping. Requirement 6.2.4 is split into its five listed attack classes, plus 6.3.3 (patching known vulnerabilities), 8.6.2 (no hard-coded account passwords) and 4.2.1 (strong cryptography in transit). The report says it is our mapping, not the PCI SSC's |
+
+`extract-sources.ts` refetches both OWASP sources and rewrites `sources.data.ts` with the
+retrieval date; a new framework version means a new mapping version.
+
+**Statuses, per requirement.**
+- *open findings*: at least one open or confirmed finding maps to it (ids listed), plus those
+  resolved in the window.
+- *no open findings*: a scanner that checks one of its CWEs completed a run over the
+  repositories in scope (`scan_runs`, succeeded, by the pin; "semgrep (3 of 5)") and nothing it
+  raised is open. It is a statement about this scan, never a pass.
+- *not assessed*, with the reason: no rule Repo Pulse ships checks the CWEs it lists, it
+  lists none, or the scanners that check it have not completed a run here.
+
+Shadow-rule findings stay out, as everywhere in the pack. ASVS has 286 requirements, so its
+table lists the assessed ones and names the unassessed ones by chapter underneath. A rule in
+shadow still counts as checking its CWE: it ran, and its findings are held in trial.
+

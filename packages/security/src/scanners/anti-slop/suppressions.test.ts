@@ -121,7 +121,9 @@ describe('near misses count zero', () => {
 
   it('does not count `any` in a declaration file', () => {
     // Where an untyped library gets its types; `any` there is often honest.
-    expect(scanSuppressions('types/lib.d.ts', 'export declare const x: any;')?.hits).toEqual([]);
+    // W30-14: declaration files are non-production by the shared path rule, so
+    // the file is left out whole (it was read and counted zero before).
+    expect(scanSuppressions('types/lib.d.ts', 'export declare const x: any;')).toBeNull();
   });
 
   it('counts code lines, not comments or blanks', () => {

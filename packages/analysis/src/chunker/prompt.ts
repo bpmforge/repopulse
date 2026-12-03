@@ -3,6 +3,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { joinPromptParts, type Dimension, type PromptParts } from '../gateway/types.js';
 import { estimateTokens, type DiffChunk } from './index.js';
+import { languageAddenda } from './language-checklists.js';
+import { authorizationAddendum, type RouteFacts } from './authz.js';
 
 // Prompt assembly (W6-02, ANALYSIS_TIERS.md §2/§4).
 //
@@ -84,10 +86,25 @@ export function buildPromptParts(params: {
   prTitle: string;
   prBody: string | null;
   version?: string;
+  /** W22-05: the code map's routes and guards, by file. */
+  routeFacts?: RouteFacts;
 }): PromptParts {
   const version = params.version ?? CHECKLIST_VERSION;
+  // W22-04: the language checklists for the chunk's files, after the security one.
+  // W22-05: and the authorization checklist with the routes and guards the
+  // code map found, when a file in the chunk has a route.
+  const addenda =
+    params.dimension === 'security'
+      ? [
+          languageAddenda(params.chunk.paths),
+          authorizationAddendum(params.routeFacts, params.chunk.paths),
+        ]
+          .filter(Boolean)
+          .join('\n\n')
+      : '';
   const staticPart = [
     loadChecklist(params.dimension, version),
+    ...(addenda ? ['', addenda] : []),
     '',
     requiredJson(params.dimension),
   ].join('\n');
@@ -111,6 +128,7 @@ export function buildChunkPrompt(params: {
   prTitle: string;
   prBody: string | null;
   version?: string;
+  routeFacts?: RouteFacts;
 }): BuiltPrompt {
   const version = params.version ?? CHECKLIST_VERSION;
   const parts = buildPromptParts(params);

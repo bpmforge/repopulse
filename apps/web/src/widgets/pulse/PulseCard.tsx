@@ -84,7 +84,7 @@ export function PulseCard({ widget }: WidgetComponentProps) {
             );
           })}
         </ul>
-        <p className="text-xs text-fg-muted" data-testid="pulse-period">
+        <p className="text-sm text-fg-muted" data-testid="pulse-period">
           Over the last {period}; changes compare with{' '}
           {data?.compared_with ?? `the value ${period} earlier`}.
         </p>
@@ -92,7 +92,7 @@ export function PulseCard({ widget }: WidgetComponentProps) {
             narrate pass has actually run — a card that claimed a model wrote
             it when a template did would misrepresent where the words came
             from, which is the one thing an AI-card family must never do. */}
-        <p className="text-xs text-fg-muted" data-testid="pulse-provenance">
+        <p className="text-sm text-fg-muted" data-testid="pulse-provenance">
           {data?.provenance === 'narrated'
             ? 'Reworded by your local AI model; numbers computed from your warehouse'
             : 'computed from your warehouse'}

@@ -1,5 +1,6 @@
 import type { VexJustification } from '../validation/types.js';
 import type { ContextPacket } from './packet.js';
+import type { GraphContext } from './graph.js';
 
 // Evidence-fed triage of mechanical findings (W19-04, AI_LAYER.md).
 //
@@ -84,6 +85,12 @@ export interface TriageCandidate {
    * before packets existed.
    */
   packet?: ContextPacket | null;
+  /**
+   * W22-02 slice 2: what the code map knows about the flagged line (graph
+   * callers and callees, route and guard facts), read at triage time. Absent
+   * or null = no map, and the prompt is what it was before.
+   */
+  graph?: GraphContext | null;
   /** The price the finding was given; the sort key, taken rather than recomputed. */
   effectiveRisk: number;
 }

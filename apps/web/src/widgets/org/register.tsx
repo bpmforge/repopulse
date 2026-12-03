@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import {
   registerWidget,
   type WidgetComponentProps,
@@ -6,7 +7,6 @@ import { KpiRow } from './KpiRow.js';
 import { HealthTileGrid } from './HealthTileGrid.js';
 import { AttentionFeed } from './AttentionFeed.js';
 import { HotspotLeaderboard } from './HotspotLeaderboard.js';
-import { TopActionsCard } from './TopActionsCard.js';
 import { reposParam } from '../scopeRepos.js';
 
 // Registry entries for the Org Overview widgets (W4-21, R-D2).
@@ -31,6 +31,29 @@ function optionsOf(widget: WidgetComponentProps['widget']): {
   };
 }
 
+// W30-16: Decide, Fix first, Coverage — the Overview's first card. Loaded on
+// first use: the registry is in the entry chunk, and this card with its fix and
+// coverage panels pushed the initial JS over the 200 KB budget (Mac gate,
+// 2026-12-03).
+const DecisionsHome = lazy(() =>
+  import('./DecisionsHome.js').then((m) => ({ default: m.DecisionsHome })),
+);
+const TopActionsCard = lazy(() =>
+  import('./TopActionsCard.js').then((m) => ({ default: m.TopActionsCard })),
+);
+
+registerWidget({
+  type: 'decisions',
+  title: 'What needs you',
+  category: 'lists',
+  defaultSize: { w: 12, h: 2 },
+  component: ({ widget }) => (
+    <Suspense fallback={null}>
+      <DecisionsHome repos={reposParam(optionsOf(widget).search)} />
+    </Suspense>
+  ),
+});
+
 registerWidget({
   type: 'top-actions',
   title: 'Next actions',
@@ -42,7 +65,11 @@ registerWidget({
   // already imports this file, needs no edit: a saved view containing this type
   // resolves whether or not the org overview rendered first (W16-55).
   defaultSize: { w: 12, h: 2 },
-  component: ({ widget }) => <TopActionsCard search={optionsOf(widget).search} />,
+  component: ({ widget }) => (
+    <Suspense fallback={null}>
+      <TopActionsCard search={optionsOf(widget).search} />
+    </Suspense>
+  ),
 });
 
 registerWidget({

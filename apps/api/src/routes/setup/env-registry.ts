@@ -557,13 +557,43 @@ export const ENV_REGISTRY: readonly EnvVar[] = [
     default: 'on',
   },
   {
+    name: 'AI_HUNT_INTERVAL_HOURS',
+    scope: 'worker',
+    required: false,
+    purpose:
+      "After a repository's first look succeeds, the same AI pass hunts again after a later scan at most once in this many hours (W22-04), reading the files changed since the AI last read them, then files it never read, then files it read before the rolling window. 0 = the first look only. Same caps, egress rules and monthly call cap as the first look.",
+    ifWrong:
+      'Too low and a busy repository spends its monthly calls on the hunt; too high or 0 and new code is only reviewed when someone starts a pass.',
+    default: '24',
+  },
+  {
+    name: 'AI_HUNT_WINDOW_DAYS',
+    scope: 'worker',
+    required: false,
+    purpose:
+      "The AI hunt's rolling window (W22-04): a file the AI read within this many days and that has not changed since is not read again; older ones come due. 1 to 365.",
+    ifWrong:
+      'Too short and the hunt rereads unchanged files instead of new ones; too long and code read once is not looked at again for months.',
+    default: '30',
+  },
+  {
+    name: 'AI_HUNT_SKIP_LANGS',
+    scope: 'worker',
+    required: false,
+    purpose:
+      "Languages the first look and the AI hunt never read: a comma list of 'javascript', 'typescript' or extensions such as '.vue'; 'none' reads every language (W22-04). Passes a person starts are not affected.",
+    ifWrong:
+      'JavaScript and TypeScript are left out by default because on the staged benchmark the hunt there cost far more precision than it added recall; with them on, expect more AI findings a person dismisses.',
+    default: 'javascript,typescript',
+  },
+  {
     name: 'AI_QUICK_VERDICTS',
     scope: 'shared',
     required: false,
     purpose:
       "Short yes/no model calls (the CVE second opinion and the AI judge's verdicts on rule hits) ask the model for no long reasoning (reasoning_effort: none) (W25-19). Measured on LM Studio: one CVE check went from 125 s to 17 s with the same verdict. A model that rejects the field is asked again without it. 'off' sends every call with the model's default reasoning.",
     ifWrong:
-      "Off and a local reasoning model spends minutes thinking on each yes/no verdict, so CVE checks and the judge take hours on a one-slot host; on and a model whose verdicts need long reasoning may judge less carefully (compare on your model before relying on it).",
+      'Off and a local reasoning model spends minutes thinking on each yes/no verdict, so CVE checks and the judge take hours on a one-slot host; on and a model whose verdicts need long reasoning may judge less carefully (compare on your model before relying on it).',
     default: 'on',
   },
   {
@@ -617,14 +647,54 @@ export const ENV_REGISTRY: readonly EnvVar[] = [
     default: 'full',
   },
   {
+    name: 'AI_SMALL_REVIEW_TOKENS',
+    scope: 'worker',
+    required: false,
+    purpose:
+      "A pull request, commit-range or incremental review whose code is at most this many tokens (about 4 characters each) is read in ONE model call with every area's checklist, instead of one call per area (W30-10). 0 turns it off. Larger reviews are unchanged.",
+    ifWrong:
+      'Too high and a big review is crammed into one call, which a smaller model answers less thoroughly; 0 makes every small pull request cost one call per area (six on a typical change). Outside 0-100000 the default is used.',
+    default: '8000',
+  },
+  {
+    name: 'AI_JUDGE_SKIP_MIN_VERDICTS',
+    scope: 'shared',
+    required: false,
+    purpose:
+      'W30-21: how many AI judge verdicts a rule needs before its record can let its new hits skip the judge (see AI_JUDGE_SKIP_MIN_REAL). 10 to 100000. A skipped hit stays open and unverified, and its screen says why.',
+    ifWrong:
+      'Too low and a rule is trusted on a handful of answers; too high and the judge keeps spending time on rules it already agrees with. Outside 10-100000 the default is used.',
+    default: '50',
+  },
+  {
+    name: 'AI_JUDGE_SKIP_MIN_REAL',
+    scope: 'shared',
+    required: false,
+    purpose:
+      "W30-21: the least share of a rule's AI judge verdicts that were real (0.5 to 1) for its new hits to skip the judge, once it has AI_JUDGE_SKIP_MIN_VERDICTS. Verdicts a person dismissed count as not real. When the measured share falls below it, the rule is judged in full again.",
+    ifWrong:
+      'Too low and hits of a rule that is often wrong go unreviewed. Outside 0.5-1 the default is used.',
+    default: '0.95',
+  },
+  {
+    name: 'AI_JUDGE_SKIP_SAMPLE',
+    scope: 'shared',
+    required: false,
+    purpose:
+      'W30-21: one new hit in this many of a proven rule is still judged, so its record stays current. 1 turns skipping off (every hit is judged).',
+    ifWrong:
+      'Too high and a rule that got worse is noticed late; too low and little time is saved. Outside 1-1000 the default is used.',
+    default: '10',
+  },
+  {
     name: 'AI_JUDGE_BATCH_SIZE',
     scope: 'shared',
     required: false,
     purpose:
-      "Most rule hits of ONE rule the AI judge asks in one model call (W22-14), 1 to 8. Each hit still gets its own verdict, citations and evidence, checked against its own lines; a hit whose part of the answer is missing or fails the checklist is asked again alone. Fewer hits go in when the model's context window cannot hold them whole. 1 = one hit per call.",
+      "Most rule hits of ONE rule the AI judge asks in one model call (W22-14), 1 to 16. Unset: 16 on a local model (W30-32); on a hosted model the batch follows the routed model's context window (16 at 128k or more, 12 at 64k, 8 at 32k or unknown, else 4; W30-08). Set, it is the size on a local model and a cap on a hosted one. Each hit still gets its own verdict, citations and evidence, checked against its own lines; a hit whose part of the answer is missing or fails the checklist is asked again alone. Fewer hits go in when the model's context window cannot hold them whole. 1 = one hit per call.",
     ifWrong:
-      'Too low and a slow local model spends most of each run re-reading the same instructions (about 5 minutes a hit on a 27B model); too high and one call takes long enough to reach the model timeout (LMSTUDIO_REQUEST_TIMEOUT_MS), and a smaller model may mix up hits. Outside 1-8 the default is used.',
-    default: '4',
+      'Too low and a slow local model spends most of each run re-reading the same instructions (about 5 minutes a hit on a 27B model); too high and one call takes long enough to reach the model timeout (LMSTUDIO_REQUEST_TIMEOUT_MS), and a smaller model may mix up hits. Outside 1-16 the default is used.',
+    default: 'unset (16 local, by window hosted)',
   },
   {
     name: 'RECONCILE_CRON',

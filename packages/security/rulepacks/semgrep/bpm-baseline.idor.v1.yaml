@@ -1,0 +1,375 @@
+# bpm-rulepacks: baseline, missing authorization (IDOR) v1 (W22-05,
+# CLOSE_THE_LOOP.md).
+#
+# OUR OWN RULES, written for RepoPulse in the semgrep rule format the Opengrep
+# engine reads. Nothing here is copied, adapted or derived from the Semgrep
+# registry or from any benchmark.
+#
+# One shape per framework: a handler that loads, changes or deletes a record by
+# an id the caller chose (a path parameter or a request value) and never looks
+# at who is asking: no role or permission guard on it, no reference to the
+# signed-in user in it, and no owner in the lookup. Authentication alone does
+# not make it safe, which is the point of the class (OWASP A01): any signed-in
+# user can change the id. Each rule sees one file, so guards registered
+# elsewhere are not seen; that is why every rule ships in shadow mode and the
+# AI review (the authorization checklist) reads the route and guard facts.
+#
+# Every rule ships as a shadow-mode candidate (`metadata.lifecycle: candidate`).
+rules:
+  - id: bpm-idor-express
+    mode: taint
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      An Express handler loads or changes a record by an id from the URL (req.params) and never looks at who is asking: no middleware on the route, no req.user in the handler, no owner in the query. Any caller who can reach it can read or change another user's record by changing the id. Filter the lookup by the signed-in user, or check the record's owner before using it.
+    metadata:
+      category: security
+      cwe: 'CWE-639: Authorization Bypass Through User-Controlled Key'
+      owasp: 'A01:2021 Broken Access Control'
+      yields: ['data-read', 'authz-gap:idor']
+      lifecycle: candidate
+      provenance: written for RepoPulse; not derived from any registry pack
+      limitation: >-
+        Sees one file. Middleware registered elsewhere (app.use, a router mounted behind a guard) is not seen, so an authenticated route is still reported when it lacks an ownership check; that is the IDOR case, but a role guard applied elsewhere is a false positive.
+    paths:
+      exclude:
+        - '*.test.*'
+        - '*.spec.*'
+        - '**/test/**'
+        - '**/tests/**'
+        - '**/__tests__/**'
+    pattern-sources:
+      - patterns:
+          - pattern-inside: |
+              ($REQ, $RES, ...) => { ... }
+          - pattern: $REQ.params
+      - patterns:
+          - pattern-inside: |
+              function $F($REQ, $RES, ...) { ... }
+          - pattern: $REQ.params
+    pattern-sinks:
+      - patterns:
+          - pattern: $MODEL.$FIND(...)
+          - metavariable-regex:
+              metavariable: $FIND
+              regex: ^(findById|findByPk|findOne|findUnique|findFirst|findOneBy|findByIdAndUpdate|findByIdAndDelete|findOneAndUpdate|findOneAndDelete|destroy|deleteOne|updateOne)$
+          - pattern-not: $MODEL.$FIND(..., <... $U.user ...>, ...)
+          # An owner key in the lookup (Sequelize/Prisma/Mongoose where
+          # clauses): { id, UserId: ... } is already scoped to a user.
+          - pattern-not-regex: '(?i)\b(user_?id|owner_?id|owner|account_?id|tenant_?id)\s*:'
+          - pattern-not-inside: |
+              ($REQ, $RES, ...) => {
+                ...
+                <... $REQ.user ...>;
+                ...
+              }
+          - pattern-not-inside: |
+              async ($REQ, $RES, ...) => {
+                ...
+                <... $REQ.user ...>;
+                ...
+              }
+          - pattern-not-inside: |
+              $APP.$M("$P", ..., $MW, ($REQ, $RES, ...) => { ... })
+
+  - id: bpm-idor-spring
+    languages: [java]
+    severity: WARNING
+    message: >-
+      A Spring handler looks a record up by a @PathVariable id with no @PreAuthorize, @Secured or @RolesAllowed on the method or class and no Principal, Authentication or @AuthenticationPrincipal parameter, so nothing ties the record to the caller. Any caller can fetch or delete another user's record by changing the id. Query by id and owner, or check the owner first.
+    metadata:
+      category: security
+      cwe: 'CWE-639: Authorization Bypass Through User-Controlled Key'
+      owasp: 'A01:2021 Broken Access Control'
+      yields: ['data-read', 'authz-gap:idor']
+      lifecycle: candidate
+      provenance: written for RepoPulse; not derived from any registry pack
+      limitation: >-
+        A security filter chain configured elsewhere (HttpSecurity) is not seen; an ownership check made inside a service the handler calls is not seen either.
+    paths:
+      exclude:
+        - '**/src/test/**'
+        - '*Test.java'
+        - '*Tests.java'
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              $RET $M(..., @PathVariable $T $ID, ...) { ... }
+          - pattern-inside: |
+              $RET $M(..., @PathVariable(...) $T $ID, ...) { ... }
+      - pattern: $REPO.$FIND(..., $ID, ...)
+      - metavariable-regex:
+          metavariable: $FIND
+          regex: ^(findById|getById|getReferenceById|getOne|findOne|deleteById|existsById)$
+      - pattern-not-inside: |
+          @PreAuthorize(...)
+          $RET $M(...) { ... }
+      - pattern-not-inside: |
+          @Secured(...)
+          $RET $M(...) { ... }
+      - pattern-not-inside: |
+          @RolesAllowed(...)
+          $RET $M(...) { ... }
+      - pattern-not-inside: |
+          @PreAuthorize(...)
+          class $C { ... }
+      - pattern-not-inside: |
+          @Secured(...)
+          class $C { ... }
+      - pattern-not-inside: |
+          $RET $M(..., Principal $P, ...) { ... }
+      - pattern-not-inside: |
+          $RET $M(..., Authentication $P, ...) { ... }
+      - pattern-not-inside: |
+          $RET $M(..., @AuthenticationPrincipal $T2 $P, ...) { ... }
+
+  - id: bpm-idor-python
+    languages: [python]
+    severity: WARNING
+    message: >-
+      A Django or Flask view loads a record by an id from the URL and never refers to request.user or current_user, and has no permission decorator. login_required alone is not enough: any signed-in user can open another user's record by changing the id. Filter by the user (get_object_or_404(Model, pk=pk, owner=request.user)) or check the owner.
+    metadata:
+      category: security
+      cwe: 'CWE-639: Authorization Bypass Through User-Controlled Key'
+      owasp: 'A01:2021 Broken Access Control'
+      yields: ['data-read', 'authz-gap:idor']
+      lifecycle: candidate
+      provenance: written for RepoPulse; not derived from any registry pack
+      limitation: >-
+        Function views only; class-based views and Django REST Framework permission classes are not read. An ownership check inside a helper the view calls is not seen.
+    paths:
+      exclude:
+        - 'test_*.py'
+        - '*_test.py'
+        - '**/tests/**'
+        - '**/test/**'
+    patterns:
+      # A view: a Django function view (its first parameter is the request)
+      # or a function under a Flask route decorator. Repository and service
+      # methods take ids too and are not entry points.
+      - pattern-either:
+          - patterns:
+              - pattern-inside: |
+                  def $VIEW($REQ, ..., $ID, ...):
+                    ...
+              - metavariable-regex:
+                  metavariable: $REQ
+                  regex: ^(request|req)$
+          - pattern-inside: |
+              @$APP.route(...)
+              def $VIEW(..., $ID, ...):
+                ...
+          - pattern-inside: |
+              @$APP.$VERB(...)
+              def $VIEW(..., $ID, ...):
+                ...
+      - metavariable-regex:
+          metavariable: $ID
+          regex: (?i)^(pk|id|uuid|[a-z_]*_(id|pk|uuid))$
+      - pattern-either:
+          - pattern: $M.objects.get(..., $K=$ID, ...)
+          - pattern: $M.objects.filter(..., $K=$ID, ...)
+          - pattern: get_object_or_404($M, ..., $K=$ID, ...)
+          - pattern: $M.query.get($ID)
+          - pattern: $M.query.get_or_404($ID)
+          - pattern: $M.query.filter_by(..., $K=$ID, ...)
+          - pattern: $DB.session.get($M, $ID)
+          - pattern: $DB.get_or_404($M, $ID)
+      - pattern-not: get_object_or_404(..., $K2=<... $R.user ...>, ...)
+      - pattern-not: $M.objects.$Q(..., $K2=<... $R.user ...>, ...)
+      - pattern-not-inside: |
+          @permission_required(...)
+          def $VIEW(...):
+            ...
+      - pattern-not-inside: |
+          @user_passes_test(...)
+          def $VIEW(...):
+            ...
+      - pattern-not-inside: |
+          @staff_member_required
+          def $VIEW(...):
+            ...
+      - pattern-not-inside: |
+          @roles_required(...)
+          def $VIEW(...):
+            ...
+      - pattern-not-inside: |
+          @admin_required
+          def $VIEW(...):
+            ...
+      - pattern-not-inside: |
+          def $VIEW(...):
+            ...
+            <... $R.user ...>
+            ...
+      - pattern-not-inside: |
+          def $VIEW(...):
+            ...
+            <... current_user ...>
+            ...
+
+  - id: bpm-idor-rails
+    languages: [ruby]
+    severity: WARNING
+    message: >-
+      A Rails controller action loads a record with Model.find(params[...]) from the whole table, not through current_user, and the action never calls authorize (Pundit) and the controller has no load_and_authorize_resource or verify_authorized. Any signed-in user can open another user's record by changing the id. Use current_user.records.find(params[:id]) or authorize the record.
+    metadata:
+      category: security
+      cwe: 'CWE-639: Authorization Bypass Through User-Controlled Key'
+      owasp: 'A01:2021 Broken Access Control'
+      yields: ['data-read', 'authz-gap:idor']
+      lifecycle: candidate
+      provenance: written for RepoPulse; not derived from any registry pack
+      limitation: >-
+        before_action callbacks that check ownership are not followed; a scoped finder defined on the model is not recognised.
+    paths:
+      exclude:
+        - '*_spec.rb'
+        - '*_test.rb'
+        - '**/spec/**'
+        - '**/test/**'
+    patterns:
+      - pattern-inside: |
+          class $C < $BASE
+            ...
+          end
+      - pattern-inside: |
+          def $ACTION
+            ...
+          end
+      - pattern-either:
+          - pattern: $M.find(<... params ...>)
+          - pattern: '$M.find_by($K: <... params ...>)'
+          - pattern: '$M.find_by!($K: <... params ...>)'
+      - metavariable-regex:
+          metavariable: $M
+          regex: ^[A-Z][A-Za-z0-9_:]*$
+      - pattern-not-inside: |
+          def $ACTION
+            ...
+            authorize ...
+            ...
+          end
+      - pattern-not-inside: |
+          def $ACTION
+            ...
+            <... current_user ...>
+            ...
+          end
+      - pattern-not-inside: |
+          class $C < $BASE
+            ...
+            load_and_authorize_resource ...
+            ...
+          end
+      - pattern-not-inside: |
+          class $C < $BASE
+            ...
+            after_action :verify_authorized ...
+            ...
+          end
+
+  - id: bpm-idor-gin
+    mode: taint
+    languages: [go]
+    severity: WARNING
+    message: >-
+      A Gin handler passes an id from the URL or query string (c.Param, c.Query) to a GORM lookup or delete and never reads the caller from the context (c.Get, c.MustGet, c.GetString). Any caller can reach another user's record by changing the id. Scope the query by the user's id from the context.
+    metadata:
+      category: security
+      cwe: 'CWE-639: Authorization Bypass Through User-Controlled Key'
+      owasp: 'A01:2021 Broken Access Control'
+      yields: ['data-read', 'authz-gap:idor']
+      lifecycle: candidate
+      provenance: written for RepoPulse; not derived from any registry pack
+      limitation: >-
+        Group middleware that checks ownership is not seen; a lookup through a repository helper in another file is not followed.
+    paths:
+      exclude:
+        - '*_test.go'
+    pattern-sources:
+      - patterns:
+          - pattern-either:
+              - pattern: $C.Param(...)
+              - pattern: $C.Query(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $DB.First($DST, $ID, ...)
+              - pattern: $DB.Find($DST, $ID, ...)
+              - pattern: $DB.Take($DST, $ID, ...)
+              - pattern: $DB.Delete($DST, $ID, ...)
+          - focus-metavariable: $ID
+          - pattern-not-inside: |
+              func $F($C *gin.Context) {
+                ...
+                $V := $C.GetString(...)
+                ...
+              }
+          - pattern-not-inside: |
+              func $F($C *gin.Context) {
+                ...
+                $V := $C.MustGet(...)
+                ...
+              }
+          - pattern-not-inside: |
+              func $F($C *gin.Context) {
+                ...
+                $V, $OK := $C.Get(...)
+                ...
+              }
+
+  - id: bpm-idor-aspnet
+    languages: [csharp]
+    severity: WARNING
+    message: >-
+      An ASP.NET action looks a record up by an id parameter (Find, FindAsync, FirstOrDefault on the id) with no [Authorize] naming roles or a policy on the action or controller and no use of User in the action. Any caller can reach another user's record by changing the id. Filter by the signed-in user's id, or use resource-based authorization.
+    metadata:
+      category: security
+      cwe: 'CWE-639: Authorization Bypass Through User-Controlled Key'
+      owasp: 'A01:2021 Broken Access Control'
+      yields: ['data-read', 'authz-gap:idor']
+      lifecycle: candidate
+      provenance: written for RepoPulse; not derived from any registry pack
+      limitation: >-
+        A global authorization filter or policy configured in Program.cs is not seen; a check in a service the action calls is not followed.
+    paths:
+      exclude:
+        - '*Tests.cs'
+        - '*Test.cs'
+        - '**/tests/**'
+        - '**/Tests/**'
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              [$VERB(...)]
+              public $RET $M(..., $T $ID, ...) { ... }
+          - pattern-inside: |
+              [$VERB]
+              public $RET $M(..., $T $ID, ...) { ... }
+      - metavariable-regex:
+          metavariable: $VERB
+          regex: ^Http(Get|Post|Put|Patch|Delete)$
+      - metavariable-regex:
+          metavariable: $ID
+          regex: (?i)^(id|[a-z]*id)$
+      - pattern-either:
+          - pattern: $SET.Find($ID)
+          - pattern: $SET.FindAsync($ID)
+          - patterns:
+              - pattern: $SET.$FIRST($X => <... $ID ...>)
+              - metavariable-regex:
+                  metavariable: $FIRST
+                  regex: ^(First|FirstOrDefault|Single|SingleOrDefault)(Async)?$
+      - pattern-not-inside: |
+          [Authorize(...)]
+          public $RET $M(...) { ... }
+      - pattern-not-inside: |
+          [Authorize(...)]
+          class $C { ... }
+      - pattern-not-inside: |
+          public $RET $M(...) {
+            ...
+            <... User ...>;
+            ...
+          }

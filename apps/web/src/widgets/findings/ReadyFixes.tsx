@@ -1,4 +1,5 @@
 import { ErrorNote } from '../../components/index.js';
+import { proofOf, type ProofView } from './VerifiedFix.js';
 import { useApiQuery } from '../../api/useApiQuery.js';
 import { FindingSeverityBadge } from './FindingSeverity.js';
 
@@ -27,12 +28,22 @@ export interface ReadyFix {
   repo: { id: number; name: string };
   commit_sha: string;
   model_id: string | null;
-  drafted_by: 'auto' | 'person';
+  drafted_by: 'auto' | 'person' | 'agent';
   finished_at: string | null;
+  /** W30-23: how far the fix was proven, in words. */
+  proof?: ProofView;
 }
 
 export interface ReadyFixesResponse {
   items: ReadyFix[];
+}
+
+/** The ready fixes for the list's repositories; shared with Findings' notice line (W28-04). */
+export function useReadyFixes(repos?: string) {
+  return useApiQuery<ReadyFixesResponse>({
+    endpoint: '/patches/ready',
+    ...(repos ? { query: { repo_id: repos } } : {}),
+  });
 }
 
 export function ReadyFixes({
@@ -43,10 +54,7 @@ export function ReadyFixes({
   repos?: string | undefined;
   onOpen: (findingId: number) => void;
 }) {
-  const { data, error } = useApiQuery<ReadyFixesResponse>({
-    endpoint: '/patches/ready',
-    ...(repos ? { query: { repo_id: repos } } : {}),
-  });
+  const { data, error } = useReadyFixes(repos);
   if (error) return <ErrorNote error={error} testId="ready-fixes-error" />;
   const items = data?.items ?? [];
   if (items.length === 0) return null;
@@ -60,14 +68,15 @@ export function ReadyFixes({
       <h2 id="ready-fixes-heading" className="text-sm font-medium text-fg">
         Fixes ready to apply ({items.length})
       </h2>
-      <p className="mt-1 text-xs text-fg-muted">
-        Each fix was applied to the scanned commit and re-scanned: the finding cleared and nothing
-        new fired. Open one to copy or download the patch and apply it with your own tools; Repo
-        Pulse does not change your repository.
+      <p className="mt-1 text-sm text-fg-muted">
+        Each fix was applied to the scanned commit and re-scanned, and each says how far it was
+        proven: &ldquo;rule no longer matches&rdquo; means the finding cleared and nothing new
+        fired, with no build or tests run. Open one to copy or download the patch and apply it with
+        your own tools; Repo Pulse does not change your repository.
       </p>
       <ul className="mt-2 divide-y divide-border">
         {items.map((f) => (
-          <li key={f.patch_id} className="flex flex-wrap items-center gap-2 py-1.5 text-sm">
+          <li key={f.patch_id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
             <FindingSeverityBadge severity={f.severity} />
             <button
               type="button"
@@ -82,6 +91,13 @@ export function ReadyFixes({
               {f.line_start !== null ? `:${f.line_start}` : ''}
             </span>
             <span className="text-xs text-fg-muted">{f.repo.name}</span>
+            <span
+              className="text-xs text-fg"
+              data-testid={`ready-fix-proof-${f.finding_id}`}
+              data-proof-level={proofOf(f).level}
+            >
+              Fix: {proofOf(f).label.toLowerCase()}
+            </span>
             {f.verify_status === 'confirmed' ? (
               <span className="text-xs text-fg-muted">AI-confirmed</span>
             ) : null}
@@ -91,6 +107,13 @@ export function ReadyFixes({
                 data-testid={`ready-fix-auto-${f.finding_id}`}
               >
                 drafted after the scan
+              </span>
+            ) : f.drafted_by === 'agent' ? (
+              <span
+                className="text-xs text-fg-muted"
+                data-testid={`ready-fix-agent-${f.finding_id}`}
+              >
+                submitted by a coding agent
               </span>
             ) : null}
           </li>

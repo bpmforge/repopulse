@@ -123,7 +123,9 @@ export class RedisSessionStore {
           typeof session.createdAt === 'number' &&
           Date.now() - session.createdAt > this.absoluteLifetimeMs
         ) {
-          this.redis.del(this.key(sessionId)).catch(() => {});
+          this.redis.del(this.key(sessionId)).catch(() => {
+            /* best effort: the expired session is already refused, and its key expires on its own TTL */
+          });
           callback(null, null);
           return;
         }

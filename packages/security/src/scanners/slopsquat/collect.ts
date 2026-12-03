@@ -9,6 +9,7 @@ import {
   type ManifestRead,
 } from './manifests.js';
 import { normalizePackageName, type SlopEcosystem } from './names.js';
+import { pathRule } from '@repopulse/shared';
 
 // Everything the detector needs from one source tree (W21-05): declarations
 // with lines, lockfile evidence per directory, the repository's own npm
@@ -29,7 +30,7 @@ export interface CollectedTree {
  * Test-fixture trees: manifests nobody installs, written to exercise a parser
  * (this repository's own fixtures declare hallucinated packages on purpose).
  */
-export const FIXTURE_SEGMENT = /(^|\/)(fixtures|__fixtures__|testdata|test-fixtures)\//;
+export const FIXTURE_SEGMENT = pathRule(['fixture']);
 
 const WANTED = new RegExp(`${DECLARING_MANIFEST.source}|${RESOLVING_LOCKFILE.source}|^\\.npmrc$`);
 

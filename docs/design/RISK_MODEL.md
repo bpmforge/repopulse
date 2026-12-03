@@ -89,6 +89,37 @@ members from the chainer's `yields.dimensions`; a cluster whose members are
 unknown keeps the override, so an unread cluster is never quietly discounted.
 Scores stamped v3 still reproduce under `RISK_MODEL_V3`.
 
+### 2c. risk_model.v5 (2026-12-02) — the repository's exposure tag (W30-18)
+
+The same SQL injection matters more in a service on the internet than in a
+batch job behind the firewall, and less again in code that is not deployed at
+all. Nothing in a scan can tell which; the person who runs the code can. Each
+repository can carry one tag (`repos.exposure`, migration 0082), set on the
+Security tab ("Where this code runs", admins) or by
+`PUT /api/v1/repos/:id/exposure` with `{ "exposure": "internet_facing" |
+"internal" | "not_deployed" | null }`. `GET /api/v1/repos/:id` returns it.
+
+The tag multiplies X for every finding in the repository, dependency findings
+included (`RISK_MODEL_V5.repoExposure`):
+
+| Tag | X multiplier |
+|---|--:|
+| `internet_facing` | 1.0 |
+| `internal` | 0.7 |
+| `not_deployed` | 0.4 |
+| not tagged (null) | 1 (v4 exactly) |
+
+Internet-facing is the top of the range, so a tag never raises a score above
+what v4 gave it. An untagged repository prices exactly as v4: same score, same
+band, same `risk_factors.inputs` (the two new inputs, `repo_exposure` and
+`repo_exposure_multiplier`, appear only when a tag was applied). The overrides
+(KEV, verified secret, malicious package, chain, security compound) still go
+straight to "act": a live credential is live wherever the code runs. Changing
+the tag queues the same reprice job a scan triggers, so scores move within
+minutes; with no job queue the nightly reprice applies it. Every change is
+audited (`repo.exposure_set`). Scores stamped v4 still reproduce under
+`RISK_MODEL_V4`.
+
 **Honesty rules (carried from D10/metrics):** decomposition
 `{H, L, X, inputs, model_version}` persisted per finding (`risk_factors`) and
 served by the API — the UI popover shows the arithmetic; raw `severity` renders

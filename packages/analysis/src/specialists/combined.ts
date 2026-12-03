@@ -1,5 +1,7 @@
 import { estimateTokens, type ChunkBudget, type DiffChunk } from '../chunker/index.js';
 import { loadChecklist } from '../chunker/prompt.js';
+import { languageAddenda } from '../chunker/language-checklists.js';
+import { authorizationAddendum, type RouteFacts } from '../chunker/authz.js';
 import type { Dimension } from '../gateway/types.js';
 import type { Specialist } from './registry.js';
 
@@ -95,6 +97,8 @@ export function buildCombinedPrompt(params: {
    * files. A checklist absent from the map covers every file in the chunk.
    */
   scope?: ReadonlyMap<Dimension, readonly string[]>;
+  /** W22-05: the code map's routes and guards, by file. */
+  routeFacts?: RouteFacts;
 }): { text: string; tokens: number } {
   const dims = params.specialists.map((s) => s.dimension);
   const scoped = params.specialists
@@ -126,10 +130,32 @@ export function buildCombinedPrompt(params: {
     '',
     ...scopeLines,
     combinedChecklists(params.specialists),
+    ...securityAddenda(params),
     '',
     requiredJson(dims),
   ].join('\n');
   return { text, tokens: estimateTokens(text) };
+}
+
+/**
+ * W22-04: the language checklists for the files the security checklist covers
+ * in this chunk, right after the checklists; none when security is not asked.
+ */
+function securityAddenda(params: {
+  specialists: readonly Specialist[];
+  chunk: DiffChunk;
+  scope?: ReadonlyMap<Dimension, readonly string[]>;
+  routeFacts?: RouteFacts;
+}): string[] {
+  if (!params.specialists.some((s) => s.dimension === 'security')) return [];
+  const paths = params.scope?.get('security') ?? params.chunk.paths;
+  const out: string[] = [];
+  const lang = languageAddenda(paths);
+  if (lang) out.push('', `## Checklist: security, by language\n\n${lang}`);
+  // W22-05: the authorization review, with the code map's routes and guards.
+  const authz = authorizationAddendum(params.routeFacts, paths);
+  if (authz) out.push('', `## Checklist: security, authorization\n\n${authz}`);
+  return out;
 }
 
 const ALIASES: Record<string, Dimension> = {

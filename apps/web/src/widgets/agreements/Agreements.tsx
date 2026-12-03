@@ -256,7 +256,7 @@ export function Agreements({ readOnly = false }: { readOnly?: boolean } = {}) {
           </label>
           <button
             type="button"
-            className="rounded-md btn-primary px-3 py-1.5 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-md btn-primary text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-10 px-3"
             data-testid="agreement-create"
             disabled={create.isPending}
             onClick={() => {
@@ -287,11 +287,11 @@ export function Agreements({ readOnly = false }: { readOnly?: boolean } = {}) {
         </div>
         {/* W20-17 (UX_TODO ADM-14): what a blank value means, and why Add
             refused. Both were silent. */}
-        <p id="agreement-default" className="mt-2 text-xs text-fg-muted">
+        <p id="agreement-default" className="mt-2 text-sm text-fg-muted">
           Leave the value blank to use the default ({chosen.placeholder} {chosen.unit}).
         </p>
         {problem && (
-          <p className="mt-1 text-xs text-crit" role="alert" data-testid="agreement-problem">
+          <p className="mt-1 text-sm text-crit" role="alert" data-testid="agreement-problem">
             {problem}
           </p>
         )}
@@ -368,7 +368,7 @@ function AgreementItem({
         )}
         <span className="text-xs text-fg-faint">last {a.window_days}d</span>
       </div>
-      <p className="mt-0.5 text-xs text-fg-muted" data-testid={`agreement-scope-${a.id}`}>
+      <p className="mt-1 text-sm text-fg-muted" data-testid={`agreement-scope-${a.id}`}>
         {appliesToText(a)}
       </p>
 
@@ -383,7 +383,7 @@ function AgreementItem({
                 <input
                   type="number"
                   step="any"
-                  className="w-24 panel px-2 py-0.5 text-sm"
+                  className="w-24 panel px-2 py-1 text-sm"
                   data-testid={`agreement-edit-value-${a.id}`}
                   placeholder={String(meta.placeholder)}
                   value={draft}
@@ -479,7 +479,7 @@ function AgreementItem({
         </div>
       )}
       {problem && (
-        <p className="mt-1 text-xs text-crit" role="alert">
+        <p className="mt-1 text-sm text-crit" role="alert">
           {problem}
         </p>
       )}
@@ -516,7 +516,7 @@ function AgreementItem({
           ))}
         </ul>
       ) : (
-        <p className="mt-1 text-xs text-fg-muted">
+        <p className="mt-1 text-sm text-fg-muted">
           No pull request breached this agreement in the window.
         </p>
       )}
@@ -536,7 +536,7 @@ function AggregateChecks({ agreement: a }: { agreement: Agreement }) {
   const breaking = checks.filter((c) => c.breached === true);
   return (
     <div className="mt-2 flex flex-col gap-1" data-testid={`agreement-checks-${a.id}`}>
-      <p className="text-xs text-fg-muted">
+      <p className="text-sm text-fg-muted">
         Judged per repository against its current metric (last {a.window_days} days): {measured}{' '}
         measured
         {unmeasured > 0 ? `, ${unmeasured} not measured yet` : ''}.
@@ -562,7 +562,7 @@ function AggregateChecks({ agreement: a }: { agreement: Agreement }) {
         </ul>
       )}
       {breaking.length === 0 && measured > 0 && (
-        <p className="text-xs text-fg-muted">Every measured repository keeps this agreement.</p>
+        <p className="text-sm text-fg-muted">Every measured repository keeps this agreement.</p>
       )}
     </div>
   );

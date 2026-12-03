@@ -12,6 +12,13 @@ import { snapshotForScan } from '../snapshot/fetch.js';
 import { readSnapshotSources, type SourceFile } from '../snapshot/sources.js';
 import { MAX_DIFF_BYTES, PatchRejectedError, validateAndApply } from './diff.js';
 import { buildPatchPrompt, extractNoSafeFix, PATCH_PROMPT_VERSION } from './prompt.js';
+import {
+  runSecondCheck,
+  SECOND_CHECK_PROMPT_VERSION,
+  type SecondCheckAsk,
+  type SecondCheckResult,
+} from './second-check.js';
+import { extractTest } from './fix-test.js';
 import { productionRunners } from './runners.js';
 import { resolvePatchTarget } from './target.js';
 import { safeJoin, verifyPatch, type FileRuleRunner } from './verify.js';
@@ -50,6 +57,18 @@ export interface PatchDraftDeps {
    * `patch_draft`; W22-09's after-judge drafting passes `ai-fix`.
    */
   initiator?: string;
+  /**
+   * W30-03: a diff a coding agent wrote (MCP verify_fix). No model is asked:
+   * this diff goes through the same shape check, guards and before/after
+   * re-scan a drafted one does. The row must be an `agent` row.
+   */
+  submittedDiff?: string;
+  /**
+   * W30-24: asks a model that did not draft the patch whether the weakness is
+   * still there, after the re-scan passes. Absent: the fix stays at the first
+   * proof level and its second-check record says no second model was available.
+   */
+  secondCheck?: SecondCheckAsk;
 }
 
 export interface PatchDraftResult {
@@ -155,7 +174,15 @@ export async function runPatchDraft(deps: PatchDraftDeps): Promise<PatchDraftRes
   const target = await resolvePatchTarget(db, deps.workspaceId, row.findingId);
   if (!target.ok) return finish({ status: 'failed', code: target.code, reason: target.reason });
 
-  if (!deps.gateway) {
+  const submitted = deps.submittedDiff;
+  if (submitted !== undefined && row.source !== 'agent') {
+    return finish({
+      status: 'failed',
+      code: 'wrong_source',
+      reason: 'A submitted diff is only checked on a row recorded as submitted from outside.',
+    });
+  }
+  if (submitted === undefined && !deps.gateway) {
     return finish({
       status: 'failed',
       code: 'no_gateway',
@@ -171,6 +198,13 @@ export async function runPatchDraft(deps: PatchDraftDeps): Promise<PatchDraftRes
     });
   }
   const gateway = deps.gateway;
+  const draft = async (
+    prompt: Parameters<AnalysisGateway['complete']>[0],
+    opts: Parameters<AnalysisGateway['complete']>[1],
+  ) =>
+    submitted !== undefined
+      ? { text: submitted, model: null, tokensIn: null, tokensOut: null }
+      : gateway!.complete(prompt, opts);
   const runners = deps.runners ?? productionRunners();
 
   try {
@@ -179,7 +213,7 @@ export async function runPatchDraft(deps: PatchDraftDeps): Promise<PatchDraftRes
       { repoId: row.repoId, commitSha: row.commitSha, file: target.file },
       async (view) => {
         const prompt = buildPatchPrompt(target, view.source);
-        const completion = await gateway.complete(prompt, {
+        const completion = await draft(prompt, {
           tier: row.tier === 3 ? 'T3' : 'T2',
           maxTokens: 45_000,
           temperature: 0,
@@ -201,7 +235,8 @@ export async function runPatchDraft(deps: PatchDraftDeps): Promise<PatchDraftRes
         });
         const drafted = {
           modelId: completion.model,
-          promptVersion: PATCH_PROMPT_VERSION,
+          // W30-03: an agent's diff had no prompt and no model of ours.
+          promptVersion: submitted !== undefined ? null : PATCH_PROMPT_VERSION,
           tokensIn: completion.tokensIn,
           tokensOut: completion.tokensOut,
         };
@@ -210,7 +245,7 @@ export async function runPatchDraft(deps: PatchDraftDeps): Promise<PatchDraftRes
         // rule would remove or weaken error handling, the model says so
         // instead of drafting. That is a verdict like a rejected draft (the
         // after-judge loop does not ask again); there is no diff to keep.
-        const noSafeFix = extractNoSafeFix(completion.text);
+        const noSafeFix = submitted !== undefined ? null : extractNoSafeFix(completion.text);
         if (noSafeFix !== null) {
           return finish(
             {
@@ -239,6 +274,7 @@ export async function runPatchDraft(deps: PatchDraftDeps): Promise<PatchDraftRes
           );
         }
 
+        const test = submitted !== undefined ? null : extractTest(completion.text, target.file);
         const verdict = await verifyPatch({
           target: {
             dedupKey: row.targetDedupKey,
@@ -261,12 +297,54 @@ export async function runPatchDraft(deps: PatchDraftDeps): Promise<PatchDraftRes
           applied.notes.length > 0
             ? `${verdict.reason} Applied by content: ${applied.notes.join(' ')}`
             : verdict.reason;
+        // W30-24: a kept fix gets a second, independent check: other rules of
+        // the same weakness class, then a model that did not draft it. Its
+        // answer sets the proof level only; it never rejects or deletes the fix.
+        const second =
+          verdict.status === 'verified'
+            ? await runSecondCheck({
+                target: {
+                  dedupKey: row.targetDedupKey,
+                  scannerKey: target.scannerKey,
+                  ruleId: target.ruleId,
+                  file: target.file,
+                },
+                title: target.title,
+                before: verdict.hits.before,
+                after: verdict.hits.after,
+                diff: applied.canonicalDiff,
+                patchedSource: applied.after,
+                drafterModel: completion.model,
+                ask: deps.secondCheck,
+              }).catch((err: unknown): SecondCheckResult => ({
+                proofLevel: 'rule_cleared',
+                record: {
+                  status: 'not_run',
+                  cwe: null,
+                  same_class: [],
+                  drafter_model: completion.model,
+                  checker_model: null,
+                  checker_connection: null,
+                  reason: `The second check could not be made: ${err instanceof Error ? err.message.slice(0, 300) : String(err)}`,
+                  prompt_version: SECOND_CHECK_PROMPT_VERSION,
+                },
+              }))
+            : null;
         return finish(
           { status: verdict.status, code: verdict.code, reason },
           {
             ...drafted,
             diff: applied.canonicalDiff,
             verificationRuns: verdict.runs as unknown as Record<string, unknown>[],
+            // W30-23: what the re-scan proves, named; never a bare "verified".
+            // W30-24: raised to second_check only when the second check agrees.
+            proofLevel: second?.proofLevel ?? null,
+            secondCheck: (second?.record ?? null) as Record<string, unknown> | null,
+            // W30-25: the test the model wrote beside its fix, kept as a
+            // new-file diff for the customer's CI. Never run here (N-2).
+            ...(verdict.status === 'verified' && test?.ok
+              ? { testPath: test.path, testDiff: test.diff }
+              : {}),
           },
         );
       },

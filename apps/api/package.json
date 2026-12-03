@@ -16,6 +16,7 @@
     "@fastify/helmet": "^13.1.0",
     "@fastify/rate-limit": "^11.1.0",
     "@fastify/swagger": "^9.9.2",
+    "@modelcontextprotocol/sdk": "1.32.2",
     "@repopulse/analysis": "workspace:*",
     "@repopulse/auth": "workspace:*",
     "@repopulse/forge": "workspace:^",

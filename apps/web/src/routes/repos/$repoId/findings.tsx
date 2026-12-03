@@ -3,7 +3,7 @@ import { Link, createFileRoute, useNavigate } from '@tanstack/react-router';
 import { WidgetFrame, frameState } from '../../../components/index.js';
 import { useApiQuery, queryKeyFor } from '../../../api/useApiQuery.js';
 import { FindingDetail } from '../../../widgets/findings/FindingDetail.js';
-import { ReadyFixes } from '../../../widgets/findings/ReadyFixes.js';
+import { ReadyFixes, useReadyFixes } from '../../../widgets/findings/ReadyFixes.js';
 import { FindingSeverityBadge } from '../../../widgets/findings/FindingSeverity.js';
 import { ShadowBadge } from '../../../widgets/findings/ShadowBadge.js';
 import { useOverlayLayout } from '../../../widgets/findings/layout.js';
@@ -168,6 +168,8 @@ function RepoFindings() {
       : fetched.data;
   const openFinding = inList ?? (openId !== null ? fetchedNow : undefined);
   const shadowHidden = data?.shadow_hidden ?? 0;
+  const [showFixes, setShowFixes] = useState(false);
+  const readyFixCount = useReadyFixes(repoId).data?.items?.length ?? 0;
 
   return (
     <div className="flex flex-col gap-4" data-testid="repo-findings">
@@ -206,11 +208,29 @@ function RepoFindings() {
       </div>
       {/* W22-09: the fixes drafted after a scan, where a person reviewing this
           repository looks first, not only on the workspace Findings page. */}
-      <ReadyFixes repos={repoId} onOpen={(id) => setOpenId(id)} />
+      {/* W28-04: one quiet line, as on Findings; the list opens on request. */}
+      {readyFixCount > 0 && (
+        <button
+          type="button"
+          className="self-start text-sm text-fg underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          aria-expanded={showFixes}
+          aria-controls="repo-ready-fixes-list"
+          data-testid="repo-ready-fixes-toggle"
+          onClick={() => setShowFixes((s) => !s)}
+        >
+          {showFixes ? 'Hide' : 'Show'} {readyFixCount} {readyFixCount === 1 ? 'fix' : 'fixes'}{' '}
+          ready to apply
+        </button>
+      )}
+      {showFixes && (
+        <div id="repo-ready-fixes-list">
+          <ReadyFixes repos={repoId} onOpen={(id) => setOpenId(id)} />
+        </div>
+      )}
       {/* W20-13 (UX_TODO FND-37): never hidden silently, as on Findings. */}
       {!withShadow && shadowHidden > 0 && (
         <p
-          className="flex flex-wrap items-center gap-2 text-xs text-fg-muted"
+          className="flex flex-wrap items-center gap-2 text-sm text-fg-muted"
           data-testid="repo-shadow-hidden-note"
           role="status"
         >
@@ -230,7 +250,7 @@ function RepoFindings() {
         </p>
       )}
       {withShadow && (
-        <p className="flex flex-wrap items-center gap-2 text-xs text-fg-muted">
+        <p className="flex flex-wrap items-center gap-2 text-sm text-fg-muted">
           <span>Shadow-rule findings are listed, marked.</span>
           <button
             type="button"
@@ -315,7 +335,7 @@ function RepoFindings() {
           <div className="mt-2 flex items-center gap-2 text-xs" data-testid="repo-findings-paging">
             <button
               type="button"
-              className="rounded-md border border-border px-2 py-1 hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="rounded-md border border-border hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
               data-testid="repo-findings-prev-page"
               disabled={cursors.length === 0}
               onClick={() => setPaging({ key: filterKey, cursors: cursors.slice(0, -1) })}
@@ -325,7 +345,7 @@ function RepoFindings() {
             <span className="text-fg-muted">Page {cursors.length + 1}</span>
             <button
               type="button"
-              className="rounded-md border border-border px-2 py-1 hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="rounded-md border border-border hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
               data-testid="repo-findings-next-page"
               disabled={!data?.next_cursor}
               onClick={() => {
@@ -356,7 +376,9 @@ function RepoFindings() {
           return overlay ? (
             <div
               ref={detailRef}
-              className="fixed inset-0 z-40 overflow-auto bg-bg/95 p-4 backdrop-blur"
+              // W29-03 (LW-2, LX-3): full-screen detail is a sheet, not a dialog
+              // over the list: opaque, so no list text shows between its cards.
+              className="fixed inset-0 z-40 overflow-auto bg-bg p-4"
               role="dialog"
               aria-modal="true"
               aria-label={openFinding.title}
@@ -364,14 +386,15 @@ function RepoFindings() {
               data-testid="repo-finding-overlay"
               onKeyDown={trapTab}
             >
-              <div className="mb-2 flex justify-end">
+              <div className="mb-3 flex justify-start">
                 <button
                   type="button"
-                  className="text-xs text-fg-muted underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                  aria-label="Back to the list of findings"
+                  className="inline-flex h-11 items-center gap-2 rounded-md border border-border px-4 text-base text-fg hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                   data-testid="repo-finding-overlay-close"
                   onClick={() => setOpenId(null)}
                 >
-                  Back to the list
+                  <span aria-hidden="true">←</span> Findings
                 </button>
               </div>
               {panel}

@@ -272,6 +272,52 @@ bar for rules with no public benchmark); every model call goes through the gatew
   route and middleware chain and the Opengrep dataflow trace added; and the before/after
   accuracy on the labelled eval set recorded (needs a live model run).
 
+### W22-02 slice 2 (2026-12-02): the judge reads the code map
+
+- **What.** `graphContextOf` (`packages/security/src/index/graph-context.ts`) reads the
+  repository's stored code map (W22-01) for a flagged `file:line` at triage time, so it needs
+  no snapshot: the innermost definition holding the line; its callers from the parsed graph
+  (same file, then product code, then tests; 12 shown, total counted) with the receiver each
+  call went through and how many definitions share the name; the calls the function makes into
+  this repository's own code (20 shown) with where each callee is defined; and the fact pack's
+  routes and auth guards anywhere in the file plus sinks and sanitizers inside the function.
+  `crossFileGraphReliable` is Lodestone's flag for the language and the file was parsed by
+  tree-sitter (not the regex fallback). The map's commit is compared with the commit of the
+  scan that last saw the finding, and the prompt says when they differ.
+- **Prompt.** `renderGraphContext` (`triage/graph.ts`) adds "From the code map" after the
+  scan-time packet, inside what the window leaves and at most 1,500 tokens; what does not fit
+  is named. When the map has callers they replace the packet's name-matched list, keeping the
+  scan-time caller line beside each graph caller that has one. No map, a file the map lacks,
+  or a failed read leaves the prompt exactly as before (a test pins it byte for byte).
+- **Wired** into every triage path: the AI judge's batches, the AI pass's triage step and a
+  second opinion (`triageCandidatesWithMap` in `ai-pass-processor.ts`).
+- **Measuring it.** `bench:stages --evidence` gives the judge, per finding, the scan-time
+  packet and the code map built from the suite tree (`stages-evidence.ts`: `buildCodeIndex`,
+  the fact pack unless `--no-facts`, `capturePackets`, and `graphContextFromIndex`, the same
+  selection as the stored map). The report records what the judge was given and each judged
+  finding's verdict (`judge.byFinding`), so a run without and a run with, on the same
+  `--judge-max-per-suite` sample, compare finding by finding.
+- **Before/after** (Haiku, Mac, 235 judged findings; `docs/benchmarks/judge-evidence.md`):
+  sample precision after the judge 78.6% with the file alone, 79.6% with the evidence; "needs a
+  human" 30 -> 18; but 23 real findings called false against 17. Not a clear win on a corpus of
+  single-file test cases; the judge only labels (Brad, 2026-12-02), so a wrong call costs a label.
+
+### W22-02 slice 3 (2026-12-02): the engine's taint trace
+
+- **Engine.** Opengrep runs with `--dataflow-traces`. Checked on the Mac (opengrep 1.25.0 and
+  the scan image's 1.27.1, identical): accepted, and all 52 taint results on the injection
+  fixtures carried `extra.dataflow_trace` (34 with intermediate variables). Local Semgrep 1.187
+  OSS gives none, so the cloud cannot see it.
+- **Read** by `traceOf` (`scanners/semgrep/output.ts`): `taint_source` and `taint_sink` as
+  `CliLoc` (or `CliCall`, by its first location), `intermediate_vars` in between, as places
+  (file, line, the engine's fragment). An unknown shape is no trace, never a failed parse.
+- **Packet.** The finding carries the places to the excerpt hook (`IncomingFinding.dataflow`,
+  never stored on its own); `capturePackets` reads each step's line from the snapshot into
+  `context_packet.dataflow` (at most 12 steps, credential-looking lines dropped, middle steps cut
+  first when over the cap). A hit with a trace and nothing else still gets a packet.
+- **Prompt.** The trace renders first ("How the value reaches the flagged line"), each step
+  citable like any packet line.
+
 ### W22-06 first slice (2026-10-29): AI false-positive verdicts feed the rule tweaks
 
 - **When.** The weekly `rule_draft_pass` job (one per workspace) runs the dismissal drafter
@@ -327,6 +373,119 @@ and vectors need decision 4's follow-up.
   regex tier today), receiver/import-qualified call resolution, the Opengrep fact rules, and
   size and build time on the six walkthrough repos (Mac). W22-02 then reads callers and
   callees from the map instead of name-matching.
+
+### W22-01 slice 2 (2026-12-02): code facts
+
+- **The pack.** `rulepacks/facts/bpm-fact.v1.yaml`, 21 Opengrep rules written for Repo Pulse:
+  routes (Express, Flask, Django, Spring, Gin), authentication guards (Express middleware,
+  Python decorators, Spring method security, Gin middleware), sanitizers and sinks (SQL and
+  command, per language). A match raises no finding. Its message is the fact,
+  `kind|framework|detail`, where the detail is a route's method and path, a guard's name or a
+  sink's class, at most 200 characters on one line: never source text (decision 4).
+- **Fixtures.** `fixtures/facts/triggering` announces every expected fact inline
+  (`ruleid:` on the line above, `//` or `#`); `fixtures/facts/clean` holds near-misses
+  (a `Map.get` with a path-like key, `express.json()`, a literal-only `execute`). The golden
+  test (`index/fact-pack.test.ts`) runs the engine on the machine (Opengrep or Semgrep on the
+  PATH) and must match both ways with zero engine errors.
+- **Stored** in `code_index_facts` (migration 0083), a child of the code map, so a new map
+  drops the old facts with it. `code_indexes.facts_pack` stamps which pack produced them
+  (`bpm-fact.v1.yaml@<sha256 prefix>`): the same pack on the same map is not run again, an
+  edited pack re-runs on the next batch, a failed run keeps what was stored. `factsOf` reads
+  them, workspace-filtered.
+- **Run** by the scan batch's `indexTree` hook after the map, in the scan sandbox like every
+  pack (`extractFacts`); a failure is logged and never fails the scan.
+- **Left for W22-01:** the Lodestone grammar work (Kotlin, Swift, tree-sitter refs and imports
+  for the 8 call-only grammars, receiver-qualified calls; in bpmforge/lodestone, then a tagged
+  release pinned here), Rails and ASP.NET facts (W22-05 needs them), and index size, build time
+  and fact counts on the six walkthrough repos (Mac).
+
+### W22-01 slice 3 (2026-12-02): Lodestone 0.2.0
+
+- **Lodestone** (bpmforge/lodestone#11, merged as ff0d3eb, version 0.2.0): Kotlin (`.kt`,
+  `.kts`) and Swift parse with their tree-sitter grammars; refs, calls and imports come from
+  the tree for all 14 grammars (go, rust, java, c_sharp, ruby, php, c, cpp, kotlin and swift
+  joined ts, tsx, js and py), so `isCrossFileGraphReliable` is true for each; a member call
+  records its receiver (`api.fetch()` -> `api`, `Helper::make()` -> `Helper`). A bodiless
+  C/C++ `struct X` is a type use, no longer a definition. 337 Lodestone tests.
+- **Vendored** as `vendor/lodestone/bpmforge-lodestone-0.2.0-ff0d3eb.tgz`;
+  `CODE_INDEX_EXTRACTOR` is `lodestone@0.2.0-ff0d3eb`, so stored maps rebuild on the next
+  scan. The map's own regex-tier special case for Kotlin and Swift is gone.
+- **Receivers stored**: `code_index_calls.receiver` (migration 0084, nullable, a name only);
+  `callersOf` returns it. W22-02 uses it to tell `repo.save()` from `cache.save()`.
+- **Tagged**: `v0.2.0` on ff0d3eb, released at
+  https://github.com/bpmforge/lodestone/releases/tag/v0.2.0 (the owner ran it; the cloud
+  session may not create tags). The vendored tarball is packed from that commit.
+
+### W22-01 slice 4 (2026-12-02): Rails and ASP.NET facts, measurements
+
+- **Rails and ASP.NET facts** (W22-05 needs them): 10 more rules in `bpm-fact.v1.yaml`, 31
+  in all. Rails routes (`get`, `post`, `resources`, ...), `before_action` guards, Ruby
+  sanitizers, SQL sinks (`find_by_sql`, `connection.execute`) and command sinks (`system`,
+  `Open3`, `IO.popen`); ASP.NET routes (`[HttpGet("...")]`, `app.MapGet(...)`), `[Authorize]`
+  and `.RequireAuthorization()`, HTML encoders, SQL (`SqlCommand`, `ExecuteSqlRaw`,
+  `FromSqlRaw`) and `Process.Start`. RED/GREEN fixtures beside the others; the golden test
+  matches all of them both ways.
+- **Measured** with `scripts/measure-code-index.ts` on the M5 Max (Lodestone 0.2.0, branch
+  c3047d0, before the Rails/ASP.NET rules), whole run 35 s:
+
+| Repo | Files | Defs | Ref rows | Calls (with receiver) | Imports | Facts | Map JSON | Build | Facts run |
+|---|---|---|---|---|---|---|---|---|---|
+| axum | 308 | 3075 | 6717 | 6686 (3114) | 1460 | 0 | 1962 kB | 0.4 s | 2.3 s |
+| gin | 98 | 1317 | 1348 | 4911 (2612) | 517 | 0 | 816 kB | 0.3 s | 2.2 s |
+| mastodon-ios | 609 | 5559 | 14939 | 10950 (3016) | 1733 | 0 | 4970 kB | 1.7 s | 2.5 s |
+| nowinandroid | 350 | 1255 | 1940 | 2158 (671) | 3586 | 0 | 1694 kB | 0.4 s | 2.4 s |
+| outline | 2399 | 6911 | 40106 | 44347 (16991) | 17393 | 156 | 11746 kB | 3.6 s | 6.6 s |
+| saleor | 4380 | 28508 | 61154 | 79510 (23220) | 26454 | 33 | 29195 kB | 7.7 s | 5.0 s |
+
+  Every file of the four new-grammar repos went through tree-sitter; saleor read 309 of 4,380
+  Python files by the regex fallback (parse failures); nothing was truncated. No facts on
+  axum, mastodon-ios and nowinandroid: the pack has no Rust, Swift or Kotlin rules. None on
+  gin either: it is the framework itself, and its `r.GET(...)` calls are in `*_test.go`,
+  which the rules exclude. outline: 30 routes, 43 guards, 83 sinks; saleor (GraphQL, few
+  Django URL routes): 27 routes, 2 guards, 4 sinks.
+- **Node 24 crash (W30-33).** Under Node 24.14 on the Mac, the run crashed on mastodon-ios
+  with "Fatal process out of memory: Zone" while V8's optimizing Wasm compiler compiled a
+  grammar (almost certainly Swift); `node --liftoff-only` ran clean. The shipped images use
+  Node 22.23.1, and a 700-file synthetic Swift tree indexed clean on Node 22 in the cloud,
+  so this is not known to reach a release; W30-33 checks mastodon-ios on Node 22 and decides
+  the guard.
+
+### W22-04 (2026-12-02): the AI hunt over a ranked repo map
+
+- **When.** The after-scan first look (W25-01) no longer stops after one success: once a
+  first look has succeeded, the same pass (mode `paths`, trigger `after_scan`) is queued again
+  after a later scan at most once per `AI_HUNT_INTERVAL_HOURS` (24; 0 = first look only).
+  Any outcome counts toward the interval, so a failing model is not asked after every scan.
+  Same egress rules (local by default, hosted only with an opted-in schedule whose digest
+  matches) and the monthly cap. No new trigger or migration.
+- **Which files** (`rankHunt` in `apps/api/src/workers/ai-first-look.ts`). The candidates are
+  the open findings, the last 180 days of commits, the code map's definitions and every file in
+  the code map. Tiers stay first (production source, then config, then tests; W25-09). Within a
+  tier: files changed since the AI last read them (the code map's content hash differs from the
+  pass's `file_hashes`, or a commit touched the file after the read), then files never read,
+  then files read longer ago than `AI_HUNT_WINDOW_DAYS` (30). A file read inside the window and
+  unchanged since is not read again, so the passes walk the whole map and every readable file
+  comes due within the window (as far as the per-pass caps reach on a large repository). Within
+  each group, entry points (route and auth-guard facts) and files near a confirmed finding (its
+  own file, files calling a function it defines, files defining what it calls) come first; then
+  findings, churn, definitions, and the rest of the map.
+- **Languages.** `AI_HUNT_SKIP_LANGS` (default `javascript,typescript`) leaves those files out
+  of the first look and the hunt: on the staged benchmark (W30 batch 1, Haiku) the hunt cost far
+  more precision on JS/TS than it added recall. A pass a person starts is not affected.
+- **Checklists** (`packages/analysis/checklists/lang/*.v1.md`, `languageAddenda`). C/C++
+  memory safety, Rust unsafe and FFI, Swift and Kotlin mobile, Java web. The security prompt
+  (single-specialist and combined) adds the ones whose language is in the chunk (for the
+  combined prompt, the files the security checklist covers), after the checklists and before the
+  answer format. Eight labelled eval cases (`packages/security/fixtures/eval/security.json`), one
+  defect and one clean look-alike per language.
+- **Verifier.** On a first look or hunt every finding the specialists raise goes to the second
+  model (W21-03), whatever its severity, most severe first (`verifyQueue`). The queued pass
+  holds `HUNT_VERIFY_CALLS` (8) calls on top of the review's so the review cannot spend them
+  all. When any verdict came back a reprice is queued (the judge's `afterVerdicts` hook), so the
+  ×1.0/×0.7/×0.15 verify multiplier is in the ranking the same day. A contradiction still only
+  marks a finding; nothing is dismissed.
+- **Not yet measured.** The checklists' effect on precision and recall per language is W22-10's
+  staged run on Juliet and the per-language sample apps.
 
 ## Build on what we own (added 2026-10-28)
 

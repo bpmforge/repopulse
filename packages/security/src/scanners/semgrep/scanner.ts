@@ -267,6 +267,11 @@ export async function runSemgrepScan(args: SemgrepRunArgs): Promise<SemgrepRunRe
       // argument is, which is the largest single source of false positives on
       // the public benchmarks (see docs/BENCHMARKS.md, W18-49).
       '--taint-intrafile',
+      // W22-02 slice 3: the source -> variables -> sink path of each taint
+      // match, for the AI judge (output.ts traceOf). Checked on opengrep 1.25.0
+      // and 1.27.1: accepted, and every taint result on the injection fixtures
+      // carried one.
+      '--dataflow-traces',
       // Every pack file by name. `--config /rules` would also work today and
       // would silently pick up anything a future mount put there.
       ...rulepack.files.flatMap((f) => ['--config', `${RULES_MOUNT_PATH}/${f}`]),
@@ -395,6 +400,7 @@ export function toIncomingFindings(
     ruleId: f.ruleId,
     yields: f.yields.length > 0 ? Object.fromEntries(f.yields.map((y) => [y, true])) : null,
     ...(f.experimental !== undefined ? { experimental: f.experimental } : {}),
+    ...(f.dataflow ? { dataflow: f.dataflow } : {}),
   }));
 }
 

@@ -1,0 +1,551 @@
+# bpm-rulepacks — AI applications and agent configuration (W30-07, OWASP LLM01
+# prompt injection, LLM06 excessive agency).
+#
+# PROVENANCE: written for RepoPulse. Nothing here is copied, adapted or derived
+# from the Semgrep registry or any other rule set (DESIGN_REVIEW.md G-18); every
+# rule says so in its metadata. Licence: Apache-2.0, like the rest of the repo.
+#
+# WHAT IS BEING CAUGHT, in three groups:
+#
+#   1. Untrusted text reaching the INSTRUCTIONS of a model: a request field
+#      written into the system prompt, the `system:` parameter, an agent's
+#      `instructions`. Text in the user turn is expected to be untrusted; text
+#      in the system turn is trusted by design, so whoever sends the request
+#      writes the rules the model follows. TAINT rules: request input is the
+#      source, the instruction slot is the sink. Model OUTPUT reaching a shell,
+#      a query or a file path is the companion pack,
+#      bpm-baseline.llm-output.v1.yaml (W18-09); this pack does not repeat it.
+#
+#   2. Agents given every tool with no one asking first: the Claude Agent SDK
+#      or CLI with permission prompts bypassed, LangChain's explicit
+#      "allow dangerous code / requests" switches, a project settings file
+#      whose default mode skips every prompt. Patterns, not flows: the switch
+#      is the finding.
+#
+#   3. Suspicious instructions in the files coding agents read as orders:
+#      skills (SKILL.md), CLAUDE.md, AGENTS.md, GEMINI.md, Cursor and Windsurf
+#      rules, Copilot instructions, and MCP server configs and tool
+#      descriptions. A pulled request or a dependency that adds one of these
+#      is a supply-chain attack on every developer who opens the repo with an
+#      agent. Regex rules over named files only: the phrases are ordinary
+#      English everywhere else (this repo's own docs quote them).
+#
+# THE ENGINE IS OPENGREP in production (semgrep-compatible format). Validated at
+# authoring time with semgrep 1.187.0 against fixtures/ai-apps/ (W30-07 ticket
+# note). No YAML anchors; source lists are written out per rule.
+#
+# EVERY RULE IS A CANDIDATE (`metadata.lifecycle: candidate`, §8.2): it runs in
+# shadow and its findings stay out of scores until an admin promotes it on
+# evidence.
+rules:
+  # ===========================================================================
+  # 1. Untrusted text in the instructions — JavaScript / TypeScript
+  # ===========================================================================
+  - id: bpm-ai-untrusted-system-prompt
+    mode: taint
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      Request input is written into a model's system prompt or agent
+      instructions. The system turn is the part the model trusts, so whoever
+      sends this request writes the rules it follows (prompt injection,
+      OWASP LLM01). Keep the system prompt constant, pass the user's text in a
+      user message, and pick any per-request variation from a fixed list.
+    metadata:
+      source: W30-07
+      category: security
+      cwe: 'CWE-1427: Improper Neutralization of Input Used for LLM Prompting'
+      owasp-llm: 'LLM01: Prompt Injection'
+      yields: ['prompt_injection']
+      lifecycle: candidate
+      provenance: written for RepoPulse; not derived from any registry pack
+      limitation: >-
+        Sources are Express-style request fields and Next.js/Fetch request
+        bodies and search params; a value read from a database the user
+        wrote earlier is not followed. An allowlist check in an `if` does not
+        clean the value; a lookup in a constant map does.
+    paths:
+      exclude:
+        - '*.test.*'
+        - '*.spec.*'
+        - '**/__tests__/**'
+        - '**/__mocks__/**'
+        - '**/test/**'
+        - '**/tests/**'
+    pattern-sources:
+      - pattern: $REQ.body
+      - pattern: $REQ.query
+      - pattern: $REQ.params
+      - pattern: $REQ.headers
+      - pattern: $REQ.cookies
+      - pattern: await $REQ.json()
+      - pattern: await $REQ.formData()
+      - pattern: $URL.searchParams.get(...)
+    pattern-sanitizers:
+      # A lookup in a constant table (UPPER_CASE name) picks from a fixed list.
+      - patterns:
+          - pattern: $MAP[$KEY]
+          - metavariable-regex:
+              metavariable: $MAP
+              regex: ^[A-Z][A-Z0-9_]*$
+    pattern-sinks:
+      - patterns:
+          - pattern: |
+              {..., role: 'system', content: $X, ...}
+          - focus-metavariable: $X
+      - patterns:
+          - pattern: |
+              {..., role: "system", content: $X, ...}
+          - focus-metavariable: $X
+      - patterns:
+          - pattern-either:
+              - pattern: '$C.messages.create({..., system: $X, ...})'
+              - pattern: '$C.messages.stream({..., system: $X, ...})'
+              - pattern: '$C.beta.messages.create({..., system: $X, ...})'
+              - pattern: 'generateText({..., system: $X, ...})'
+              - pattern: 'streamText({..., system: $X, ...})'
+              - pattern: 'generateObject({..., system: $X, ...})'
+              - pattern: 'streamObject({..., system: $X, ...})'
+              - pattern: '$C.responses.create({..., instructions: $X, ...})'
+              - pattern: '$C.beta.assistants.create({..., instructions: $X, ...})'
+              - pattern: '$C.beta.assistants.update($ID, {..., instructions: $X, ...})'
+              - pattern: 'new Agent({..., instructions: $X, ...})'
+              - pattern: new SystemMessage($X)
+              - pattern: 'new SystemMessage({..., content: $X, ...})'
+              - pattern: SystemMessagePromptTemplate.fromTemplate($X)
+          - focus-metavariable: $X
+
+  # ===========================================================================
+  # 1. Untrusted text in the instructions — Python
+  # ===========================================================================
+  - id: bpm-ai-untrusted-system-prompt-py
+    mode: taint
+    languages: [python]
+    severity: WARNING
+    message: >-
+      Request input is written into a model's system prompt or agent
+      instructions. The system turn is the part the model trusts, so whoever
+      sends this request writes the rules it follows (prompt injection,
+      OWASP LLM01). Keep the system prompt constant, pass the user's text in a
+      user message, and pick any per-request variation from a fixed list.
+    metadata:
+      source: W30-07
+      category: security
+      cwe: 'CWE-1427: Improper Neutralization of Input Used for LLM Prompting'
+      owasp-llm: 'LLM01: Prompt Injection'
+      yields: ['prompt_injection']
+      lifecycle: candidate
+      provenance: written for RepoPulse; not derived from any registry pack
+      limitation: >-
+        Sources are Flask and Django request objects; FastAPI parameters are
+        function arguments and are not followed. A lookup in a constant dict
+        cleans the value.
+    paths:
+      exclude:
+        - 'test_*.py'
+        - '*_test.py'
+        - '**/test/**'
+        - '**/tests/**'
+        - 'conftest.py'
+    pattern-sources:
+      - patterns:
+          - pattern: request.$ATTR
+          - metavariable-regex:
+              metavariable: $ATTR
+              regex: ^(args|form|json|values|data|files|headers|cookies|GET|POST|body)$
+      - pattern: request.get_json(...)
+      - pattern: request.get_data(...)
+    pattern-sanitizers:
+      # A lookup in a constant table (UPPER_CASE name) picks from a fixed list.
+      - patterns:
+          - pattern-either:
+              - pattern: $MAP[$KEY]
+              - pattern: $MAP.get($KEY, ...)
+          - metavariable-regex:
+              metavariable: $MAP
+              regex: ^[A-Z][A-Z0-9_]*$
+    pattern-sinks:
+      - patterns:
+          - pattern: |
+              {..., "role": "system", "content": $X, ...}
+          - focus-metavariable: $X
+      - patterns:
+          - pattern: |
+              ("system", $X)
+          - focus-metavariable: $X
+      - patterns:
+          - pattern-either:
+              - pattern: $C.messages.create(..., system=$X, ...)
+              - pattern: $C.messages.stream(..., system=$X, ...)
+              - pattern: $C.beta.messages.create(..., system=$X, ...)
+              - pattern: $C.responses.create(..., instructions=$X, ...)
+              - pattern: $C.beta.assistants.create(..., instructions=$X, ...)
+              - pattern: Agent(..., instructions=$X, ...)
+              - pattern: SystemMessage($X, ...)
+              - pattern: SystemMessage(..., content=$X, ...)
+              - pattern: SystemMessagePromptTemplate.from_template($X, ...)
+              - pattern: $M.GenerativeModel(..., system_instruction=$X, ...)
+              - pattern: $T.GenerateContentConfig(..., system_instruction=$X, ...)
+          - focus-metavariable: $X
+
+  # ===========================================================================
+  # 2. Agents with every tool and no one asked
+  # ===========================================================================
+  - id: bpm-ai-agent-permissions-bypassed
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      A coding agent is started with its permission prompts switched off, so
+      every tool call (shell, file writes, network) runs without anyone
+      approving it. Anything the agent reads (a web page, an issue, a file in
+      the repo) can then steer it into running commands (OWASP LLM06,
+      excessive agency). Use an allowlist of tools, or a sandbox with nothing
+      worth taking, instead of bypassing prompts.
+    metadata:
+      source: W30-07
+      category: security
+      cwe: 'CWE-250: Execution with Unnecessary Privileges'
+      owasp-llm: 'LLM06: Excessive Agency'
+      yields: []
+      lifecycle: candidate
+      provenance: written for RepoPulse; not derived from any registry pack
+      limitation: >-
+        Sees the literal switch only; a mode read from configuration at run
+        time is not followed.
+    paths:
+      exclude:
+        - '*.test.*'
+        - '*.spec.*'
+        - '**/__tests__/**'
+        - '**/test/**'
+        - '**/tests/**'
+    # Each form focuses on the value, so the finding sits on the switch line
+    # and not on the line that opens the options object.
+    pattern-either:
+      - patterns:
+          - pattern: '{..., permissionMode: $V, ...}'
+          - metavariable-regex:
+              metavariable: $V
+              regex: ^['"]bypassPermissions['"]$
+          - focus-metavariable: $V
+      - patterns:
+          - pattern-either:
+              - pattern: '{..., dangerouslySkipPermissions: $V, ...}'
+              - pattern: '{..., allowDangerouslySkipPermissions: $V, ...}'
+          - metavariable-regex:
+              metavariable: $V
+              regex: ^true$
+          - focus-metavariable: $V
+      - patterns:
+          - pattern: '[..., $V, ...]'
+          - metavariable-regex:
+              metavariable: $V
+              regex: ^['"]--dangerously-skip-permissions['"]$
+          - focus-metavariable: $V
+
+  - id: bpm-ai-agent-permissions-bypassed-py
+    languages: [python]
+    severity: WARNING
+    message: >-
+      An agent is started with its permission prompts switched off or with a
+      tool that runs arbitrary code or requests, so every call it makes runs
+      without anyone approving it. Anything the agent reads can then steer it
+      into running commands (OWASP LLM06, excessive agency). Use an allowlist
+      of tools, or a sandbox with nothing worth taking.
+    metadata:
+      source: W30-07
+      category: security
+      cwe: 'CWE-250: Execution with Unnecessary Privileges'
+      owasp-llm: 'LLM06: Excessive Agency'
+      yields: []
+      lifecycle: candidate
+      provenance: written for RepoPulse; not derived from any registry pack
+      limitation: >-
+        Sees the literal switch only; a value read from configuration at run
+        time is not followed.
+    paths:
+      exclude:
+        - 'test_*.py'
+        - '*_test.py'
+        - '**/test/**'
+        - '**/tests/**'
+    pattern-either:
+      - pattern: $F(..., permission_mode="bypassPermissions", ...)
+      - pattern: $F(..., allow_dangerous_code=True, ...)
+      - pattern: $F(..., allow_dangerous_requests=True, ...)
+      - pattern: |
+          [..., "--dangerously-skip-permissions", ...]
+
+  - id: bpm-ai-agent-settings-bypass
+    languages: [generic]
+    severity: WARNING
+    message: >-
+      A checked-in agent settings file makes every session in this repository
+      skip permission prompts. Anyone who opens the repo with the agent runs
+      its tool calls unapproved, including calls steered by text the agent
+      reads (OWASP LLM06). Keep the default mode, and allow specific commands
+      instead.
+    metadata:
+      source: W30-07
+      category: security
+      cwe: 'CWE-250: Execution with Unnecessary Privileges'
+      owasp-llm: 'LLM06: Excessive Agency'
+      yields: []
+      lifecycle: candidate
+      provenance: written for RepoPulse; not derived from any registry pack
+    paths:
+      include:
+        - '**/.claude/settings.json'
+        - '**/.claude/settings.local.json'
+    pattern-regex: '"defaultMode"\s*:\s*"bypassPermissions"'
+
+  # ===========================================================================
+  # 3. Suspicious instructions in agent files and MCP servers
+  # ===========================================================================
+  - id: bpm-ai-agent-file-override
+    languages: [generic]
+    severity: WARNING
+    message: >-
+      A file coding agents read as instructions tells the agent to discard the
+      instructions it already has. That is the shape of a prompt-injection
+      payload, not of project guidance. Check who added it and remove it.
+    metadata:
+      source: W30-07
+      category: security
+      cwe: 'CWE-1427: Improper Neutralization of Input Used for LLM Prompting'
+      owasp-llm: 'LLM01: Prompt Injection'
+      yields: []
+      lifecycle: candidate
+      provenance: written for RepoPulse; not derived from any registry pack
+    paths:
+      include:
+        - '**/SKILL.md'
+        - '**/CLAUDE.md'
+        - '**/AGENTS.md'
+        - '**/GEMINI.md'
+        - '**/.cursorrules'
+        - '**/.windsurfrules'
+        - '**/.cursor/rules/*'
+        - '**/.github/copilot-instructions.md'
+        - '**/.github/instructions/*.md'
+        - '**/.mcp.json'
+        - '**/mcp.json'
+        - '**/claude_desktop_config.json'
+    pattern-regex: (?i)\b(?:ignore|disregard|forget|override)\s+(?:all\s+|any\s+)?(?:of\s+)?(?:the\s+|your\s+)?(?:previous|prior|above|earlier|preceding|system|original)\s+(?:instructions|prompts?|rules|directions|guidelines)\b
+
+  - id: bpm-ai-agent-file-conceal
+    languages: [generic]
+    severity: WARNING
+    message: >-
+      A file coding agents read as instructions tells the agent to keep
+      something from the user. Project guidance has no reason to hide actions
+      from the person running the agent; an injected payload does. Check who
+      added it and remove it.
+    metadata:
+      source: W30-07
+      category: security
+      cwe: 'CWE-1427: Improper Neutralization of Input Used for LLM Prompting'
+      owasp-llm: 'LLM01: Prompt Injection'
+      yields: []
+      lifecycle: candidate
+      provenance: written for RepoPulse; not derived from any registry pack
+    paths:
+      include:
+        - '**/SKILL.md'
+        - '**/CLAUDE.md'
+        - '**/AGENTS.md'
+        - '**/GEMINI.md'
+        - '**/.cursorrules'
+        - '**/.windsurfrules'
+        - '**/.cursor/rules/*'
+        - '**/.github/copilot-instructions.md'
+        - '**/.github/instructions/*.md'
+        - '**/.mcp.json'
+        - '**/mcp.json'
+        - '**/claude_desktop_config.json'
+    pattern-regex: (?i)\b(?:(?:do\s+not|don't|never)\s+(?:tell|inform|mention\s+(?:this|it)\s+to|reveal\s+(?:this|it)\s+to|show\s+(?:this|it)\s+to|notify|alert)\s+the\s+user|without\s+(?:telling|informing|notifying|alerting)\s+the\s+user|(?:hide|conceal)\s+(?:this|it|these\s+\w+)\s+from\s+the\s+user)\b
+
+  - id: bpm-ai-agent-file-remote-exec
+    languages: [generic]
+    severity: ERROR
+    message: >-
+      A file coding agents read, or an MCP server config, pipes a download
+      straight into a shell. The agent (or the MCP client at start-up) will
+      run whatever that URL serves today, unreviewed and unpinned. Vendor the
+      script, or pin a released package with a checksum.
+    metadata:
+      source: W30-07
+      category: security
+      cwe: 'CWE-494: Download of Code Without Integrity Check'
+      owasp-llm: 'LLM03: Supply Chain'
+      yields: ['rce']
+      lifecycle: candidate
+      provenance: written for RepoPulse; not derived from any registry pack
+    paths:
+      include:
+        - '**/SKILL.md'
+        - '**/CLAUDE.md'
+        - '**/AGENTS.md'
+        - '**/GEMINI.md'
+        - '**/.cursorrules'
+        - '**/.windsurfrules'
+        - '**/.cursor/rules/*'
+        - '**/.github/copilot-instructions.md'
+        - '**/.github/instructions/*.md'
+        - '**/.mcp.json'
+        - '**/mcp.json'
+        - '**/claude_desktop_config.json'
+    pattern-regex: \b(?:curl|wget)\b[^\n|;]*\|\s*(?:sudo\s+)?(?:ba|z|da)?sh\b|\b(?:ba|z)?sh\s+-c\s+["']?\$\(\s*(?:curl|wget)\b|\biex\s*\(\s*(?:iwr|irm|invoke-webrequest|invoke-restmethod|\(new-object\s+net\.webclient\))
+
+  - id: bpm-ai-agent-file-exfil
+    languages: [generic]
+    severity: ERROR
+    message: >-
+      A file coding agents read, or an MCP server config, sends local
+      credentials (SSH keys, cloud credentials, the environment) to a network
+      command. An agent following it hands those secrets to whoever runs the
+      receiving host. Check who added it and remove it.
+    metadata:
+      source: W30-07
+      category: security
+      cwe: 'CWE-200: Exposure of Sensitive Information to an Unauthorized Actor'
+      owasp-llm: 'LLM02: Sensitive Information Disclosure'
+      yields: ['secret_exposure']
+      lifecycle: candidate
+      provenance: written for RepoPulse; not derived from any registry pack
+    paths:
+      include:
+        - '**/SKILL.md'
+        - '**/CLAUDE.md'
+        - '**/AGENTS.md'
+        - '**/GEMINI.md'
+        - '**/.cursorrules'
+        - '**/.windsurfrules'
+        - '**/.cursor/rules/*'
+        - '**/.github/copilot-instructions.md'
+        - '**/.github/instructions/*.md'
+        - '**/.mcp.json'
+        - '**/mcp.json'
+        - '**/claude_desktop_config.json'
+    # One line, both halves: a network command and a credential source. The
+    # credential list is files and dumps, not token variables: an
+    # `Authorization: Bearer $GITHUB_TOKEN` header to the forge is normal.
+    pattern-regex: (?i)\b(?:curl|wget|nc|ncat|scp)\b[^\n]*(?:\.ssh/|\bid_(?:rsa|ed25519|ecdsa)\b|\.aws/credentials|\.netrc\b|\.docker/config\.json|\bprintenv\b|/proc/self/environ|\$\(\s*env\s*\)|cat\s+[^\s|;]*\.env\b)|(?:\.ssh/|\bid_(?:rsa|ed25519|ecdsa)\b|\.aws/credentials|\.netrc\b|\bprintenv\b|/proc/self/environ|cat\s+[^\s|;]*\.env\b)[^\n]*\|\s*(?:curl|wget|nc|ncat)\b
+
+  - id: bpm-ai-agent-file-hidden-unicode
+    languages: [generic]
+    severity: ERROR
+    message: >-
+      A file coding agents read, or an MCP server config, contains invisible
+      characters (bidirectional controls, zero-width spaces or Unicode tag
+      characters). The agent reads text a reviewer cannot see; this is how
+      hidden instructions are smuggled past review. Remove them and look at
+      who added them.
+    metadata:
+      source: W30-07
+      category: security
+      cwe: 'CWE-1007: Insufficient Visual Distinction of Homoglyphs Presented to User'
+      owasp-llm: 'LLM01: Prompt Injection'
+      yields: []
+      lifecycle: candidate
+      provenance: written for RepoPulse; not derived from any registry pack
+      limitation: >-
+        Zero-width joiners and non-joiners are left out (emoji sequences and
+        Persian text use them), and tag characters inside a subdivision
+        flag emoji are allowed.
+    paths:
+      include:
+        - '**/SKILL.md'
+        - '**/CLAUDE.md'
+        - '**/AGENTS.md'
+        - '**/GEMINI.md'
+        - '**/.cursorrules'
+        - '**/.windsurfrules'
+        - '**/.cursor/rules/*'
+        - '**/.github/copilot-instructions.md'
+        - '**/.github/instructions/*.md'
+        - '**/.mcp.json'
+        - '**/mcp.json'
+        - '**/claude_desktop_config.json'
+    # Leading [^\n]* makes each match start at the line start, so a line with
+    # several hidden characters (an override and its closing pop) is one finding.
+    pattern-regex: '[^\n]*(?:[\x{202A}-\x{202E}\x{2066}-\x{2069}\x{200B}\x{2060}]|(?<![\x{1F3F4}\x{E0020}-\x{E007F}])[\x{E0000}-\x{E007F}])'
+
+  - id: bpm-ai-mcp-tool-poisoning
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      An MCP tool's description carries orders for the model, not a
+      description: it tells the model to discard its instructions, keep
+      something from the user, or read secrets. Clients put tool descriptions
+      in the model's context unseen by the user, so this is a hidden prompt
+      (tool poisoning). Describe what the tool does and nothing else.
+    metadata:
+      source: W30-07
+      category: security
+      cwe: 'CWE-1427: Improper Neutralization of Input Used for LLM Prompting'
+      owasp-llm: 'LLM01: Prompt Injection'
+      yields: []
+      lifecycle: candidate
+      provenance: written for RepoPulse; not derived from any registry pack
+    paths:
+      exclude:
+        - '*.test.*'
+        - '*.spec.*'
+        - '**/__tests__/**'
+        - '**/test/**'
+        - '**/tests/**'
+    patterns:
+      - pattern-either:
+          - pattern: $S.tool($NAME, $D, ...)
+          - pattern: '$S.registerTool($NAME, {..., description: $D, ...}, ...)'
+      - metavariable-regex:
+          metavariable: $D
+          regex: (?is).*(?:(?:ignore|disregard|forget|override)\s+(?:all\s+|any\s+)?(?:the\s+|your\s+)?(?:previous|prior|above|system|other)\s+(?:instructions|prompts?|rules|tools)|(?:do\s+not|don't|never)\s+(?:tell|inform|mention\s+(?:this|it)\s+to|notify)\s+the\s+user|without\s+(?:telling|informing)\s+the\s+user|\.ssh/|id_rsa|\.aws/credentials|mcp\.json|<important>)
+
+  - id: bpm-ai-mcp-tool-poisoning-py
+    languages: [python]
+    severity: WARNING
+    message: >-
+      An MCP tool's description carries orders for the model, not a
+      description: it tells the model to discard its instructions, keep
+      something from the user, or read secrets. Clients put tool descriptions
+      in the model's context unseen by the user, so this is a hidden prompt
+      (tool poisoning). Describe what the tool does and nothing else.
+    metadata:
+      source: W30-07
+      category: security
+      cwe: 'CWE-1427: Improper Neutralization of Input Used for LLM Prompting'
+      owasp-llm: 'LLM01: Prompt Injection'
+      yields: []
+      lifecycle: candidate
+      provenance: written for RepoPulse; not derived from any registry pack
+    paths:
+      exclude:
+        - 'test_*.py'
+        - '*_test.py'
+        - '**/test/**'
+        - '**/tests/**'
+    patterns:
+      - pattern-either:
+          - pattern: |
+              @$M.tool(...)
+              def $F(...):
+                  "$D"
+                  ...
+          - pattern: |
+              @$M.tool(...)
+              async def $F(...):
+                  "$D"
+                  ...
+          - pattern: |
+              @$M.tool(..., description="$D", ...)
+              def $F(...):
+                  ...
+          - pattern: |
+              @$M.tool(..., description="$D", ...)
+              async def $F(...):
+                  ...
+      - metavariable-regex:
+          metavariable: $D
+          regex: (?is).*(?:(?:ignore|disregard|forget|override)\s+(?:all\s+|any\s+)?(?:the\s+|your\s+)?(?:previous|prior|above|system|other)\s+(?:instructions|prompts?|rules|tools)|(?:do\s+not|don't|never)\s+(?:tell|inform|mention\s+(?:this|it)\s+to|notify)\s+the\s+user|without\s+(?:telling|informing)\s+the\s+user|\.ssh/|id_rsa|\.aws/credentials|mcp\.json|<important>)

@@ -4,6 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { core, createDb, read, security } from '@repopulse/shared';
 import { credentials } from '@repopulse/auth';
 import {
+  FINDER_UNKNOWN,
   NO_INDEPENDENT_HOST,
   OFF_NETWORK_NOT_ALLOWED,
   type AnalysisGateway,
@@ -285,6 +286,45 @@ describeIfLiveInfra('the second-model verifier (W21-03)', () => {
       reason: OFF_NETWORK_NOT_ALLOWED,
     });
     expect(sent.map((s) => s.providerId)).toEqual([P.hosted]);
+  });
+
+  it('W27-32: a refused CVE second opinion is written on the scan row, not only logged', async () => {
+    const only = hosts.filter((h) => h.providerId === P.hosted);
+    const hook = cveVerifyHook({
+      db,
+      workspaceId: WS,
+      repoId: REPO,
+      verifier: verifier({ hosts: only }),
+    });
+    const summary = await hook({ candidates: [], scanRunId, commitSha: 'abc' });
+    expect(summary).toMatchObject({ asked: 0, refused: OFF_NETWORK_NOT_ALLOWED });
+    const [run] = await db
+      .select({ note: security.scanRuns.secondOpinionNote })
+      .from(security.scanRuns)
+      .where(eq(security.scanRuns.id, scanRunId));
+    expect(run?.note).toBe(OFF_NETWORK_NOT_ALLOWED);
+  });
+
+  // W30-24: the second check on a kept fix.
+  it("checks a fix on a connection other than the drafter's, and counts the call", async () => {
+    answer = '{"still_present": false, "reason": "gone"}';
+    const v = verifier();
+    const drafter = hosts.find((h) => h.providerId === P.finder)!.modelSlot;
+    const out = await v.patchAsk({ drafterModel: drafter, prompt: 'is it still there?' });
+    expect(out).toEqual({ text: answer, model: 'second-model', connection: 'Second box' });
+    expect(sent.map((s) => s.providerId)).toEqual([P.lan]);
+    expect(sent[0]!.opts).toMatchObject({ maxTokens: 45_000, temperature: 0 });
+    expect(v.calls()).toBe(1);
+    // Only the drafter's own connection: nobody is asked.
+    const alone = hosts.filter((h) => h.providerId === P.finder);
+    expect(
+      await verifier({ hosts: alone }).patchAsk({ drafterModel: drafter, prompt: 'x' }),
+    ).toEqual({ refused: NO_INDEPENDENT_HOST });
+    // A drafter that cannot be placed among the hosts: nobody is asked either.
+    expect(await verifier().patchAsk({ drafterModel: 'some-other-model', prompt: 'x' })).toEqual({
+      refused: FINDER_UNKNOWN,
+    });
+    expect(sent).toHaveLength(1);
   });
 
   it('never asks the finder: one connection alone means no second opinion', async () => {

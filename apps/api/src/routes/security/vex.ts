@@ -17,6 +17,7 @@ import {
   attributionReport,
   resolveScopes,
 } from '@repopulse/security';
+import { aiInventoryComponents, aiInventoryView, latestAiInventory } from './ai-inventory.js';
 import { sendProblem } from '../../lib/problem.js';
 
 // VEX triage and export (W8-14, SECURITY_SUITE.md §3.6, FR-SEC-14).
@@ -502,14 +503,26 @@ export default async function vexRoutes(
         );
       }
 
+      // W30-05: the AI inventory at the same commit joins the export, as
+      // CycloneDX components with their file and line. Absent: unchanged.
+      const inventory = await latestAiInventory(db, workspaceId, repoId, sbom.commitSha);
+      const withAi = (doc: Record<string, unknown>): Record<string, unknown> => {
+        if (!inventory || inventory.status !== 'succeeded') return doc;
+        const components = Array.isArray(doc['components'])
+          ? (doc['components'] as Record<string, unknown>[])
+          : [];
+        const extra = aiInventoryComponents(aiInventoryView(inventory), components);
+        return extra.length === 0 ? doc : { ...doc, components: [...components, ...extra] };
+      };
+
       if (request.query.vex !== '1') {
         return reply
           .header('content-disposition', `attachment; filename="${repo.name}-sbom.json"`)
-          .send(sbom.document);
+          .send(withAi(sbom.document));
       }
 
       const { document, unmatched } = embedVex(
-        sbom.document,
+        withAi(sbom.document),
         toRecords(await statementsForRepo(db, workspaceId, repoId)),
       );
       const violations = validateAgainstSchema(schemaRegistry(), CYCLONEDX_SCHEMA, document);

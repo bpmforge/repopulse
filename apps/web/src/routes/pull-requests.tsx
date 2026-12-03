@@ -201,7 +201,7 @@ function PullRequestsIndex() {
             ))}
           </select>
         </label>
-        <label className="flex items-center gap-1.5 text-xs text-fg-muted">
+        <label className="flex items-center gap-2 text-xs text-fg-muted">
           <input
             type="checkbox"
             data-testid="pr-filter-stale"
@@ -210,7 +210,7 @@ function PullRequestsIndex() {
           />
           Stale
         </label>
-        <label className="flex items-center gap-1.5 text-xs text-fg-muted">
+        <label className="flex items-center gap-2 text-xs text-fg-muted">
           <input
             type="checkbox"
             data-testid="pr-filter-unreviewed"
@@ -358,7 +358,7 @@ function PullRequestsIndex() {
           {search.prev && (
             <button
               type="button"
-              className="panel-inset px-3 py-1.5 text-sm hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="panel-inset text-sm hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-10 px-3"
               data-testid="pr-prev-page"
               onClick={() =>
                 void navigate({
@@ -377,7 +377,7 @@ function PullRequestsIndex() {
           {data?.next_cursor && (
             <button
               type="button"
-              className="panel-inset px-3 py-1.5 text-sm hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="panel-inset text-sm hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-10 px-3"
               data-testid="pr-next-page"
               onClick={() =>
                 void navigate({

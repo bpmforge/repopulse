@@ -8,6 +8,11 @@ import {
   isTestPath,
   nonProductionFnmatchGlobs,
   nonProductionGlobstarGlobs,
+  PATH_KIND_PATTERNS,
+  pathKindsPattern,
+  pathMatcher,
+  pathRule,
+  type PathKind,
 } from './index.js';
 
 const TESTS = [
@@ -138,5 +143,62 @@ describe('code-kind (W27-01)', () => {
       expect(g).toMatch(/^\*\*\//);
       expect(g).not.toMatch(/[{},]/);
     }
+  });
+});
+
+describe('path kinds, one definition for every scanner (W30-14)', () => {
+  it('test and generated are exactly the shared patterns the judge applies in SQL', () => {
+    expect(PATH_KIND_PATTERNS.test).toBe(TEST_PATH_PATTERN);
+    expect(PATH_KIND_PATTERNS.generated).toBe(GENERATED_OR_VENDORED_PATH_PATTERN);
+  });
+
+  it('fixture is a subset of test: every fixture path is also test code', () => {
+    const fixtures = [
+      'fixtures/a.ts',
+      'pkg/__fixtures__/b.js',
+      'internal/testdata/c.go',
+      'test-data/d.json',
+      'test_data/e.py',
+      'test-fixtures/f.ts',
+      'tests/data/g.txt',
+      'test/cases/h.py',
+    ];
+    const isFixture = pathMatcher(['fixture']);
+    for (const p of fixtures) {
+      expect(isFixture(p), p).toBe(true);
+      expect(isTestPath(p), p).toBe(true);
+    }
+    for (const p of ['src/fixture.ts', 'src/data/x.ts', 'tests/unit/a_test.py']) {
+      expect(isFixture(p), p).toBe(false);
+    }
+  });
+
+  it('the optional kinds name real but unshipped trees', () => {
+    const cases: [PathKind, string, boolean][] = [
+      ['example', 'examples/basic/main.go', true],
+      ['example', 'config.example.yaml', true],
+      ['example', 'src/example.ts', false],
+      ['docs', 'docs/guide/setup.ts', true],
+      ['docs', 'src/docstring.py', false],
+      ['benchmark', 'benches/parse.rs', true],
+      ['benchmark', 'src/sort.bench.ts', true],
+      ['stories', 'src/Button.stories.tsx', true],
+      ['mock', 'src/__mocks__/fs.ts', true],
+      ['mock', 'src/stubs/client.ts', true],
+      ['generated', 'src/generated/api.ts', true],
+      ['generated', '.venv/lib/x.py', true],
+      ['generated', 'coverage/html/a.js', true],
+    ];
+    for (const [kind, p, want] of cases) expect(pathMatcher([kind])(p), `${kind} ${p}`).toBe(want);
+  });
+
+  it('pathRule is RegExp-shaped, ignores a leading ./, and takes extra patterns', () => {
+    const rule = pathRule(['fixture'], /(^|\/)scripts\//);
+    expect(rule.test('./fixtures/a.ts')).toBe(true);
+    expect(rule.test('scripts/build.ts')).toBe(true);
+    expect(rule.test('src/index.ts')).toBe(false);
+    expect(new RegExp(pathKindsPattern(['test', 'generated'])).source).toBe(
+      new RegExp(NON_PRODUCTION_PATH_PATTERN).source,
+    );
   });
 });

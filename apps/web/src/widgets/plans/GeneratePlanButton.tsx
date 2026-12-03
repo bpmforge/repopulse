@@ -44,7 +44,7 @@ export function GeneratePlanButton({
     <div className="flex flex-col items-end gap-1">
       <button
         type="button"
-        className="rounded-md btn-primary px-3 py-1.5 text-sm disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+        className="rounded-md btn-primary text-sm disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-10 px-3"
         data-testid="generate-plan"
         disabled={generate.isPending}
         aria-busy={generate.isPending || undefined}
@@ -56,7 +56,7 @@ export function GeneratePlanButton({
         {generate.isPending ? 'Generating…' : `Generate ${window} plan for ${scope}`}
       </button>
       {result && (
-        <p className="text-xs text-fg-muted" data-testid="generate-plan-result" role="status">
+        <p className="text-sm text-fg-muted" data-testid="generate-plan-result" role="status">
           {result.reused
             ? `Nothing changed — the ${result.window} plan for ${planScopeLabel(result.repo_ids, repoNames)} (#${result.id}) already has these ${result.item_count} items.`
             : `Plan #${result.id} created for ${planScopeLabel(result.repo_ids, repoNames)}: ${result.item_count} items.` +

@@ -108,6 +108,7 @@ export interface StoredCall {
   caller: string;
   callee: string;
   line: number;
+  receiver: string | null;
 }
 
 /** Call sites of `symbol` in the repository's current map, path then line order. */
@@ -123,6 +124,7 @@ export async function callersOf(
       caller: read.codeIndexCalls.caller,
       callee: read.codeIndexCalls.callee,
       line: read.codeIndexCalls.line,
+      receiver: read.codeIndexCalls.receiver,
     })
     .from(read.codeIndexCalls)
     .innerJoin(

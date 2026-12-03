@@ -126,7 +126,8 @@ describe('D9a: RepoPulse holds no forge write scope (W18-18)', () => {
   });
 
   it('the CI token kind has no write scope to grant', () => {
-    expect([...core.CI_TOKEN_SCOPES]).toEqual(['pr_findings:read']);
+    // W30-01 added the coding agent's MCP read scope; still nothing that writes.
+    expect([...core.CI_TOKEN_SCOPES]).toEqual(['pr_findings:read', 'mcp:read']);
     for (const s of core.CI_TOKEN_SCOPES) expect(s).toMatch(/:read$/);
   });
 
@@ -136,13 +137,20 @@ describe('D9a: RepoPulse holds no forge write scope (W18-18)', () => {
       'apps/api/src/routes/pulls/new-findings.ts',
       'apps/api/src/routes/admin/ci-tokens/index.ts',
       'apps/api/src/lib/ci-token.ts',
+      // W30-01: the MCP endpoint reads our database only.
+      'apps/api/src/routes/mcp/index.ts',
+      'apps/api/src/routes/mcp/tools.ts',
+      // W30-31: the proven fix `repopulse fix apply` reads.
+      'apps/api/src/routes/patches/index.ts',
     ]) {
       expect(read(rel)).not.toMatch(/from '@repopulse\/forge/);
     }
   });
 
-  it('the CLI only ever makes GET requests to RepoPulse', () => {
+  it('the CLI reads with GET, and its one POST records a test result in RepoPulse', () => {
     const cli = read('tools/repopulse-cli/repopulse.mjs');
-    expect([...cli.matchAll(/method:\s*'([A-Z]+)'/g)].map((m) => m[1])).toEqual(['GET']);
+    expect([...cli.matchAll(/method:\s*'([A-Z]+)'/g)].map((m) => m[1])).toEqual(['GET', 'POST']);
+    // W30-25: `fix report`, to RepoPulse's own endpoint; never a forge.
+    expect(cli).toContain('/api/v1/findings/${config.finding}/fix/test-result');
   });
 });

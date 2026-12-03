@@ -121,6 +121,12 @@ export default async function scheduleRoutes(
       )
       .limit(1);
     const egress = await passEgress(db, workspaceId);
+    // W27-32: the second permission a hosted model needs on this repository.
+    const [repoRow] = await db
+      .select({ tier3: core.repos.tier3OptIn })
+      .from(core.repos)
+      .where(and(eq(core.repos.id, repoId), eq(core.repos.workspaceId, workspaceId)))
+      .limit(1);
     const cap = await monthlyCap(db, workspaceId);
     const used = await monthlyCallsUsed(db, workspaceId, now());
     const runs = await db
@@ -142,6 +148,8 @@ export default async function scheduleRoutes(
       egress: { ...egress, sends: PASS_SENDS },
       // The acknowledgement no longer matches the routing: the schedule will skip.
       acknowledgement_stale: row?.s.enabled === true && row.s.egressDigest !== egress.digest,
+      // W27-32: Tier 3 lets the CVE second opinion ask a model off the network.
+      tier3_opt_in: repoRow?.tier3 === true,
       monthly: { cap, used, remaining: Math.max(0, cap - used) },
       limits: { passes_per_day: SCHEDULED_PASSES_PER_DAY, tick_minutes: SCHEDULER_TICK_MS / 60000 },
       // W20-18 (UX_TODO AI-53): run windows are in this zone, named on screen.

@@ -211,7 +211,12 @@ describe('runSpecialists({ combined: true })', () => {
 
   it('a whole-repository first look does not ask the test-coverage checklist; a diff does', async () => {
     const { gateway } = scripted(() => '{"findings":[]}');
-    const whole = await runSpecialists(one, { gateway, prTitle: 'First look', meta, combined: true });
+    const whole = await runSpecialists(one, {
+      gateway,
+      prTitle: 'First look',
+      meta,
+      combined: true,
+    });
     expect(Object.keys(whole.usage)).not.toContain('test_coverage');
     expect(Object.keys(whole.usage)).toContain('code_health');
     const diff = await runSpecialists(
@@ -233,7 +238,9 @@ describe('runSpecialists({ combined: true })', () => {
         ),
       },
     ];
-    expect(securityPriority(files[1]!.content)).toBeGreaterThan(securityPriority(files[0]!.content));
+    expect(securityPriority(files[1]!.content)).toBeGreaterThan(
+      securityPriority(files[0]!.content),
+    );
     const { gateway, calls } = scripted(() => '{"findings":[]}');
     await runSpecialists(
       { kind: 'module', name: 'm', files },
@@ -434,5 +441,52 @@ describe('a combined run narrows to the focused ranges (W27-09)', () => {
       { gateway, prTitle: 't', meta, combined: true },
     );
     expect(calls[0]!.prompt).toContain('export async function list');
+  });
+});
+
+describe('a small review is one combined call (W30-10)', () => {
+  const pr: ReviewInput = {
+    kind: 'diff',
+    files: [
+      {
+        path: 'src/users.ts',
+        patch: ['@@ -0,0 +1,5 @@', ...SOURCE.split('\n').map((l) => `+${l}`)].join('\n'),
+      },
+    ],
+  } as ReviewInput;
+
+  it("under the size: one call with every planned checklist, at the review's own reasoning", async () => {
+    const { gateway, calls } = scripted(() =>
+      JSON.stringify({ findings: [finding('security'), finding('performance')] }),
+    );
+    const r = await runSpecialists(pr, { gateway, prTitle: 'PR', meta, smallReviewTokens: 8_000 });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.opts.meta.role).toBe('security');
+    expect('reasoning' in calls[0]!.opts).toBe(false);
+    const asked = r.plan.waves.flatMap((w) => w.specialists.map((s) => s.specialist.id));
+    for (const id of asked) {
+      expect(calls[0]!.prompt).toContain(`## Checklist: ${specialistById(id).dimension}`);
+    }
+    expect(asked.length).toBeGreaterThan(1);
+    expect(r.smallReview).toBe(true);
+    expect(r.findings.map((f) => f.specialist).sort()).toEqual(['performance', 'security']);
+    expect(r.calls).toBe(1);
+  });
+
+  it('above the size, or with the setting off, the per-area path is unchanged', async () => {
+    const answer = () => '{"findings":[]}';
+    const off = scripted(answer);
+    const r0 = await runSpecialists(pr, { gateway: off.gateway, prTitle: 'PR', meta });
+    const tiny = scripted(answer);
+    const r1 = await runSpecialists(pr, {
+      gateway: tiny.gateway,
+      prTitle: 'PR',
+      meta,
+      smallReviewTokens: 5,
+    });
+    expect(r0.smallReview).toBeUndefined();
+    expect(r1.smallReview).toBeUndefined();
+    expect(off.calls.length).toBeGreaterThan(1);
+    expect(tiny.calls.map((c) => c.prompt)).toEqual(off.calls.map((c) => c.prompt));
   });
 });

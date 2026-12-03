@@ -101,11 +101,25 @@ describe('CI tokens (W20-08)', () => {
     expect(post?.url).toBe('/api/v1/admin/ci-tokens');
     expect(JSON.parse(String(post?.init?.body))).toEqual({
       name: 'web CI',
+      scope: 'pr_findings:read',
       repo_ids: [7],
       expires_in_days: 90,
     });
     fireEvent.click(screen.getByTestId('ci-token-dismiss'));
     expect(screen.queryByTestId('ci-token-secret')).toBeNull();
+  });
+
+  // W30-01: a coding agent's token is for the MCP endpoint, and says so.
+  it('creates a coding-agent token for MCP and says where to use it', async () => {
+    renderPage();
+    fireEvent.change(await screen.findByTestId('ci-token-name'), { target: { value: 'agent' } });
+    fireEvent.click(screen.getByTestId('ci-token-scope-mcp'));
+    fireEvent.click(await screen.findByTestId('ci-token-repo-7'));
+    fireEvent.click(screen.getByTestId('ci-token-submit'));
+    await screen.findByTestId('ci-token-secret');
+    const post = requests.find((r) => r.init?.method === 'POST');
+    expect(JSON.parse(String(post?.init?.body))).toMatchObject({ scope: 'mcp:read' });
+    expect(screen.getByTestId('ci-token-row-3')).toHaveTextContent('CI pipeline');
   });
 
   it('refuses an expiry past a year before asking the server', async () => {

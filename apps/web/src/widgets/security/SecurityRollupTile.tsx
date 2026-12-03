@@ -83,7 +83,7 @@ export function SecurityRollupTile({ repos }: { repos?: string | undefined } = {
             </div>
           )}
           {(data.experimental_open ?? 0) > 0 && (
-            <p className="text-xs text-fg-muted" data-testid="rollup-trial">
+            <p className="text-sm text-fg-muted" data-testid="rollup-trial">
               +{data.experimental_open} from rules in trial, not counted above.
             </p>
           )}
@@ -114,7 +114,7 @@ export function SecurityRollupTile({ repos }: { repos?: string | undefined } = {
 
           {/* The basis label, same discipline as the health score's "Tier-1
               only": what these numbers are actually built on. */}
-          <p className="text-xs text-fg-muted" data-testid="rollup-basis">
+          <p className="text-sm text-fg-muted" data-testid="rollup-basis">
             {data.scanners_run && data.scanners_run.length > 0
               ? `Basis: ${data.scanners_run
                   .map((r) => `${r.key} (last run ${r.last_finished_at.slice(0, 10)})`)

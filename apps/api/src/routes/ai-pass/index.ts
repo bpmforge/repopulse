@@ -9,10 +9,12 @@ import {
   read,
   type Database,
 } from '@repopulse/shared';
+import { inJudgeSample, isProvenRule, provenRuleSentence, realShare } from '@repopulse/security';
 import { QUEUE, createQueue, createRedisConnection, type QueueName } from '@repopulse/ingest';
 import { requireAdmin } from '../../lib/rbac.js';
 import { sendProblem } from '../../lib/problem.js';
 import { AI_PASS_MAX_PATHS } from '../../workers/ai-pass-processor.js';
+import { judgeConfigFromEnv, ruleRecords } from '../../workers/ai-judge.js';
 import { aiPauseState, refuseWhenAiPaused } from '../../lib/ai-pause.js';
 import { SECOND_OPINION_SENDS, secondOpinionOptions } from '../../lib/ai-second-opinion.js';
 import scheduleRoutes from './schedule.js';
@@ -623,7 +625,13 @@ export default async function aiPassRoutes(
     const findingId = Number(request.params.id);
     if (!Number.isInteger(findingId)) return fail(request, reply, 400, 'Invalid finding id');
     const [finding] = await db
-      .select({ id: read.findings.id, repoId: read.findings.repoId })
+      .select({
+        id: read.findings.id,
+        repoId: read.findings.repoId,
+        scannerKey: read.findings.scannerKey,
+        ruleId: read.findings.ruleId,
+        dimension: read.findings.dimension,
+      })
       .from(read.findings)
       .where(and(eq(read.findings.id, findingId), eq(read.findings.workspaceId, workspaceId)))
       .limit(1);
@@ -651,6 +659,45 @@ export default async function aiPassRoutes(
         ),
       )
       .orderBy(desc(read.aiTriageVerdicts.createdAt));
+
+    // W30-09: the original of each verdict the judge reused, in this workspace.
+    const reusedIds = [
+      ...new Set(verdicts.map((x) => x.v.reusedFrom).filter((x): x is number => x !== null)),
+    ];
+    const originals = new Map(
+      reusedIds.length === 0
+        ? []
+        : (
+            await db
+              .select({
+                id: read.aiTriageVerdicts.id,
+                findingId: read.aiTriageVerdicts.findingId,
+                createdAt: read.aiTriageVerdicts.createdAt,
+                repoId: read.findings.repoId,
+                file: read.findings.file,
+                line: read.findings.lineStart,
+              })
+              .from(read.aiTriageVerdicts)
+              .innerJoin(read.findings, eq(read.findings.id, read.aiTriageVerdicts.findingId))
+              .where(
+                and(
+                  eq(read.aiTriageVerdicts.workspaceId, workspaceId),
+                  eq(read.findings.workspaceId, workspaceId),
+                  inArray(read.aiTriageVerdicts.id, reusedIds),
+                ),
+              )
+          ).map((o) => [
+            o.id,
+            {
+              verdict_id: o.id,
+              finding_id: o.findingId,
+              repo_id: o.repoId,
+              file: o.file,
+              line: o.line,
+              judged_at: o.createdAt,
+            },
+          ]),
+    );
 
     // What each pass reviewed (typed paths, a pull request or a commit range), so the
     // screen can say it next to the answer.
@@ -721,9 +768,37 @@ export default async function aiPassRoutes(
         }
       : null;
 
+    // W30-21: a rule hit with no verdict because its rule's record is proven.
+    let notReviewed: {
+      verdicts: number;
+      real: number;
+      share: number;
+      sentence: string;
+    } | null = null;
+    if (verdicts.length === 0 && finding.ruleId !== null) {
+      const skip = judgeConfigFromEnv(process.env).skip;
+      const rec = [
+        ...(
+          await ruleRecords(db, workspaceId, {
+            scannerKey: finding.scannerKey,
+            ruleId: finding.ruleId,
+            dimension: finding.dimension,
+          })
+        ).values(),
+      ][0];
+      if (rec && isProvenRule(rec, skip) && !inJudgeSample(finding.id, skip)) {
+        notReviewed = {
+          verdicts: rec.verdicts,
+          real: rec.real,
+          share: realShare(rec) ?? 0,
+          sentence: provenRuleSentence(rec),
+        };
+      }
+    }
     return reply.send({
       ai_paused: paused,
       second_opinion: secondOpinion,
+      not_reviewed: notReviewed,
       // Raised by a model (a specialist), and how - or null for a rule-raised finding.
       raised_by: prov
         ? {
@@ -733,10 +808,14 @@ export default async function aiPassRoutes(
             route: prov.route,
             pass_id: prov.aiPassRunId,
             pass: passOf(prov.aiPassRunId),
+            // W30-11: copies of this finding merged into it before verification.
+            merged_quotes: prov.mergedQuotes ?? [],
           }
         : null,
       // Always labelled AI on the screen. Suggestions, never decisions.
       suggestions: verdicts.map(({ v, login }) => ({
+        // W30-09: a verdict the judge reused from memory, and where the original is.
+        reused_from: v.reusedFrom !== null ? (originals.get(v.reusedFrom) ?? null) : null,
         id: v.id,
         verdict: v.verdict,
         confidence: v.confidence,

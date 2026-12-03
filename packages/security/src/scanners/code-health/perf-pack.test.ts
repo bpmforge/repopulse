@@ -91,6 +91,15 @@ describeIfScanImage('perf pack golden set', () => {
     expect(result.toolErrors).toEqual([]);
     const ids = [...new Set(result.findings.map((f) => f.ruleId))].sort();
     expect(ids).toEqual([
+      // fixtures/perf/triggering/ai_cost.{ts,py}: model-call cost (W30-06).
+      'bpm-perf-ai-call-in-loop',
+      'bpm-perf-ai-call-in-loop-py',
+      'bpm-perf-ai-constant-request',
+      'bpm-perf-ai-constant-request-py',
+      'bpm-perf-ai-large-inline-prompt',
+      'bpm-perf-ai-large-inline-prompt-py',
+      'bpm-perf-ai-top-tier-for-yes-no',
+      'bpm-perf-ai-top-tier-for-yes-no-py',
       'bpm-perf-await-in-loop',
       // fixtures/perf/triggering/async_app.py exercises the Python half of the pack.
       'bpm-perf-await-in-loop-py',

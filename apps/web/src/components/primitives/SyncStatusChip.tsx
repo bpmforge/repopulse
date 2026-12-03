@@ -35,7 +35,7 @@ export function SyncStatusChip({ connection, progress, className = '' }: SyncSta
     : CONN_LABEL[connection];
   return (
     <span
-      className={`inline-flex items-center gap-1.5 text-xs text-fg-muted ${className}`}
+      className={`inline-flex items-center gap-2 text-xs text-fg-muted ${className}`}
       role="status"
       aria-label={progress ? `Sync: ${label}` : label}
       data-testid="sync-status-chip"

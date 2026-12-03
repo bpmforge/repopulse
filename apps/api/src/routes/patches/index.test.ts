@@ -158,6 +158,14 @@ describeIfLiveInfra('verified-patch routes (W18-19)', () => {
       if (request.headers['x-no-session']) return;
       request.workspace = { id: workspaceId, slug: WS_SLUG, name: 'W18-19 patches' };
       request.role = request.headers['x-test-role'] === 'admin' ? 'admin' : 'member';
+      // W30-31: a CI token's repository list, as the /api/v1 guard sets it.
+      const ciRepos = request.headers['x-test-ci-repos'];
+      if (typeof ciRepos === 'string') {
+        (request as { ciToken?: unknown }).ciToken = {
+          id: 7,
+          repoIds: ciRepos.split(',').map(Number),
+        };
+      }
       (request as { session?: { get: (k: string) => unknown } }).session = {
         get: (k: string) => (k === 'userId' ? userId : undefined),
       };
@@ -350,8 +358,126 @@ describeIfLiveInfra('verified-patch routes (W18-19)', () => {
     expect(patch.diff).toContain('+++ b/src/run.js');
     expect(patch.filename).toBe(`repopulse-finding-${findingId}-run.js.patch`);
     expect(patch.verification).toEqual({ rule_sets: ['semgrep_pack'], runs: 2 });
+    // W30-23: a fix stored before the level existed reads at the first level.
+    expect(patch.proof).toMatchObject({ level: 'rule_cleared', label: 'Rule no longer matches' });
+    expect(patch.proof.sentence).toMatch(/no tests were run/);
     // The reason is an admin's; a member does not get it even for a good patch.
     expect(patch).not.toHaveProperty('reason');
+  });
+
+  it('W30-03: a fix a coding agent submitted is shown as the agent’s, and never blocks a draft', async () => {
+    // Repo Pulse's own attempt failed; the agent's was proven by the re-scan.
+    await setRow({ status: 'failed', reasonCode: 'model_busy' });
+    await setRow({
+      source: 'agent',
+      status: 'verified',
+      proofLevel: 'rule_cleared',
+      diff: '--- a/src/run.js\n+++ b/src/run.js\n',
+      modelId: null,
+    });
+    const get = await app.inject({
+      method: 'GET',
+      url: `/findings/${findingId}/patch`,
+      headers: as('member'),
+    });
+    expect(get.json().patch).toMatchObject({ status: 'verified', source: 'agent', model_id: null });
+    const ready = await app.inject({ method: 'GET', url: '/patches/ready', headers: as('member') });
+    expect(ready.json().items).toEqual([expect.objectContaining({ drafted_by: 'agent' })]);
+    // A draft request finds Repo Pulse's own (failed) row, not the agent's.
+    const post = await app.inject({
+      method: 'POST',
+      url: `/findings/${findingId}/patch`,
+      headers: as('member'),
+      payload: { retry: true },
+    });
+    expect(post.statusCode).toBe(202);
+    expect(post.json().patch).toMatchObject({ status: 'pending', source: 'repopulse' });
+  });
+
+  it('W30-31: GET /findings/:id/fix hands a CI token the proven fix for its repositories only', async () => {
+    const fix = (repos: string) =>
+      app.inject({
+        method: 'GET',
+        url: `/findings/${findingId}/fix`,
+        headers: { ...as('member'), 'x-test-ci-repos': repos },
+      });
+    expect((await fix(String(repoId))).statusCode).toBe(404);
+    await setRow({ status: 'rejected', diff: '--- a/src/run.js\n+++ b/src/run.js\n-bad' });
+    // A draft the re-scan rejected is never handed out.
+    expect((await fix(String(repoId))).json()).toMatchObject({ title: 'No proven fix' });
+    await db.delete(read.verifiedPatches).where(eq(read.verifiedPatches.repoId, repoId));
+    await setRow({
+      status: 'verified',
+      proofLevel: 'rule_cleared',
+      diff: '--- a/src/run.js\n+++ b/src/run.js\n',
+    });
+    const ok = await fix(String(repoId));
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json()).toEqual({
+      finding_id: findingId,
+      file: 'src/run.js',
+      commit_sha: SHA,
+      source: 'repopulse',
+      proof: expect.objectContaining({ level: 'rule_cleared', label: 'Rule no longer matches' }),
+      filename: `repopulse-finding-${findingId}-run.js.patch`,
+      diff: '--- a/src/run.js\n+++ b/src/run.js\n',
+      test: null,
+    });
+    // A token for another repository: absent, not forbidden.
+    expect((await fix(String(repoId + 100000))).statusCode).toBe(404);
+  });
+
+  it('W30-25: ships the test with the fix, and records the CI run a token reports', async () => {
+    const report = (payload: Record<string, unknown>, repos = String(repoId)) =>
+      app.inject({
+        method: 'POST',
+        url: `/findings/${findingId}/fix/test-result`,
+        headers: { ...as('member'), 'x-test-ci-repos': repos },
+        payload,
+      });
+    const GOOD = { before: 'fail', after: 'pass', commit_sha: 'ABCDEF1234567' };
+    // No kept fix yet.
+    expect((await report(GOOD)).statusCode).toBe(404);
+    await setRow({
+      status: 'verified',
+      proofLevel: 'rule_cleared',
+      diff: '--- a/src/run.js\n+++ b/src/run.js\n',
+      testPath: 'src/run.repopulse-fix.test.js',
+      testDiff: '--- /dev/null\n+++ b/src/run.repopulse-fix.test.js\n@@ -0,0 +1,1 @@\n+t\n',
+    });
+    const fix = await app.inject({
+      method: 'GET',
+      url: `/findings/${findingId}/fix`,
+      headers: { ...as('member'), 'x-test-ci-repos': String(repoId) },
+    });
+    expect(fix.json().test).toEqual({
+      path: 'src/run.repopulse-fix.test.js',
+      diff: expect.stringContaining('+++ b/src/run.repopulse-fix.test.js'),
+      result: null,
+    });
+    expect((await report({ ...GOOD, before: 'ok' })).statusCode).toBe(400);
+    expect((await report({ ...GOOD, commit_sha: 'main' })).statusCode).toBe(400);
+    expect((await report(GOOD, String(repoId + 100000))).statusCode).toBe(404);
+    const ok = await report(GOOD);
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json()).toMatchObject({
+      counts: true,
+      proof: { level: 'ci_tests', label: 'Tests pass in your CI' },
+    });
+    const drawer = await app.inject({
+      method: 'GET',
+      url: `/findings/${findingId}/patch`,
+      headers: as('member'),
+    });
+    expect(drawer.json().patch.proof.level).toBe('ci_tests');
+    expect(drawer.json().patch.test.result).toMatchObject({
+      before: 'fail',
+      after: 'pass',
+      commit_sha: 'abcdef1234567',
+      reported_by: 'ci_token:7',
+      via: 'cli',
+      counts: true,
+    });
   });
 
   it('a REJECTED patch discloses nothing to a member, and its reason to an admin', async () => {
@@ -529,6 +655,13 @@ describeIfLiveInfra('verified-patch routes (W18-19)', () => {
     expect(body.items[0]!.finding.title).toEqual(expect.any(String));
     expect(body.items[0]!.finding.file).toEqual(expect.any(String));
     expect(body.items[0]!.repo.id).toEqual(expect.any(Number));
+    // W30-23: a rejected attempt has no level of proof; a kept one names it.
+    expect((body.items[0] as { proof?: unknown }).proof).toBeNull();
+    await setRow({ status: 'verified', proofLevel: 'second_check', commitSha: 'c'.repeat(40) });
+    const kept = (
+      await app.inject({ method: 'GET', url: '/admin/patches', headers: as('admin') })
+    ).json() as { items: { proof: { label: string } | null }[] };
+    expect(kept.items[0]!.proof?.label).toBe('Second check agrees');
   });
   // W20-11 (UX_TODO AI-65): a member sees why a draft could not be made when
   // the reason is not sensitive, and nothing more.
@@ -605,6 +738,8 @@ describeIfLiveInfra('verified-patch routes (W18-19)', () => {
           commit_sha: SHA,
           drafted_by: 'auto',
           repo: { id: repoId, name: 'patches' },
+          // W30-23: the level of proof in words.
+          proof: expect.objectContaining({ level: 'rule_cleared' }),
         }),
       ]);
       expect((await ready(`?repo_id=${repoId}`)).json().items).toHaveLength(1);

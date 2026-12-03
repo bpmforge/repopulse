@@ -47,7 +47,9 @@ async function healthRoutes(app: FastifyInstance, opts: HealthRoutesOptions): Pr
   // than plumbing one through.
   const healthzRedis = new Redis(opts.redisUrl, { lazyConnect: true });
   app.addHook('onClose', async () => {
-    await healthzRedis.quit().catch(() => {});
+    await healthzRedis.quit().catch(() => {
+      /* shutting down: the connection may already be gone, and there is nothing left to do with an error */
+    });
   });
 
   app.get('/healthz', async (request, reply) => {

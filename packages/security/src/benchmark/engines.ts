@@ -52,7 +52,7 @@ export function fastLaneRules(): Map<string, string> {
 /** Files read as text. A NUL byte means binary, which no fast-lane check reads. */
 function readSources(tree: Tree): { path: string; source: string }[] {
   const out: { path: string; source: string }[] = [];
-  for (const rel of treeFiles(tree.dir)) {
+  for (const rel of treeFiles(tree.dir, tree.dotfiles === true)) {
     const source = readFileSync(path.join(tree.dir, rel), 'utf8');
     if (source.includes('\0')) continue;
     out.push({ path: rel, source });
@@ -204,7 +204,8 @@ export function runYamlPacks(tool: YamlTool, trees: readonly Tree[], packs: Yaml
       const rel = `t${String(i).padStart(3, '0')}`;
       cpSync(t.dir, path.join(scratch, rel), {
         recursive: true,
-        filter: (src) => !path.basename(src).startsWith('.') || src === t.dir,
+        filter: (src) =>
+          t.dotfiles === true || !path.basename(src).startsWith('.') || src === t.dir,
       });
       return { rel, tree: t };
     });

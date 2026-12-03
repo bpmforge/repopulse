@@ -33,6 +33,8 @@ export type WidgetType =
   | 'top-actions'
   // W18-20. Its own type, same reason as the ones above.
   | 'ai-governance'
+  // W30-16. The Overview's Decide / Fix first / Coverage card.
+  | 'decisions'
   | 'my-prs'
   | 'my-queue'
   | 'text';

@@ -112,7 +112,21 @@ export const suiteSchema = z
      * on it would be scored.
      */
     lane: z.enum(['static', 'adapters']).default('static'),
-    trees: z.array(z.object({ id: z.string().min(1), path: z.string().min(1) }).strict()).min(1),
+    trees: z
+      .array(
+        z
+          .object({
+            id: z.string().min(1),
+            path: z.string().min(1),
+            /**
+             * Read dot-files and dot-directories in this tree (W30-07): agent
+             * settings and MCP configs only exist as `.claude/`, `.mcp.json`.
+             */
+            dotfiles: z.boolean().optional(),
+          })
+          .strict(),
+      )
+      .min(1),
     labels: z.array(labelSchema),
     fetch: fetchSchema.optional(),
     archive: archiveSchema.optional(),
@@ -128,6 +142,8 @@ export interface Tree {
   id: string;
   /** Absolute directory. */
   dir: string;
+  /** Dot-files are part of this tree (manifest `dotfiles: true`). */
+  dotfiles?: boolean;
 }
 
 export interface Suite {
@@ -164,6 +180,7 @@ export function loadSuite(dir: string): Suite {
     suite: manifest.id,
     id: t.id,
     dir: path.resolve(dir, t.path),
+    dotfiles: t.dotfiles === true,
   }));
   const treeIds = new Set(trees.map((t) => t.id));
   const labels: Label[] = rawLabels.map((l) => {

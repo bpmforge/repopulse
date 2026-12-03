@@ -161,7 +161,7 @@ export function RepoHotspotsTab({ repoId, window, search }: Props) {
         emptyMessage="No churn in this window — nothing is hot."
         definitionHref={docsUrl('/docs/design/METRICS.md')}
       >
-        <p className="mb-1 text-xs text-fg-faint">
+        <p className="mb-1 text-sm text-fg-faint">
           Box size is lines changed; colour is the hotspot score. Click a file to open it.
         </p>
         <Chart

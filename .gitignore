@@ -32,3 +32,6 @@ deploy/ca/
 
 # Redis/Valkey snapshot written when a local server runs in the repo root
 dump.rdb
+
+# Benchmark egress audit logs (bench-gateway.ts): local evidence, not committed.
+docs/benchmarks/*.jsonl

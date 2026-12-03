@@ -64,7 +64,7 @@ function RestoreOnboarding() {
   );
   if (!me?.prefs?.onboardingDismissed) return null;
   return (
-    <p className="text-xs text-fg-muted" data-testid="setup-restore-onboarding">
+    <p className="text-sm text-fg-muted" data-testid="setup-restore-onboarding">
       You dismissed the setup checklist on Overview.{' '}
       <button
         type="button"
@@ -106,7 +106,7 @@ export function SetupChecklist({ linkActions = true }: { linkActions?: boolean }
 
   return (
     <div className="flex flex-col gap-4" data-testid="setup">
-      <p className="text-sm text-fg-muted">
+      <p className="text-base text-fg-muted">
         Which install steps are done and which configuration is set — never the values.
       </p>
       {status.data ? (
@@ -130,11 +130,18 @@ export function SetupChecklist({ linkActions = true }: { linkActions?: boolean }
         emptyMessage="No setup checks could be run."
         testId="setup-checklist"
       >
-        <ul className="flex flex-col gap-3 text-sm">
+        {/* W28-05 (LW-4): the checks on one connected track, done ones joined in accent. */}
+        <ul className="track-v flex flex-col gap-4 text-sm">
           {checks.map((check) => (
-            <li key={check.id} className="flex flex-col gap-0.5" data-testid={`setup-${check.id}`}>
-              <div className="flex items-center gap-2">
+            <li
+              key={check.id}
+              className="flex flex-col gap-1"
+              data-testid={`setup-${check.id}`}
+              data-done={check.status === 'ok' ? 'true' : undefined}
+            >
+              <div className="flex min-h-6 items-center gap-2">
                 <span
+                  className={`track-mark ${check.status === 'missing' ? 'border-warn text-warn' : check.status === 'unknown' ? 'text-fg-muted' : ''}`}
                   aria-label={
                     check.status === 'ok'
                       ? 'done'
@@ -203,7 +210,7 @@ export function SetupChecklist({ linkActions = true }: { linkActions?: boolean }
         emptyMessage="No configuration reference available."
         testId="setup-config"
       >
-        <p className="mb-2 text-xs text-fg-muted">
+        <p className="mb-2 text-sm text-fg-muted">
           Whether each variable is set — never its value. Full reference, including what breaks when
           one is wrong, is in docs/CONFIG.md.
         </p>

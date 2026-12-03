@@ -60,7 +60,12 @@ const TYPES: ReportType[] = [
   'delivery_dora',
   // W9-06 (FR-REPORTS-8).
   'code_health',
+  // W30-17: one repository's joined review; exactly one repo_id.
+  'repo_review',
 ];
+
+/** Report types written about exactly one repository. */
+const ONE_REPO_TYPES: ReportType[] = ['repo_review'];
 const WINDOWS = [7, 30, 90, 365];
 
 /**
@@ -135,6 +140,17 @@ export default async function reportsRoutes(
           ),
         ].sort((a, b) => a - b)
       : [];
+    // W30-17: a review is one repository's plan; several blended into one
+    // ordered list would rank one project's work against another's.
+    if (ONE_REPO_TYPES.includes(type as ReportType) && repoIds.length !== 1) {
+      return fail(
+        request,
+        reply,
+        400,
+        'Choose one repository',
+        'A repository review covers exactly one repository: send one repo_id.',
+      );
+    }
     // W20-09 (UX_TODO ADM-05): the form now sends a repository set, so the
     // set is checked — another workspace's repository is a 404 (Law 5), and a
     // report "for repository 99" where 99 is nothing would be a label with
@@ -639,6 +655,16 @@ export default async function reportsRoutes(
       const cadence = request.body?.cadence;
       if (typeof type !== 'string' || !TYPES.includes(type as ReportType)) {
         return fail(request, reply, 400, 'Invalid report type');
+      }
+      // A schedule runs over every repository; a one-repository review cannot.
+      if (ONE_REPO_TYPES.includes(type as ReportType)) {
+        return fail(
+          request,
+          reply,
+          400,
+          'Not schedulable',
+          'A repository review covers one repository; generate it from the Reports page.',
+        );
       }
       if (cadence !== 'monthly' && cadence !== 'quarterly') {
         return fail(request, reply, 400, 'Invalid cadence', 'cadence must be monthly or quarterly');

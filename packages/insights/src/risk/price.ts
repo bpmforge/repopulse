@@ -1,8 +1,9 @@
 import {
   COMPOUND_SECURITY_DIMENSIONS,
-  RISK_MODEL_V4,
+  RISK_MODEL_V5,
   RISK_MODEL_VERSION,
   bandFor,
+  type RepoExposure,
   type RiskBand,
   type RiskModelConstants,
 } from './model.js';
@@ -71,6 +72,11 @@ export interface PricingInput {
    * looked up, which prices exactly as v1 did.
    */
   importGraph?: ImportExposure | null;
+  /**
+   * The repository's exposure tag (W30-18, repos.exposure). Absent or null =
+   * not tagged, which prices exactly as v4 did.
+   */
+  repoExposure?: RepoExposure | null;
 
   // --- overrides ---
   verifiedSecret?: boolean;
@@ -114,7 +120,7 @@ export function hazardFor(severity: number): number {
  */
 export function likelihoodFor(
   input: PricingInput,
-  constants: RiskModelConstants = RISK_MODEL_V4,
+  constants: RiskModelConstants = RISK_MODEL_V5,
 ): number {
   // Overrides. Each is a case where the argument is already settled: a CVE on
   // the known-exploited list IS being exploited, a verified credential IS live,
@@ -155,7 +161,7 @@ export function likelihoodFor(
  */
 export function compoundOverrides(
   input: PricingInput,
-  constants: RiskModelConstants = RISK_MODEL_V4,
+  constants: RiskModelConstants = RISK_MODEL_V5,
 ): boolean {
   if (input.dimension !== 'compound') return false;
   if (!constants.compoundOverrideNeedsSecurity) return true;
@@ -163,11 +169,32 @@ export function compoundOverrides(
   return input.compoundDimensions.some((d) => COMPOUND_SECURITY_DIMENSIONS.includes(d));
 }
 
-/** X — does it sit where the code actually lives. */
+/** X — does it sit where the code actually lives, in code that runs where. */
 export function exposureFor(
   input: PricingInput,
-  constants: RiskModelConstants = RISK_MODEL_V4,
+  constants: RiskModelConstants = RISK_MODEL_V5,
 ): number {
+  return clamp01(
+    fileExposure(input, constants) * repoExposureMultiplier(input.repoExposure, constants),
+  );
+}
+
+/**
+ * The repository tag's multiplier on X (W30-18): 1 when the model has no tag
+ * factor or the repository is not tagged, so an untagged repository prices
+ * exactly as before. Applies to every finding in the repository, dependency
+ * ones included: a vulnerable package in code that is not deployed is as much
+ * less exposed as a SQL injection there.
+ */
+export function repoExposureMultiplier(
+  tag: RepoExposure | null | undefined,
+  constants: RiskModelConstants = RISK_MODEL_V5,
+): number {
+  if (!tag || !constants.repoExposure) return 1;
+  return constants.repoExposure[tag] ?? 1;
+}
+
+function fileExposure(input: PricingInput, constants: RiskModelConstants): number {
   if (input.dimension === 'dependency' || input.dimension === 'dependency_health') {
     const scope = input.depScope;
     let scopeMultiplier = constants.depScope.prodDirect;
@@ -219,7 +246,7 @@ export function exposureFor(
  */
 export function importGraphMultiplier(
   exposure: ImportExposure | null | undefined,
-  constants: RiskModelConstants = RISK_MODEL_V4,
+  constants: RiskModelConstants = RISK_MODEL_V5,
 ): number {
   const g = constants.importGraph;
   if (!g || !exposure) return 1;
@@ -243,7 +270,7 @@ function withImportGraph(base: number, input: PricingInput, constants: RiskModel
 /** Price one finding. Deterministic, and reproducible from its own factors. */
 export function priceFinding(
   input: PricingInput,
-  constants: RiskModelConstants = RISK_MODEL_V4,
+  constants: RiskModelConstants = RISK_MODEL_V5,
 ): PricedFinding {
   const H = hazardFor(input.severity);
   const L = likelihoodFor(input, constants);
@@ -285,6 +312,14 @@ export function priceFinding(
         // Flat scalars on purpose: the popover prints each input as one row,
         // and exposure_why is the sentence a reader argues with.
         ...importGraphInputs(input, constants),
+        // Only when tagged and priced with it: an untagged finding's factors
+        // read exactly as they did before the tag existed.
+        ...(input.repoExposure && constants.repoExposure
+          ? {
+              repo_exposure: input.repoExposure,
+              repo_exposure_multiplier: repoExposureMultiplier(input.repoExposure, constants),
+            }
+          : {}),
       },
       model_version: constants.version ?? RISK_MODEL_VERSION,
     },

@@ -109,6 +109,7 @@ async function requireRepo(
   syncStatus: string;
   pushedAt: Date | null;
   lastSyncedAt: Date | null;
+  exposure: string | null;
 } | null> {
   const [repo] = await db
     .select({
@@ -119,6 +120,7 @@ async function requireRepo(
       workspaceId: core.repos.workspaceId,
       pushedAt: core.repos.pushedAt,
       lastSyncedAt: core.repos.lastSyncedAt,
+      exposure: core.repos.exposure,
     })
     .from(core.repos)
     .where(eq(core.repos.id, id))
@@ -231,6 +233,9 @@ export default async function reposRoutes(
         // the numbers on this page were computed — stale data looked current.
         last_synced_at: repo.lastSyncedAt?.toISOString() ?? null,
         as_of: await latestSnapshotAt(db, workspaceId, [repo.id]),
+        // W30-18: where the code runs, as a person or the API tagged it.
+        // Null = not tagged (prices as before the tag existed).
+        exposure: repo.exposure,
         health: {
           score: measured ? Math.round(health.score) : null,
           letter: measured ? health.letter : null,

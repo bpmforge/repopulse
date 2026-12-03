@@ -3,6 +3,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Queue } from 'bullmq';
 import { auditLog, core, read, security, type Database } from '@repopulse/shared';
 import { getScanner, isUpToDate, listScanners, type ScanProbe } from '@repopulse/security';
+import { REPO_EXPOSURES, type RepoExposure } from '@repopulse/insights';
 import {
   QUEUE,
   createQueue,
@@ -317,6 +318,83 @@ export default async function runRoutes(
         already_running: alreadyRunning,
         up_to_date: upToDate,
         repo: `${repo.org}/${repo.name}`,
+      });
+    },
+  );
+
+  /**
+   * PUT /repos/:id/exposure — where this repository's code runs (W30-18).
+   *
+   * Body `{ exposure: 'internet_facing' | 'internal' | 'not_deployed' | null }`;
+   * null clears the tag, and an untagged repository prices exactly as before
+   * the tag existed (risk_model.v5, RISK_MODEL.md §2c). Admin-only: the tag
+   * moves every finding's score in the repository.
+   *
+   * The new scores arrive by the same reprice job a scan triggers, queued at
+   * once under its own id so a second change re-queues rather than being
+   * absorbed by the first. With no queue the tag is still saved, and the
+   * nightly reprice applies it; the answer says which.
+   */
+  app.put<{ Params: { id: string }; Body: { exposure?: unknown } }>(
+    '/repos/:id/exposure',
+    { preHandler: requireAdmin },
+    async (request, reply) => {
+      const workspaceId = request.workspace?.id;
+      const userId = request.session?.get('userId');
+      if (workspaceId === undefined || userId === undefined) {
+        return fail(request, reply, 401, 'No active session');
+      }
+      const repoId = Number(request.params.id);
+      if (!Number.isFinite(repoId)) return fail(request, reply, 400, 'Invalid repository id');
+
+      const raw = (request.body ?? {}).exposure;
+      const exposure: RepoExposure | null | undefined =
+        raw === null ? null : REPO_EXPOSURES.find((t) => t === raw);
+      if (exposure === undefined) {
+        return fail(
+          request,
+          reply,
+          400,
+          'Invalid exposure',
+          `exposure must be one of ${REPO_EXPOSURES.join(', ')}, or null to clear it.`,
+        );
+      }
+
+      const [before] = await db
+        .select({ exposure: core.repos.exposure, org: core.repos.org, name: core.repos.name })
+        .from(core.repos)
+        .where(and(eq(core.repos.id, repoId), eq(core.repos.workspaceId, workspaceId)))
+        .limit(1);
+      if (!before) return fail(request, reply, 404, 'No such repository');
+
+      await db
+        .update(core.repos)
+        .set({ exposure })
+        .where(and(eq(core.repos.id, repoId), eq(core.repos.workspaceId, workspaceId)));
+
+      const queue = queueFor(QUEUE.snapshot);
+      let reprice: 'queued' | 'nightly' = 'nightly';
+      if (queue && before.exposure !== exposure) {
+        await queue.add(
+          'reprice',
+          { workspaceId, repoId, repriceOnly: true },
+          { jobId: `reprice-exposure-${repoId}-${Date.now()}` },
+        );
+        reprice = 'queued';
+      }
+
+      auditLog(request.log, {
+        event: 'repo.exposure_set',
+        actorUserId: userId,
+        workspaceId,
+        ip: request.ip,
+        ua: request.headers['user-agent'] ?? null,
+        detail: { repo: `${before.org}/${before.name}`, from: before.exposure, to: exposure },
+      });
+
+      return reply.send({
+        exposure,
+        reprice: before.exposure === exposure ? 'unchanged' : reprice,
       });
     },
   );

@@ -112,6 +112,13 @@ export const scanRuns = pgTable(
      * declares none, which `isUpToDate` reads as "do not compare".
      */
     dataVersion: text('data_version'),
+    /**
+     * W27-32. Why a dependency scan's CVE second opinion was not asked (for
+     * example: the other connection is off the network and the repository is
+     * not opted in to Tier 3). Null when it was asked, or never applied. Its
+     * own column, not the funnel: a dependency run's funnel is null by design.
+     */
+    secondOpinionNote: text('second_opinion_note'),
     startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
     finishedAt: timestamp('finished_at', { withTimezone: true }),
   },
@@ -154,6 +161,39 @@ export const sboms = pgTable(
   (t) => [
     index('sboms_workspace_repo_idx').on(t.workspaceId, t.repoId),
     unique('sboms_workspace_repo_sha_key').on(t.workspaceId, t.repoId, t.commitSha),
+  ],
+);
+
+// AI inventory (W30-05): what AI a repository uses, read mechanically from a
+// scan batch's snapshot. One row per repository and commit; the newest is the
+// register. `status` 'failed' keeps "we tried and could not" apart from a
+// repository nobody has inventoried yet (no row at all).
+export const aiInventories = pgTable(
+  'ai_inventories',
+  {
+    id: bigint('id', { mode: 'number' }).generatedAlwaysAsIdentity().primaryKey(),
+    workspaceId: bigint('workspace_id', { mode: 'number' })
+      .notNull()
+      .references(() => workspaces.id),
+    repoId: bigint('repo_id', { mode: 'number' }).notNull(),
+    commitSha: text('commit_sha').notNull(),
+    status: text('status').notNull(),
+    version: text('version').notNull(),
+    /** [{kind, name, detail, file, line}] */
+    entries: jsonb('entries').$type<Record<string, unknown>[]>().notNull().default([]),
+    checked: jsonb('checked').$type<string[]>().notNull().default([]),
+    notChecked: jsonb('not_checked')
+      .$type<{ what: string; reason: string }[]>()
+      .notNull()
+      .default([]),
+    filesRead: bigint('files_read', { mode: 'number' }).notNull().default(0),
+    error: text('error'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('ai_inventories_workspace_repo_idx').on(t.workspaceId, t.repoId),
+    unique('ai_inventories_workspace_repo_sha_key').on(t.workspaceId, t.repoId, t.commitSha),
+    check('ai_inventories_status_check', sql`${t.status} IN ('succeeded', 'failed')`),
   ],
 );
 

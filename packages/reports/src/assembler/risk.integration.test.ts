@@ -310,6 +310,17 @@ describeIfLiveInfra('risk opener', () => {
   // 'security' dimension, so this SAST finding was missing from the document
   // meant for an auditor; and its rows did not say which finding they were.
   it('the security posture report lists every security dimension, by finding', async () => {
+    // W30-23: a fix verified before the proof level existed (proof_level
+    // NULL) reads at the first level, in words.
+    await db.insert(read.verifiedPatches).values({
+      workspaceId,
+      repoId,
+      findingId,
+      commitSha: 'w30-23-sha',
+      targetDedupKey: 'w30-23-key',
+      status: 'verified',
+      finishedAt: new Date('2026-08-18T00:00:00.000Z'),
+    });
     const sections = await securityPostureSections(db, {
       workspaceId,
       repoIds: [repoId],
@@ -329,6 +340,7 @@ describeIfLiveInfra('risk opener', () => {
       'Rule',
       'Age',
       'Verification',
+      'Fix',
     ]);
     expect(table.findingIdColumn).toBe(0);
     expect(table.rows).toHaveLength(1);
@@ -341,6 +353,8 @@ describeIfLiveInfra('risk opener', () => {
       'src/app.js:3',
       'bpm-js-eval-dynamic',
     ]);
+    expect(table.rows[0]![9]).toBe('fix ready: rule no longer matches');
+    expect(JSON.stringify(table.rows)).not.toMatch(/"verified"/);
     // Shadow-rule findings stay out, as in the risk report.
     expect(JSON.stringify(table.rows)).not.toContain('shadow rule finding');
   });

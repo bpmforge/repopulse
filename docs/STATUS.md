@@ -1,5 +1,31 @@
 # RepoPulse — Status ledger
 
+## Current state (read this, not the ledger)
+
+Updated 2026-12-01. Keep this block under 40 lines; replace it, do not append to it.
+
+- **Release:** v0.3.0 published 2026-11-19 (tag ff8fd6d). Nothing tagged since.
+- **Accuracy:** rules P 77.9% / R 60.0% (docs/BENCHMARKS.md). AI-layer numbers: Haiku only,
+  no local-model numbers (Brad dropped local evals 2026-12-01; cloud models are measured).
+- **Board:** `plan.json` holds open tickets only; done tickets are in `plan.archive.json`
+  (W30-13). `node scripts/validate-plan.mjs` prints the claimable set.
+- **Wave in flight:** W30, the agent-written-code wave (docs: PRODUCT_REVIEW_2026-12-01 and
+  CODE_REVIEW_2026-12-01 in the project files). Older kept tickets are carried into W30's
+  build order (CARRIED_FORWARD in validate-plan.mjs).
+- **Build order:** W30-13, W30-14 → W22-10 (cloud models) → W30-12 → W30-08, 09, 21, 10, 11
+  → W30-22, 23 → W30-01..04, W30-31 → W30-05..07 → W30-16 with W25-14, W30-17, W30-24..26
+  → Rule Lab W30-27, 30, 28, 29 (parallel track) → W30-18..20, W30-15, W22-01/02/04/05.
+- **Standing decisions:** no writes to customer repos, no merge gate, no grades, no PR
+  comments, AI never applies anything. Explicit yes from Brad before any tag, release or
+  publish. MCP server (W30-01) is read-only and sits next to N-7.
+- **Gate of record:** `scripts/ci-local.sh` on the Mac (real engines). The cloud runs lint,
+  typecheck, validators and the unit suite with Postgres 16 on 15432 and Valkey on 16379.
+- **Blocked, waiting on a person:** W7-05/06/07 (hosted install needs DNS + TLS), W11-01,
+  W11-05, W12-10, W14-03, W16-09, W22-12 (site repo), W25-11 (local evals dropped).
+- **Remotes:** GitHub is complete; Gitea `origin` (LAN only) was synced at v0.3.0.
+
+The ledger below is chronological, newest at the bottom.
+
 - 2026-07-07 — project created; founding brief locked (D1–D7, C1–C3).
 - 2026-07-07 — design package complete (SRS, ARCHITECTURE, design/*, UX_SPEC, ROADMAP, TESTING, DEPLOYMENT).
 - 2026-07-14 — full design review (docs/work/DESIGN_REVIEW.md): pre-flight fix pack applied.
@@ -4521,3 +4547,54 @@ on the Mac:**
   tests that need a container runtime, one dev-database isolation test). Not tagged. Still to
   do on the release commit, on a Mac: `scripts/ci-local.sh`, `pnpm e2e`, benchmark, both
   bundles, clean install; then the tag on Brad's "publish". Gitea `origin` is behind GitHub.
+- 2026-11-19 — **v0.3.0 published** on Brad's "publish": tag on ff8fd6d, GitHub release with
+  both bundles, Gitea synced, product site shows 0.3.0. Tour text and six retaken screens
+  followed in #246 and #247.
+- 2026-12-01 — Health check after 0.3.0 (report in the project files,
+  HEALTH_CHECK_2026-11-30.md) and its cleanup. W27-43: the date-range demo snapshot test had
+  failed since about 23 Nov by the calendar alone (new Date() against fixed Aug/Sep seed data);
+  it now uses a fixed day. W27-39/40/41: two installs on one host no longer interfere (scan
+  label and scratch volume per project; deploy scripts read REPOPULSE_PROJECT from .env).
+  W27-42 (todo): an undecryptable forge credential leaves its connection active and silent.
+  The 9 tickets marked in progress with nobody on them (W21-20, W22-01/02/03/06/07/09/13/14)
+  are back to todo, with their landed slices kept in the notes.
+- 2026-12-01 — W27-27 and W27-32 done (Brad, after "we got it to work with cloud ones": "fix").
+  W27-27: Test connection for the Claude Code CLI runs in the worker (Redis request list,
+  apps/api/src/workers/claude-cli-probe.ts), and Settings → Models no longer reports a false
+  "containers disagree" when only the Alpine api cannot run the worker's CLI. W27-32: the
+  repository's AI page names both hosted-model permissions (AI review schedule, Tier 3) with
+  links; a refused CVE second opinion is on the scan row (migration 0071,
+  scan_runs.second_opinion_note) and the Security tab; the CLI panel says *_REASONING does not
+  apply to it. Brad's decision the same evening: no local-model eval for now, hosted models are
+  the path.
+2026-11-30 W28-01 done — UI rule checker (pnpm ui:rules): 13 routes x 3 widths, 9 rules measured; baseline 1/9 pass (SP-1 7 off-scale values, TY-1 11 font sizes, IN-2 31/31 phone inputs small, TG-1 335/375 targets under 44, LW-6 Findings 18 controls). Lint + typecheck clean; no unit tests (script).
+2026-11-30 W28-02 done — spacing on the 4-px scale: 369 off-grid steps in 99 files, CSS paddings, scale-lint in pnpm lint, page sections 24/32. ui:rules SP-1 PASS (2/9 overall). Gate: lint + typecheck clean; web tests 1,344 passed.
+2026-11-30 W28-03 done — one type scale (12/14/16/20/25/31), notes 14 and body 16, 132 buttons on two heights, phone inputs 16 px / 44 px, 44 px hit areas with 8 px gaps on phone. ui:rules 7/9 PASS (LW-6, DT-4 left for W28-04/05). Gate: lint + typecheck clean; web tests 1,344 passed; workspace 6,047 passed, 3 failed (api ops/date tests untouched by this ticket: 2 fail because the cloud runs as root, 1 is the known demo date test).
+2026-12-01 W28-04 done — Findings filter bar: search, Status, Min severity up front, the rest behind + Filter with removable chips, Triage plus a More menu, notices on one line. ui:rules LW-6 PASS (/findings 7 controls, was 18; first row y 439, was 612), 8/9 overall. Gate: lint + typecheck clean; web tests 1,350 passed. e2e specs updated for + Filter, not run in the cloud.
+2026-12-01 W28-05 done — token and identity warnings as Next-actions cards with a Settings dot (shell keeps only the demo strip), connected steppers, one 70% scrim on all overlays, sticky table headers that actually stick from 1280px, published accuracy beside AI verdicts (deterministic only, said so), coloured severity in detail and triage, theme-color, touch-action. ui:rules 9/9 PASS. Gate: lint + typecheck clean; web tests 1,351 passed. W28 wave complete; Mac real-engine gate and e2e not yet run; tour screenshots need retaking.
+2026-12-01 W29-01 done — visible Health label beside the health badge; one lead KPI per row (Pulse, Overview, Security summary), the rest smaller without boxes (HI-5, HI-2).
+2026-12-01 W29-02 done — one filled primary button per view on Reports, Settings > Models and Findings; the models wizard says "Next: connect and test" (HI-1, WG-6).
+2026-12-01 W29-03 done — phone finding detail is an opaque sheet with a 44 px "← Findings" back button; repo tabs wrap on phones instead of hiding behind a fade (LW-2, LX-3, LW-1).
+2026-12-01 W29-04 done — Run scans now above the Coverage table and no per-row Run it now while nothing has run; Last run dash instead of a second "never"; unsupported checks in words; ○ instead of a leading ·; card titles h2; help text capped at 70ch. ui:rules 9/9 PASS. Gate: lint + typecheck clean; web tests 1,355 passed. W29 wave complete; Mac real-engine gate and e2e not yet run.
+- 2026-12-01 — W30 fold (Brad: "do what you recommend"). This branch stacks #249, #248, #250
+  and #251. Closed as done after checking the code: W22-03, W22-09, W22-11, W22-13 (its
+  Lodestone pin moves to W22-01), W22-14 (its LM Studio measurement dropped with local evals).
+  W25-17 was NOT built (no "in tests" mark exists), so it stays todo. Blocked: W25-11 (local
+  evals dropped), W22-12 (site repo). W22-06/07/08 fold into the Rule Lab (W30-27..30) and
+  close with it. Kept and carried into W30's build order: W21-20, W22-01/02/04/05/10, W25-14,
+  W25-15, W25-17, W27-35, W27-42; validate-plan.mjs gains an explicit CARRIED_FORWARD list so
+  they are gated as W30 tickets instead of holding W30 shut. W22-10 now depends on W22-03 only.
+2026-12-01 W30-13 done — plan.json is open tickets only (110 KB, was 1.4 MB), 436 done tickets in plan.archive.json (scripts/archive-done.mjs); both validators read both files; STATUS.md opens with a 25-line current-state block. Gate: lint + typecheck clean; tests 6,068 passed, 3 failed (known cloud-only: 2 deploy tests need a non-root container runtime, 1 dev-DB isolation test).
+2026-12-01 W30-14 done — one shared non-production path rule (path kinds in code-kind.ts) for 24 scanner sites, guard test, 14 empty catches given reasons; benchmark corpus unchanged, wider differences in docs/design/NON_PRODUCTION_PATHS.md. Gate: lint + typecheck clean; tests 6,073 passed, 3 failed (known cloud-only).
+2026-12-01 W30-12 done — model_calls log (migration 0072) of every gateway call by step with tokens and time; Settings → Models 'Calls and tokens by step' with a window, 'not reported' never 0. Gate: lint + typecheck clean; tests 6,094 passed, 2 failed (known cloud-only deploy tests).
+- 2026-12-02 — W30-24/25/26 and W30-27 runner on PR #252 (build thread). Fixer benchmark first run (change suite, Haiku draft, Sonnet check): 15 cases, 11 kept, 9 at second_check; Juliet/OWASP and real CVE pairs need the Mac. Rule Lab runner in tools/rule-lab (drives an install over its API; no forge call of its own); docs/design/RULE_LAB.md. Not yet run against a Lab install.
+- 2026-12-02 — W30-18 done: repository exposure tag (internet-facing / internal / not deployed, migration 0082) multiplies X in risk_model.v5 (1.0 / 0.7 / 0.4); untagged prices exactly as v4. PUT /repos/:id/exposure (admin, audited, immediate reprice), Security tab control, RISK_MODEL.md §2c. Gate: lint + typecheck clean; tests 6,398 passed, 3 failed (known cloud-only).
+- 2026-12-02 — W30-19 done: Security Posture pack maps findings by CWE to OWASP Top 10:2025, ASVS 4.0.3 (both from OWASP's own CWE tables) and PCI DSS v4.0.1 (our own mapping, said so); per-requirement open/fixed, 'not assessed' with the reason, never 'pass'. REPORTS.md §7. Gate: lint + typecheck clean; tests 6,423 passed, 3 failed (known cloud-only).
+- 2026-12-02 — W30-20 done: release self-scan (scripts/self-scan.mjs, RELEASE.md step 6b): the release build scans Repo Pulse at the release commit and writes vX.Y.Z-self-scan.md; exits 1 on an unexplained act-band finding. First real run at the next release (Mac). Gate as W30-19.
+- 2026-12-02 — W30-32 done (Brad's decision card: 'label only, batch 16'): the AI judge's likely-false-positive verdict is a label; the finding stays unverified at its own score. Local judge batch 4 -> 16. AI_LAYER.md W30-32.
+- 2026-12-02 — W30-15 done: testIntegrity, runAntiSlopScan, the AI pass process, runJudge and FindingsExplorer split (one commit each), all under 150 lines / complexity 30, no test expectation edited. Gate: 6423 passed, 3 known cloud failures.
+- 2026-12-02 — W22-01 slice 2 (in progress): Opengrep fact pack (rulepacks/facts, 21 rules: routes, auth guards, sanitizers, sinks) with RED/GREEN fixtures; code_index_facts (migration 0083) stored beside the code map. Lodestone grammar work and Mac measurements left.
+- 2026-12-02 — W22-01 slice 3 (in progress): Lodestone 0.2.0 (bpmforge/lodestone#11, ff0d3eb: Kotlin, Swift, tree-sitter refs/imports/receivers for all 14 grammars) vendored; call receivers stored (migration 0084). Left: v0.2.0 tag + release on Lodestone (owner; cloud may not tag), Rails/ASP.NET facts, Mac measurements.
+- 2026-12-02 — W22-01 DONE (slice 4): Rails and ASP.NET fact rules (31 in all); Lodestone v0.2.0 tagged and released by Brad; code map measured on the six walkthrough repos (M5 Max: 0.3-7.7 s build, 0.8-29 MB map). W30-33 filed: Node 24 Wasm OOM on the Swift grammar (images use Node 22).
+- 2026-12-02 — W22-02 slice 2 (in progress): the AI judge reads graph callers (with receivers and the reliability flag), callees and route/guard facts from the code map at triage time; no map = prompt unchanged.
+- 2026-12-02 — W22-02 DONE: opengrep taint traces in the judge evidence (--dataflow-traces); before/after with Haiku in docs/benchmarks/judge-evidence.md (78.6% -> 79.6% sample precision, needs-human 30 -> 18, but 23 vs 17 real called false).

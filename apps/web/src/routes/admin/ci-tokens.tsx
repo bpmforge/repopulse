@@ -30,9 +30,17 @@ export interface CiTokenRow {
   revoked_at: string | null;
 }
 
+/** W30-01: what a token is for. Both are read-only; neither can write anything. */
+export type CiTokenScope = 'pr_findings:read' | 'mcp:read';
+export const SCOPE_WORDS: Record<string, string> = {
+  'pr_findings:read': 'CI pipeline',
+  'mcp:read': 'Coding agent (MCP)',
+};
+
 interface Minted {
   id: number | null;
   name: string;
+  scope?: string;
   token: string;
   prefix: string;
   repo_ids: number[];
@@ -57,13 +65,14 @@ export function CiTokens() {
   const tokens = useApiQuery<{ items: CiTokenRow[] }>(TOKENS);
   const repos = useApiQuery<{ items: RepoRow[] }>({ endpoint: '/repos' });
   const create = useApiMutation<
-    { name: string; repo_ids: number[]; expires_in_days: number },
+    { name: string; scope: CiTokenScope; repo_ids: number[]; expires_in_days: number },
     Minted
   >({ ...TOKENS, method: 'POST' }, { invalidate: [queryKeyFor(TOKENS)] });
 
   const [name, setName] = useState('');
   const [picked, setPicked] = useState<number[]>([]);
   const [days, setDays] = useState('90');
+  const [scope, setScope] = useState<CiTokenScope>('pr_findings:read');
   const [minted, setMinted] = useState<Minted | null>(null);
 
   const daysN = Number(days);
@@ -85,7 +94,7 @@ export function CiTokens() {
             if (!canCreate) return;
             setMinted(null);
             create.mutate(
-              { name: name.trim(), repo_ids: picked, expires_in_days: daysN },
+              { name: name.trim(), scope, repo_ids: picked, expires_in_days: daysN },
               {
                 onSuccess: (m) => {
                   setMinted(m);
@@ -96,7 +105,7 @@ export function CiTokens() {
             );
           }}
         >
-          <p className="text-xs text-fg-muted">
+          <p className="text-sm text-fg-muted">
             A CI token lets a pipeline read the findings on its pull requests, and nothing else. It
             reads only the repositories you tick, expires, and is shown once.{' '}
             <a
@@ -120,11 +129,36 @@ export function CiTokens() {
               onChange={(e) => setName(e.target.value)}
             />
           </label>
+          {/* W30-01: a coding agent gets its own token, for the MCP endpoint only. */}
+          <fieldset className="flex flex-col gap-1" data-testid="ci-token-scope">
+            <legend className="text-xs text-fg-muted">What it is for</legend>
+            <label className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="ci-token-scope"
+                value="pr_findings:read"
+                checked={scope === 'pr_findings:read'}
+                onChange={() => setScope('pr_findings:read')}
+              />
+              A CI pipeline: reads the findings on its pull requests
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="ci-token-scope"
+                value="mcp:read"
+                data-testid="ci-token-scope-mcp"
+                checked={scope === 'mcp:read'}
+                onChange={() => setScope('mcp:read')}
+              />
+              A coding agent: reads findings, proven fixes, rules and file risk over MCP
+            </label>
+          </fieldset>
           <fieldset className="flex flex-col gap-1">
             <legend className="text-xs text-fg-muted">Repositories it may read</legend>
-            {repos.isLoading && <p className="text-xs text-fg-muted">Loading repositories…</p>}
+            {repos.isLoading && <p className="text-sm text-fg-muted">Loading repositories…</p>}
             {repos.data && repos.data.items.length === 0 && (
-              <p className="text-xs text-fg-muted">
+              <p className="text-sm text-fg-muted">
                 No repositories yet. Add one under Connections first.
               </p>
             )}
@@ -163,7 +197,7 @@ export function CiTokens() {
             <button
               type="submit"
               disabled={!canCreate}
-              className="btn-primary rounded-md px-3 py-1.5 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="btn-primary rounded-md text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-10 px-3"
               data-testid="ci-token-submit"
             >
               {create.isPending ? 'Creating…' : 'Create token'}
@@ -183,14 +217,22 @@ export function CiTokens() {
             <code className="break-all font-mono text-xs" data-testid="ci-token-secret">
               {minted.token}
             </code>
-            <p className="text-xs text-fg-muted">
-              Store it as a CI secret named <code className="font-mono">REPOPULSE_TOKEN</code>.
-              Reads {minted.repo_ids.map(repoName).join(', ')} until {day(minted.expires_at)}.
-            </p>
+            {minted.scope === 'mcp:read' ? (
+              <p className="text-sm text-fg-muted" data-testid="ci-token-minted-mcp">
+                Give it to your coding agent as a bearer token for the MCP endpoint{' '}
+                <code className="font-mono">{`${window.location.origin}/api/v1/mcp`}</code>. Reads{' '}
+                {minted.repo_ids.map(repoName).join(', ')} until {day(minted.expires_at)}.
+              </p>
+            ) : (
+              <p className="text-sm text-fg-muted">
+                Store it as a CI secret named <code className="font-mono">REPOPULSE_TOKEN</code>.
+                Reads {minted.repo_ids.map(repoName).join(', ')} until {day(minted.expires_at)}.
+              </p>
+            )}
             <div className="flex gap-2">
               <button
                 type="button"
-                className="rounded-md border border-border px-2 py-0.5 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                className="rounded-md border border-border text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
                 data-testid="ci-token-copy"
                 onClick={() => void navigator.clipboard?.writeText(minted.token)}
               >
@@ -198,7 +240,7 @@ export function CiTokens() {
               </button>
               <button
                 type="button"
-                className="rounded-md border border-border px-2 py-0.5 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                className="rounded-md border border-border text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
                 data-testid="ci-token-dismiss"
                 onClick={() => setMinted(null)}
               >
@@ -225,6 +267,7 @@ export function CiTokens() {
             <tr className="text-left text-xs text-fg-muted">
               <th scope="col">Name</th>
               <th scope="col">Prefix</th>
+              <th scope="col">For</th>
               <th scope="col">Repositories</th>
               <th scope="col">Expires</th>
               <th scope="col">Last used</th>
@@ -244,6 +287,7 @@ export function CiTokens() {
                   {t.name}
                 </th>
                 <td className="font-mono text-xs">{t.prefix}…</td>
+                <td className="text-xs">{SCOPE_WORDS[t.scope] ?? t.scope}</td>
                 <td className="text-xs">{t.repo_ids.map(repoName).join(', ')}</td>
                 <td className="text-xs">
                   {day(t.expires_at)}
@@ -288,7 +332,7 @@ function RevokeButton({ token }: { token: CiTokenRow }) {
           Any pipeline using it fails from its next run.
           <button
             type="button"
-            className="rounded-md border border-border px-2 py-0.5 text-crit focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-md border border-border text-crit focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
             data-testid={`ci-token-revoke-yes-${token.id}`}
             disabled={revoke.isPending}
             onClick={() => revoke.mutate(undefined, { onSettled: () => setAsking(false) })}
@@ -297,7 +341,7 @@ function RevokeButton({ token }: { token: CiTokenRow }) {
           </button>
           <button
             type="button"
-            className="rounded-md border border-border px-2 py-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-md border border-border focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
             onClick={() => setAsking(false)}
           >
             Cancel
@@ -306,7 +350,7 @@ function RevokeButton({ token }: { token: CiTokenRow }) {
       ) : (
         <button
           type="button"
-          className="rounded-md border border-border px-2 py-0.5 hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          className="rounded-md border border-border hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
           data-testid={`ci-token-revoke-${token.id}`}
           onClick={() => setAsking(true)}
         >

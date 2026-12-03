@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { TraceStep } from '../../index/capture.js';
 import { shippedStatusOf, type ShippedStatus } from '../../rules/shadow.js';
 
 // Opengrep output parsing (W8-07, SECURITY_SUITE.md §3.3).
@@ -23,6 +24,9 @@ export const opengrepOutputSchema = z.object({
         metadata: z.record(z.string(), z.unknown()).default({}),
         fingerprint: z.string().optional(),
         lines: z.string().optional(),
+        // W22-02 slice 3: `--dataflow-traces` on a taint rule. Read loosely by
+        // traceOf(): a shape we do not know costs the judge a trace, not the scan.
+        dataflow_trace: z.unknown().optional(),
       }),
     }),
   ),
@@ -57,6 +61,50 @@ export interface SemgrepFinding {
    * Resolved against the workspace's registry by rules/shadow.ts.
    */
   shippedStatus: ShippedStatus;
+  /** W22-02 slice 3: the taint trace, source first, sink last; absent when there is none. */
+  dataflow?: TraceStep[];
+}
+
+/**
+ * The taint trace of one result. Verified on the Mac 2026-12-02 against
+ * opengrep 1.25.0 and 1.27.1 (identical): `taint_source` and `taint_sink` are
+ * `["CliLoc", [location, content]]` (or `["CliCall", [[location, content], ...]]`
+ * when the value went through a call), `intermediate_vars` is
+ * `[{location, content}]`. Paths are stripped like a finding's.
+ */
+export function traceOf(raw: unknown, strip: (p: string) => string): TraceStep[] | undefined {
+  if (typeof raw !== 'object' || raw === null) return undefined;
+  const t = raw as { taint_source?: unknown; intermediate_vars?: unknown; taint_sink?: unknown };
+  type Loc = { path?: unknown; start?: { line?: unknown } };
+  const step = (role: TraceStep['role'], loc: unknown, what: unknown): TraceStep | null => {
+    const l = loc as Loc | null;
+    if (!l || typeof l.path !== 'string' || typeof l.start?.line !== 'number') return null;
+    return {
+      role,
+      file: strip(l.path),
+      line: l.start.line,
+      ...(typeof what === 'string' ? { what } : {}),
+    };
+  };
+  const cli = (role: TraceStep['role'], v: unknown): TraceStep | null => {
+    if (!Array.isArray(v) || v.length < 2 || !Array.isArray(v[1])) return null;
+    if (v[0] === 'CliLoc') return step(role, v[1][0], v[1][1]);
+    if (v[0] === 'CliCall' && Array.isArray(v[1][0])) return step(role, v[1][0][0], v[1][0][1]);
+    return null;
+  };
+  const through = Array.isArray(t.intermediate_vars)
+    ? t.intermediate_vars.map((v) =>
+        step(
+          'through',
+          (v as { location?: unknown })?.location,
+          (v as { content?: unknown })?.content,
+        ),
+      )
+    : [];
+  const steps = [cli('source', t.taint_source), ...through, cli('sink', t.taint_sink)].filter(
+    (s): s is TraceStep => s !== null,
+  );
+  return steps.length > 0 ? steps : undefined;
 }
 
 /**
@@ -192,7 +240,9 @@ export function parseOpengrepOutput(args: ParseArgs): ParseResult {
     seen.add(key);
     return true;
   });
+  const strip = (p: string) => (root && p.startsWith(root) ? p.slice(root.length + 1) : p);
   const findings = unique.map((result) => {
+    const dataflow = traceOf(result.extra.dataflow_trace, strip);
     const metadata = result.extra.metadata as { yields?: unknown; cwe?: unknown };
     const ruleId = bareRuleId(result.check_id, args.knownRuleIds);
     return {
@@ -212,6 +262,7 @@ export function parseOpengrepOutput(args: ParseArgs): ParseResult {
       yields: Array.isArray(metadata.yields) ? metadata.yields.map(String) : [],
       cwe: typeof metadata.cwe === 'string' ? metadata.cwe : null,
       shippedStatus: shippedStatusOf(result.extra.metadata, ruleId),
+      ...(dataflow ? { dataflow } : {}),
     };
   });
 

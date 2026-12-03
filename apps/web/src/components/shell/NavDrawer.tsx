@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { Link, useRouterState } from '@tanstack/react-router';
-import { navGroups, navTestId, RailIcon } from './Rail.js';
+import { NavDot, navGroups, navTestId, RailIcon } from './Rail.js';
 import { RepoPulseWordmark } from '../brand/RepoPulseMark.js';
 import { signOutAndReload } from '../../widgets/auth/contracts.js';
 import { ThemeToggle } from './ThemeToggle.js';
@@ -26,6 +26,8 @@ export interface NavDrawerProps {
   onClose: () => void;
   isAdmin?: boolean;
   badges?: Record<string, number>;
+  /** W28-05: warning dots keyed by path, as on the rail. */
+  dots?: Record<string, string>;
   search?: Record<string, string>;
   /** Focus returns here on close — the button that opened it. */
   returnFocusTo?: React.RefObject<HTMLElement | null>;
@@ -36,6 +38,7 @@ export function NavDrawer({
   onClose,
   isAdmin = true,
   badges = {},
+  dots = {},
   search,
   returnFocusTo,
 }: NavDrawerProps): React.JSX.Element | null {
@@ -103,7 +106,7 @@ export function NavDrawer({
           aria-hidden because the drawer's own Close button is the accessible
           route out. */}
       <div
-        className="absolute inset-0 bg-black/60"
+        className="scrim absolute inset-0"
         onClick={close}
         aria-hidden="true"
         data-testid="nav-drawer-scrim"
@@ -122,7 +125,7 @@ export function NavDrawer({
           <button
             type="button"
             onClick={close}
-            className="rounded-md px-2 py-1 text-sm text-fg-muted hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-md text-sm text-fg-muted hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
             data-testid="nav-drawer-close"
           >
             Close
@@ -131,10 +134,10 @@ export function NavDrawer({
 
         <nav aria-label="Primary" className="flex flex-1 flex-col gap-3 overflow-y-auto py-2">
           {groups.map((group) => (
-            <ul key={group.label ?? 'primary'} className="flex flex-col gap-0.5 px-2">
+            <ul key={group.label ?? 'primary'} className="flex flex-col gap-1 px-2">
               {group.label ? (
                 <li
-                  className="px-2.5 pt-2 pb-1 text-xs font-medium uppercase tracking-wide text-fg-faint"
+                  className="px-3 pt-2 pb-1 text-xs font-medium uppercase tracking-wide text-fg-faint"
                   aria-hidden="true"
                 >
                   {group.label}
@@ -152,7 +155,7 @@ export function NavDrawer({
                       // the user just asked for is the commonest drawer bug.
                       onClick={close}
                       aria-current={active ? 'page' : undefined}
-                      className={`flex items-center gap-2.5 rounded-md px-2.5 py-2.5 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${
+                      className={`flex items-center gap-3 rounded-md px-3 py-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${
                         active
                           ? 'bg-accent/10 text-fg'
                           : 'text-fg-muted hover:bg-surface-2 hover:text-fg'
@@ -164,8 +167,14 @@ export function NavDrawer({
                       </span>
                       {/* LABELLED, unlike the icon rail this replaces. */}
                       <span className="flex-1 truncate">{item.label}</span>
+                      {dots[item.to] ? (
+                        <NavDot
+                          reason={dots[item.to]!}
+                          testId={`drawer-dot-${navTestId(item.to)}`}
+                        />
+                      ) : null}
                       {badge !== undefined && badge > 0 ? (
-                        <span className="rounded-full bg-accent/20 px-1.5 text-xs tabular-nums text-accent">
+                        <span className="rounded-full bg-accent/20 px-2 text-xs tabular-nums text-accent">
                           {badge}
                         </span>
                       ) : null}
@@ -195,7 +204,7 @@ export function NavDrawer({
               close();
               void signOutAndReload();
             }}
-            className="w-full rounded-md px-2.5 py-2.5 text-left text-sm text-fg-muted hover:bg-surface-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="w-full rounded-md px-3 py-3 text-left text-sm text-fg-muted hover:bg-surface-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             data-testid="nav-drawer-signout"
           >
             Sign out

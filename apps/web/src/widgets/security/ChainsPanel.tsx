@@ -35,7 +35,7 @@ function chainSearch(chainId: string, repoId: string | undefined): Record<string
 export function ChainsPanel({ chains, computed, repoId }: Props) {
   if (chains.length === 0) {
     return (
-      <p className="text-sm text-fg-muted" data-testid="chains-empty">
+      <p className="max-w-[70ch] text-base text-fg-muted" data-testid="chains-empty">
         {computed
           ? 'No attack chains: no finding yields anything another finding needs.'
           : // The distinction that matters. "No chains" and "nobody has looked

@@ -56,7 +56,9 @@ export const PURGED_REPO_TABLES = [
   'analysis_runs',
   'scan_runs',
   'slop_candidate_verdicts',
+  'model_calls',
   'sboms',
+  'ai_inventories',
   'vex_statements',
   'repo_scanner_config',
   'file_intents',
@@ -144,7 +146,11 @@ export async function purgeRepoHistory(
     ['analysis_runs', read.analysisRuns],
     ['scan_runs', security.scanRuns],
     ['slop_candidate_verdicts', security.slopCandidateVerdicts],
+    // W30-12: the per-step call log names the repository whose code was read.
+    ['model_calls', read.modelCalls],
     ['sboms', security.sboms],
+    // W30-05: names, versions and file paths of the AI a repository uses.
+    ['ai_inventories', security.aiInventories],
     ['vex_statements', security.vexStatements],
     ['repo_scanner_config', security.repoScannerConfig],
     ['file_intents', plans.fileIntents],

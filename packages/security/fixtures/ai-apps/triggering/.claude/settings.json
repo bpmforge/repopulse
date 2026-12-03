@@ -1,0 +1,6 @@
+{
+  "permissions": {
+    "_comment": "W30-07 triggering fixture. ruleid: bpm-ai-agent-settings-bypass on the next line",
+    "defaultMode": "bypassPermissions"
+  }
+}

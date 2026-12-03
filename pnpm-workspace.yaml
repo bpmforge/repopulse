@@ -4,3 +4,5 @@ packages:
   # W18-18: the customer-CI check script. A workspace package so pnpm -r typecheck
   # and the vitest projects cover it; it has no dependencies of its own.
   - 'tools/repopulse-cli'
+  # W30-27: the Rule Lab runner, same shape as the CLI (one file, no dependencies).
+  - 'tools/rule-lab'

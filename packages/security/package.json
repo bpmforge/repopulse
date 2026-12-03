@@ -12,12 +12,19 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "bench": "node --import tsx src/benchmark/cli.ts",
+    "bench:stages": "node --import tsx src/benchmark/stages-cli.ts",
     "bench:prepare-owasp": "node --import tsx src/benchmark/prepare-owasp.ts",
     "bench:prepare-juliet": "node --import tsx src/benchmark/prepare-juliet.ts",
     "ecosystems": "node --import tsx src/ecosystems/cli.ts",
     "reach:generate": "node --import tsx src/validation/generate-reach-pack.ts",
     "starter-set": "node --import tsx src/rules/starter-set-cli.ts",
-    "hand-checked": "node --import tsx src/rules/hand-checked-cli.ts"
+    "hand-checked": "node --import tsx src/rules/hand-checked-cli.ts",
+    "bench:batch-agreement": "node --import tsx src/benchmark/batch-agreement-cli.ts",
+    "bench:fixer": "node --import tsx src/benchmark/fixer-cli.ts",
+    "bench:prepare-fix-pairs": "node --import tsx src/benchmark/prepare-fix-pairs.ts",
+    "rule-lab:draft": "node --import tsx src/rules/fix-draft-cli.ts",
+    "rule-lab:pairs-from-osv": "node --import tsx scripts/pairs-from-osv.ts",
+    "rule-lab:measure": "node --import tsx src/rules/lab-measure-cli.ts"
   },
   "dependencies": {
     "@repopulse/analysis": "workspace:*",
@@ -26,7 +33,8 @@
     "@repopulse/forge": "workspace:*",
     "zod": "^4.6.7",
     "@repopulse/insights": "workspace:*",
-    "@bpmforge/lodestone": "file:../../vendor/lodestone/bpmforge-lodestone-0.1.0-bd1e554.tgz"
+    "@bpmforge/lodestone": "file:../../vendor/lodestone/bpmforge-lodestone-0.2.0-ff0d3eb.tgz",
+    "esbuild": "0.28.1"
   },
   "devDependencies": {
     "typescript": "^5.9.3"

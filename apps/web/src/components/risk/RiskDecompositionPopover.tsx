@@ -54,7 +54,7 @@ export function RiskDecompositionPopover({
             {factors.X.toFixed(2)} (exposure) ={' '}
             <strong>{(100 * factors.H * factors.L * factors.X).toFixed(2)}</strong>
           </p>
-          <dl className="flex flex-col gap-0.5">
+          <dl className="flex flex-col gap-1">
             {Object.entries(factors.inputs).map(([key, value]) => (
               <div key={key} className="flex justify-between gap-2">
                 <dt className="text-fg-muted">{key}</dt>

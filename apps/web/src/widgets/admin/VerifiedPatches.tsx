@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PROOF_LEVEL_LABEL } from '@repopulse/shared/proof-level';
 import { Link } from '@tanstack/react-router';
 import { WidgetFrame, frameState } from '../../components/index.js';
 import { useApiQuery } from '../../api/useApiQuery.js';
@@ -18,6 +19,8 @@ export interface PatchAttempt {
   id: number;
   finding_id: number;
   status: 'pending' | 'verified' | 'rejected' | 'failed';
+  /** W30-23: a kept fix's level of proof, in words; null otherwise. */
+  proof?: { level: string; label: string; sentence: string } | null;
   reason_code: string | null;
   reason: string | null;
   model_id: string | null;
@@ -44,7 +47,8 @@ interface Gateway {
 }
 
 const STATUS_WORD: Record<PatchAttempt['status'], string> = {
-  verified: 'verified',
+  // W30-23: a row adds its level of proof; never "verified" alone.
+  verified: 'kept',
   rejected: 'rejected',
   failed: 'failed to run',
   pending: 'in progress',
@@ -101,7 +105,7 @@ export function VerifiedPatches() {
     <div className="flex flex-col gap-4" data-testid="verified-patches">
       {unavailable && total > 0 && (
         <p
-          className="rounded-sm border border-warn/40 bg-warn/10 px-3 py-2 text-xs text-fg"
+          className="rounded-sm border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-fg"
           role="status"
           data-testid="patches-unavailable"
         >
@@ -144,7 +148,7 @@ export function VerifiedPatches() {
                 </div>
               ))}
             </dl>
-            <p className="text-xs text-fg-muted">
+            <p className="text-sm text-fg-muted">
               A fix is shown to developers only when re-scanning the patched file cleared the
               finding and raised nothing new. Nothing is ever written to the repository.
             </p>
@@ -212,7 +216,7 @@ export function VerifiedPatches() {
               ) : null}
             </div>
             {items.length === 0 ? (
-              <p className="text-xs text-fg-muted" data-testid="patch-list-empty">
+              <p className="text-sm text-fg-muted" data-testid="patch-list-empty">
                 No attempt matches these filters.
               </p>
             ) : null}
@@ -227,7 +231,9 @@ export function VerifiedPatches() {
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
                     <span className="text-xs whitespace-nowrap text-fg-muted">
                       <span aria-hidden="true">{STATUS_MARK[p.status]} </span>
-                      {STATUS_WORD[p.status]}
+                      {p.status === 'verified'
+                        ? `kept: ${(p.proof?.label ?? PROOF_LEVEL_LABEL.rule_cleared).toLowerCase()}`
+                        : STATUS_WORD[p.status]}
                     </span>
                     <Link
                       to="/findings"
@@ -237,7 +243,7 @@ export function VerifiedPatches() {
                       {p.finding.title ?? `Finding #${p.finding_id}`}
                     </Link>
                   </div>
-                  <p className="text-xs break-words text-fg-muted">
+                  <p className="text-sm break-words text-fg-muted">
                     {p.repo.name ?? 'repository removed'}
                     {p.finding.file ? (
                       <>
@@ -250,7 +256,7 @@ export function VerifiedPatches() {
                     {` · ${p.created_at.slice(0, 10)}`}
                   </p>
                   {p.status !== 'verified' && p.status !== 'pending' && (
-                    <p className="text-xs text-fg" data-testid={`patch-reason-${p.id}`}>
+                    <p className="text-sm text-fg" data-testid={`patch-reason-${p.id}`}>
                       {p.reason ?? p.reason_code ?? 'No reason was recorded.'}
                     </p>
                   )}
@@ -258,7 +264,7 @@ export function VerifiedPatches() {
               ))}
             </ul>
             {total > items.length && !filtered && !data.next_cursor && (
-              <p className="text-xs text-fg-muted">
+              <p className="text-sm text-fg-muted">
                 Showing the {items.length} most recent of {total} attempts.
               </p>
             )}

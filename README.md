@@ -100,7 +100,7 @@ amd64 are untested, not unsupported.
 
 | Capability | Required configuration | Evidence type | Status | Known limits |
 |---|---|---|---|---|
-| Install from bundle; data survives restart | container runtime only | recorded smoke (W17-28); repeated for this document (W17-33) | **Tested** on linux/arm64, rootless Podman; clean installs on Ubuntu 26.04 (Podman 5.7) and Ubuntu 24.04 (Docker) (W22-15) | the 0.2.0 amd64 bundle is tested only under emulation, not on a real amd64 machine; rootful Podman and Windows/WSL2 untested; no registry |
+| Install from bundle; data survives restart | container runtime only | recorded smoke (W17-28); repeated for this document (W17-33) | **Tested** on linux/arm64, rootless Podman; clean installs on Ubuntu 26.04 (Podman 5.7) and Ubuntu 24.04 (Docker) (W22-15) | the amd64 bundle (0.2.0 and 0.3.0) is tested only under emulation, not on a real amd64 machine; rootful Podman and Windows/WSL2 untested; no registry |
 | First admin sign-in, forced password change | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | recorded smoke + browser journey (W17-28, W17-30) | **Tested** | one bootstrap admin only; further people from Settings → Members |
 | Single sign-on (OIDC) | the `OIDC_*` group | unit tests of the callback and half-configuration refusal | Supported | no real identity provider was connected in release evidence |
 | Sign in with GitHub | `GITHUB_APP_CLIENT_ID` / `_SECRET` | e2e with a mocked OAuth boundary | Supported | real GitHub OAuth not run in release evidence |

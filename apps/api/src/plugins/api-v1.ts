@@ -46,6 +46,7 @@ import riskRoutes from '../routes/risk/index.js';
 import agreementsRoutes from '../routes/agreements/index.js';
 import workspaceRoutes from '../routes/admin/workspace/index.js';
 import pullsRoutes from '../routes/pulls/index.js';
+import mcpRoutes from '../routes/mcp/index.js';
 import ciTokenRoutes from '../routes/admin/ci-tokens/index.js';
 import systemRoutes from '../routes/admin/system/index.js';
 import auditRoutes from '../routes/admin/audit/index.js';
@@ -128,10 +129,19 @@ export default async function apiV1(app: FastifyInstance, opts: ApiV1Options): P
     // belt-and-braces: no route carrying the flag is a write today, and one
     // that became one by accident must still refuse a token.
     const wanted = request.routeOptions.config.ciToken;
-    const readMethod = request.method === 'GET' || request.method === 'HEAD';
+    const readMethod =
+      request.method === 'GET' ||
+      request.method === 'HEAD' ||
+      // W30-01: a read-only RPC route (MCP) whose calls all arrive as POSTs.
+      (request.method === 'POST' && wanted?.rpcRead === true) ||
+      // W30-25: a test result for a kept fix, recorded in Repo Pulse only.
+      (request.method === 'POST' && wanted?.testReport === true);
     if (!wanted || wanted.scope !== resolved.scope || !readMethod) {
       sendProblem(request, reply, 403, 'This token cannot call this endpoint', {
-        detail: `A CI token carries the read-only scope ${resolved.scope} and can only read pull-request findings.`,
+        detail:
+          resolved.scope === 'mcp:read'
+            ? 'This token carries the read-only scope mcp:read and can only call the MCP endpoint.'
+            : `A CI token carries the read-only scope ${resolved.scope} and can only read pull-request findings.`,
       });
       return reply;
     }
@@ -261,7 +271,11 @@ export default async function apiV1(app: FastifyInstance, opts: ApiV1Options): P
   await app.register(analysisAdminRoutes, { db: opts.db });
   // W16-07: the configuration surface for bring-your-own-LLM. Needs tokenKey —
   // provider API keys go through the same vault as forge tokens (Law 9).
-  await app.register(llmProviderRoutes, { db: opts.db, tokenKey: opts.tokenKey });
+  await app.register(llmProviderRoutes, {
+    db: opts.db,
+    tokenKey: opts.tokenKey,
+    redisUrl: opts.redisUrl,
+  });
   await app.register(claudeCliRoutes, { db: opts.db, redisUrl: opts.redisUrl });
   await app.register(llmRoutingRoutes, { db: opts.db });
   await app.register(modelEvalRoutes, { db: opts.db });
@@ -290,5 +304,7 @@ export default async function apiV1(app: FastifyInstance, opts: ApiV1Options): P
   // W18-18 (D16 CI pull): the customer's CI reads what a PR introduced, with a
   // read-only token minted by an admin. The only routes a CI token can reach.
   await app.register(pullsRoutes, { db: opts.db });
+  // W30-01: the read-only MCP endpoint for coding agents (mcp:read tokens only).
+  await app.register(mcpRoutes, { db: opts.db, redisUrl: opts.redisUrl });
   await app.register(ciTokenRoutes, { db: opts.db });
 }

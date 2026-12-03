@@ -1,9 +1,18 @@
 import { and, desc, eq, gte, inArray, isNotNull, lt, sql } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Queue } from 'bullmq';
-import { auditLog, core, read, type Database } from '@repopulse/shared';
+import {
+  PROOF_LEVEL_LABEL,
+  PROOF_LEVEL_SENTENCE,
+  auditLog,
+  core,
+  proofLevelOf,
+  read,
+  type Database,
+  type ProofLevel,
+} from '@repopulse/shared';
 import { QUEUE, createQueue, createRedisConnection, type QueueName } from '@repopulse/ingest';
-import { resolvePatchTarget } from '@repopulse/security';
+import { reportTestResult, resolvePatchTarget, secondCheckCounts } from '@repopulse/security';
 import { sendProblem } from '../../lib/problem.js';
 import { passEgress } from '../../lib/ai-pass-egress.js';
 import { aiPauseState, refuseWhenAiPaused } from '../../lib/ai-pause.js';
@@ -58,6 +67,60 @@ function fail(
 
 type PatchRow = typeof read.verifiedPatches.$inferSelect;
 
+/**
+ * W30-23: a kept fix's level of proof, in words. Every surface that shows a
+ * fix carries this rather than the single word "verified", which claimed
+ * more than the re-scan checked.
+ */
+export function proofView(level: ProofLevel) {
+  return { level, label: PROOF_LEVEL_LABEL[level], sentence: PROOF_LEVEL_SENTENCE[level] };
+}
+
+/** W30-24: the second check as a screen may show it; the prompt version stays server-side. */
+export function secondCheckView(raw: Record<string, unknown> | null) {
+  if (!raw || typeof raw.status !== 'string') return null;
+  const str = (v: unknown) => (typeof v === 'string' ? v : null);
+  const ev = raw.evidence as { line?: unknown; quote?: unknown } | undefined;
+  return {
+    status: raw.status as 'agrees' | 'disagrees' | 'not_run',
+    by: (str(raw.by) ?? null) as 'rules' | 'model' | null,
+    cwe: str(raw.cwe),
+    checker_model: str(raw.checker_model),
+    reason: str(raw.reason) ?? '',
+    evidence:
+      ev && typeof ev.quote === 'string'
+        ? { line: typeof ev.line === 'number' ? ev.line : null, quote: ev.quote }
+        : null,
+  };
+}
+
+/** W30-25: the test shipped with a fix and its reported run, or null. */
+export function testView(row: {
+  testPath: string | null;
+  testDiff: string | null;
+  testResult: Record<string, unknown> | null;
+}) {
+  if (row.testPath === null || row.testDiff === null) return null;
+  const r = row.testResult;
+  return {
+    path: row.testPath,
+    diff: row.testDiff,
+    result:
+      r && (r.before === 'pass' || r.before === 'fail')
+        ? {
+            before: r.before as 'pass' | 'fail',
+            after: r.after as 'pass' | 'fail',
+            commit_sha: String(r.commit_sha ?? ''),
+            reported_by: String(r.reported_by ?? ''),
+            via: String(r.via ?? ''),
+            reported_at: String(r.reported_at ?? ''),
+            counts: r.counts === true,
+            reason: String(r.reason ?? ''),
+          }
+        : null,
+  };
+}
+
 /** The file name a downloaded patch gets: the finding's file, made safe for a filename. */
 function patchFilename(file: string, findingId: number): string {
   const base = file.split('/').pop() ?? 'fix';
@@ -76,6 +139,9 @@ export function patchView(row: PatchRow, file: string, isAdmin: boolean) {
     id: row.id,
     status: row.status as 'pending' | 'verified' | 'rejected' | 'failed',
     commit_sha: row.commitSha,
+    // W30-03: who wrote the diff. 'agent' = a coding agent submitted it over
+    // MCP; Repo Pulse only re-scanned it.
+    source: (row.source === 'agent' ? 'agent' : 'repopulse') as 'repopulse' | 'agent',
     tier: row.tier,
     created_at: row.createdAt.toISOString(),
     finished_at: row.finishedAt?.toISOString() ?? null,
@@ -90,6 +156,12 @@ export function patchView(row: PatchRow, file: string, isAdmin: boolean) {
       diff: row.diff,
       filename: patchFilename(file, row.findingId),
       model_id: row.modelId,
+      proof: proofView(proofLevelOf(row) ?? 'rule_cleared'),
+      // W30-24: the second check, with its reason, so a fix held at the first
+      // level says why. Null on a fix kept before the check existed.
+      second_check: secondCheckView(row.secondCheck),
+      // W30-25: the test shipped with the fix, and the customer's run of it.
+      test: testView(row),
       verification: {
         // The re-scan, in summary: which rule sets ran on the original and the
         // patched file. Enough for "re-scanned with what?" without the noise.
@@ -159,6 +231,28 @@ export default async function patchRoutes(
           eq(read.verifiedPatches.workspaceId, workspaceId),
           eq(read.verifiedPatches.findingId, findingId),
           eq(read.verifiedPatches.commitSha, commitSha),
+          // W30-03: Repo Pulse's own attempt. A fix a coding agent submitted
+          // lives in its own row (source 'agent') and never blocks or answers
+          // a request to draft one.
+          eq(read.verifiedPatches.source, 'repopulse'),
+        ),
+      )
+      .limit(1);
+    return row ?? null;
+  }
+
+  /** W30-03: a fix a coding agent submitted that the re-scan proved, if any. */
+  async function agentProvenFor(workspaceId: number, findingId: number, commitSha: string) {
+    const [row] = await db
+      .select()
+      .from(read.verifiedPatches)
+      .where(
+        and(
+          eq(read.verifiedPatches.workspaceId, workspaceId),
+          eq(read.verifiedPatches.findingId, findingId),
+          eq(read.verifiedPatches.commitSha, commitSha),
+          eq(read.verifiedPatches.source, 'agent'),
+          eq(read.verifiedPatches.status, 'verified'),
         ),
       )
       .limit(1);
@@ -180,7 +274,13 @@ export default async function patchRoutes(
       return reply.send({ eligible: false, reason: target.reason, patch: null });
     }
 
-    const row = await rowFor(workspaceId, id, target.commitSha);
+    const own = await rowFor(workspaceId, id, target.commitSha);
+    // W30-03: Repo Pulse's own proven fix first; else one a coding agent
+    // submitted and the re-scan proved; else Repo Pulse's attempt, if any.
+    const row =
+      own?.status === 'verified'
+        ? own
+        : ((await agentProvenFor(workspaceId, id, target.commitSha)) ?? own);
     // W20-06 (UX_TODO AI-12): which connection drafts the fix and whether the
     // file leaves the network, said BEFORE the button is pressed. The `patch`
     // role can be routed to a hosted vendor, and the drawer used to say only
@@ -400,6 +500,127 @@ export default async function patchRoutes(
   );
 
   /**
+   * GET /findings/:id/fix — the proven fix, for `repopulse fix apply` (W30-31).
+   *
+   * Read-only, for a `pr_findings:read` CI token (or a session): the same diff
+   * the drawer serves, with its level of proof, the file and the commit it was
+   * proven at, so the CLI can refuse when the developer's copy of the file has
+   * moved on. Only a kept (verified) fix for the finding's current snapshot.
+   * Repo Pulse applies nothing (D9a): the customer's own checkout does, and
+   * the customer's own credentials commit, push and open any pull request.
+   */
+  app.get<{ Params: { id: string } }>(
+    '/findings/:id/fix',
+    { config: { ciToken: { scope: 'pr_findings:read' as const } } },
+    async (request, reply) => {
+      const workspaceId = request.workspace?.id;
+      if (workspaceId === undefined) return fail(request, reply, 401, 'No active session');
+      const id = Number(request.params.id);
+      if (!Number.isInteger(id) || id <= 0) return fail(request, reply, 400, 'Invalid finding id');
+      const target = await resolvePatchTarget(db, workspaceId, id);
+      // A token reads only its repositories; absent and not-yours look alike.
+      if (
+        (!target.ok && target.status === 404) ||
+        (target.ok && request.ciToken && !request.ciToken.repoIds.includes(target.repoId))
+      ) {
+        return fail(request, reply, 404, 'No such finding');
+      }
+      if (!target.ok) return fail(request, reply, 409, 'No fix for this finding', target.reason);
+      const own = await rowFor(workspaceId, id, target.commitSha);
+      const row =
+        own?.status === 'verified' ? own : await agentProvenFor(workspaceId, id, target.commitSha);
+      if (!row || row.diff === null) {
+        return fail(
+          request,
+          reply,
+          404,
+          'No proven fix',
+          'Repo Pulse has no fix for this finding that its re-scan proved. Ask for one from the finding in Repo Pulse.',
+        );
+      }
+      return reply.send({
+        finding_id: id,
+        file: target.file,
+        commit_sha: row.commitSha,
+        source: row.source === 'agent' ? 'agent' : 'repopulse',
+        proof: proofView(proofLevelOf(row) ?? 'rule_cleared'),
+        filename: patchFilename(target.file, id),
+        diff: row.diff,
+        // W30-25: the test to run in your CI, never run by Repo Pulse.
+        test: testView(row),
+      });
+    },
+  );
+
+  /**
+   * POST /findings/:id/fix/test-result — the customer's own run of the test
+   * shipped with a kept fix (W30-25), from `repopulse fix report` or a
+   * session. Body {before:'pass'|'fail', after:'pass'|'fail', commit_sha}.
+   * Fails before and passes after raises the fix to the top proof level
+   * (ci_tests), recorded with who reported it and for which commit; any other
+   * pair is recorded with why it does not count. Repo Pulse runs nothing
+   * (N-2) and writes nothing to a repository (D9a).
+   */
+  app.post<{
+    Params: { id: string };
+    Body: { before?: unknown; after?: unknown; commit_sha?: unknown } | undefined;
+  }>(
+    '/findings/:id/fix/test-result',
+    { config: { ciToken: { scope: 'pr_findings:read' as const, testReport: true as const } } },
+    async (request, reply) => {
+      const workspaceId = request.workspace?.id;
+      if (workspaceId === undefined) return fail(request, reply, 401, 'No active session');
+      const id = Number(request.params.id);
+      if (!Number.isInteger(id) || id <= 0) return fail(request, reply, 400, 'Invalid finding id');
+      const body = request.body ?? {};
+      const outcome = (v: unknown) => (v === 'pass' || v === 'fail' ? v : null);
+      const before = outcome(body.before);
+      const after = outcome(body.after);
+      const sha = typeof body.commit_sha === 'string' ? body.commit_sha.trim() : '';
+      if (!before || !after || !/^[0-9a-f]{7,64}$/i.test(sha)) {
+        return fail(
+          request,
+          reply,
+          400,
+          'Invalid test result',
+          'Send before and after as pass or fail, and commit_sha as the commit you ran the test on.',
+        );
+      }
+      const target = await resolvePatchTarget(db, workspaceId, id);
+      if (
+        (!target.ok && target.status === 404) ||
+        (target.ok && request.ciToken && !request.ciToken.repoIds.includes(target.repoId))
+      ) {
+        return fail(request, reply, 404, 'No such finding');
+      }
+      if (!target.ok) return fail(request, reply, 409, 'No fix for this finding', target.reason);
+      const own = await rowFor(workspaceId, id, target.commitSha);
+      const row =
+        own?.status === 'verified' ? own : await agentProvenFor(workspaceId, id, target.commitSha);
+      if (!row) return fail(request, reply, 404, 'No proven fix');
+      const userId = request.session?.get('userId');
+      const result = await reportTestResult(db, {
+        workspaceId,
+        patchId: row.id,
+        before,
+        after,
+        commitSha: sha.toLowerCase(),
+        reportedBy: request.ciToken
+          ? `ci_token:${request.ciToken.id}`
+          : `user:${userId ?? 'unknown'}`,
+        via: request.ciToken ? 'cli' : 'api',
+      });
+      if (!result.ok) return fail(request, reply, result.status, 'Not recorded', result.reason);
+      return reply.send({
+        finding_id: id,
+        proof: proofView(result.proofLevel),
+        counts: result.record.counts,
+        reason: result.record.reason,
+      });
+    },
+  );
+
+  /**
    * GET /patches/ready — verified fixes ready to apply (W22-09), riskiest first.
    *
    * ONLY `verified` rows: a draft the re-scan rejected is never listed, to
@@ -424,7 +645,9 @@ export default async function patchRoutes(
         findingId: read.verifiedPatches.findingId,
         commitSha: read.verifiedPatches.commitSha,
         modelId: read.verifiedPatches.modelId,
+        proofLevel: read.verifiedPatches.proofLevel,
         requestedBy: read.verifiedPatches.requestedBy,
+        source: read.verifiedPatches.source,
         finishedAt: read.verifiedPatches.finishedAt,
         title: read.findings.title,
         file: read.findings.file,
@@ -484,8 +707,10 @@ export default async function patchRoutes(
         repo: { id: r.repoId, name: r.repoName ?? `repository ${r.repoId}` },
         commit_sha: r.commitSha,
         model_id: r.modelId,
-        // No person asked: the after-judge step drafted it (W22-09).
-        drafted_by: r.requestedBy === null ? 'auto' : 'person',
+        proof: proofView(proofLevelOf({ status: 'verified', proofLevel: r.proofLevel })!),
+        // No person asked: the after-judge step drafted it (W22-09). W30-03:
+        // 'agent' = a coding agent wrote it over MCP; Repo Pulse re-scanned it.
+        drafted_by: r.source === 'agent' ? 'agent' : r.requestedBy === null ? 'auto' : 'person',
         finished_at: r.finishedAt?.toISOString() ?? null,
       });
     }
@@ -533,6 +758,8 @@ export default async function patchRoutes(
         id: read.verifiedPatches.id,
         findingId: read.verifiedPatches.findingId,
         status: read.verifiedPatches.status,
+        proofLevel: read.verifiedPatches.proofLevel,
+        secondCheck: read.verifiedPatches.secondCheck,
         reasonCode: read.verifiedPatches.reasonCode,
         reason: read.verifiedPatches.reason,
         modelId: read.verifiedPatches.modelId,
@@ -602,6 +829,8 @@ export default async function patchRoutes(
     const page = rows.slice(0, PAGE);
     return reply.send({
       counts: Object.fromEntries(counts.map((c) => [c.status, c.n])),
+      // W30-24: second-check agreement per checking and per drafting model.
+      second_checks: await secondCheckCounts(db, workspaceId),
       models: models
         .map((m) => m.model)
         .filter((m): m is string => m !== null)
@@ -614,6 +843,11 @@ export default async function patchRoutes(
         id: r.id,
         finding_id: r.findingId,
         status: r.status,
+        proof: (() => {
+          const level = proofLevelOf(r);
+          return level === null ? null : proofView(level);
+        })(),
+        second_check: secondCheckView(r.secondCheck),
         reason_code: r.reasonCode,
         reason: r.reason,
         model_id: r.modelId,

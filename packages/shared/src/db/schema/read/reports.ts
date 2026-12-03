@@ -43,7 +43,8 @@ export const reports = pgTable(
     index('reports_workspace_id_idx').on(t.workspaceId),
     check(
       'reports_type_check',
-      sql`${t.type} in ('repo_health', 'org_exec', 'security_posture', 'delivery_dora')`,
+      // code_health (W9-06) and repo_review (W30-17) since migration 0079.
+      sql`${t.type} in ('repo_health', 'org_exec', 'security_posture', 'delivery_dora', 'code_health', 'repo_review')`,
     ),
     check('reports_status_check', sql`${t.status} in ('queued', 'running', 'ready', 'failed')`),
   ],

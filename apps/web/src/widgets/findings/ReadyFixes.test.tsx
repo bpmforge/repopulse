@@ -53,7 +53,14 @@ describe('ReadyFixes', () => {
     state.data = {
       items: [
         fix(),
-        fix({ patch_id: 2, finding_id: 12, title: 'n+1', file: 'src/db.js', drafted_by: 'person' }),
+        fix({
+          patch_id: 2,
+          finding_id: 12,
+          title: 'n+1',
+          file: 'src/db.js',
+          drafted_by: 'person',
+          proof: { level: 'second_check', label: 'Second check agrees', sentence: 's' },
+        }),
       ],
     };
     const onOpen = vi.fn();
@@ -62,6 +69,12 @@ describe('ReadyFixes', () => {
     expect(screen.getByText('src/run.js:2')).toBeInTheDocument();
     expect(screen.getByTestId('ready-fix-auto-11')).toHaveTextContent('drafted after the scan');
     expect(screen.queryByTestId('ready-fix-auto-12')).toBeNull();
+    // W30-23: each fix names its level of proof; never the bare word verified.
+    expect(screen.getByTestId('ready-fix-proof-11')).toHaveTextContent(
+      'Fix: rule no longer matches',
+    );
+    expect(screen.getByTestId('ready-fix-proof-12')).toHaveTextContent('Fix: second check agrees');
+    expect(screen.getByTestId('ready-fixes')).not.toHaveTextContent(/verified/i);
     fireEvent.click(screen.getByTestId('ready-fix-12'));
     expect(onOpen).toHaveBeenCalledWith(12);
     // Read-only towards the repository (D9a): no pull-request action.

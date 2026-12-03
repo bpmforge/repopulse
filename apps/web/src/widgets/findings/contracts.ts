@@ -408,7 +408,7 @@ export interface FindingFacets {
 export const VERIFY_LABEL: Record<string, string> = {
   confirmed: '✓✓ confirmed on AI review',
   contradicted: '✕ contradicted on AI review',
-  unverified: '· not independently verified',
+  unverified: '○ not independently verified',
 };
 
 /**
@@ -513,7 +513,7 @@ export function reviewSummary(
       ` · confidence ${finding.confidence}/5 · ${dimensionLabel(finding.dimension)}`,
     `Status: ${statusLabel(finding.status)}` +
       (finding.dismiss_reason ? ` (${dismissReasonLabel(finding.dismiss_reason)})` : ''),
-    `Verification: ${verifyLabelOf(finding).replace(/^[✓✕·]+ /, '')}`,
+    `Verification: ${verifyLabelOf(finding).replace(/^[✓✕·○]+ /, '')}`,
     ...(finding.forge ? [`Link: ${finding.forge.url}`] : []),
     // W20-18 (UX_TODO X-08): where the work on it is tracked.
     ...(ticketLabel(finding.external_ticket_url) ? [`Ticket: ${finding.external_ticket_url}`] : []),

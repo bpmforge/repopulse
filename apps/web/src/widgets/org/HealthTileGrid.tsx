@@ -91,7 +91,7 @@ export function HealthTileGrid({ window, search }: Props) {
                     <HealthBadge score={repo.health.measured ? repo.health.score : null} />
                   )}
                 </div>
-                <p className="mt-1 text-xs text-fg-muted">
+                <p className="mt-1 text-sm text-fg-muted">
                   {progress
                     ? 'Backfilling — score pending'
                     : // W20-12 (UX_TODO DSH-19): plain words and the not-measured
@@ -102,7 +102,7 @@ export function HealthTileGrid({ window, search }: Props) {
                     points and words — never colour alone. */}
                 {!progress && repo.health.delta !== null && (
                   <p
-                    className="mt-0.5 text-xs text-fg-muted"
+                    className="mt-1 text-sm text-fg-muted"
                     data-testid={`health-delta-${repo.id}`}
                   >
                     {repo.health.delta === 0
@@ -116,7 +116,7 @@ export function HealthTileGrid({ window, search }: Props) {
         })}
       </ul>
       {all.length > items.length && (
-        <p className="mt-3 text-xs text-fg-muted">
+        <p className="mt-3 text-sm text-fg-muted">
           Showing the {items.length} lowest-scoring of {all.length}.{' '}
           <Link
             to="/repos"

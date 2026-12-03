@@ -455,6 +455,8 @@ describeIfLiveInfra('AI pass routes (W19-09)', () => {
         suggestions: [],
         // W20-18: nothing to give a second opinion on, and AI is on.
         second_opinion: null,
+        // W30-21: its rule has no proven record.
+        not_reviewed: null,
         ai_paused: { paused: false, paused_by: null, paused_at: null },
       });
     });
@@ -509,6 +511,23 @@ describeIfLiveInfra('AI pass routes (W19-09)', () => {
         base_ref: 'main',
         head_ref: 'abc1234def',
       });
+    });
+
+    it('W30-09: a reused verdict links to the original finding and answer', async () => {
+      const first = await finding();
+      const original = await verdict(first);
+      const copy = await finding();
+      await verdict(copy, { reusedFrom: original });
+      const [s] = (await app.inject({ method: 'GET', url: `/findings/${copy}/ai` })).json()
+        .suggestions;
+      expect(s.reused_from).toMatchObject({
+        verdict_id: original,
+        finding_id: first,
+        repo_id: REPO,
+      });
+      const [o] = (await app.inject({ method: 'GET', url: `/findings/${first}/ai` })).json()
+        .suggestions;
+      expect(o.reused_from).toBeNull();
     });
 
     it('404s a finding of another workspace and never leaks its suggestions', async () => {

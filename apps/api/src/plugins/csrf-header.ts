@@ -21,6 +21,9 @@ const REQUIRED_HEADER_VALUE = 'repopulse';
 // with 403 before its signature was ever checked (W17-36; app.test.ts pins it).
 const EXEMPT_PREFIXES = ['/webhooks', '/api/v1/webhooks'];
 
+function isMcp(url: string): boolean {
+  return url === '/api/v1/mcp' || url.startsWith('/api/v1/mcp?');
+}
 function isExempt(url: string): boolean {
   return EXEMPT_PREFIXES.some((p) => url === p || url.startsWith(`${p}/`));
 }
@@ -29,6 +32,10 @@ async function csrfHeader(app: FastifyInstance): Promise<void> {
   app.addHook('onRequest', async (request, reply) => {
     if (SAFE_METHODS.has(request.method)) return undefined;
     if (isExempt(request.url)) return undefined;
+    // W30-01: the MCP endpoint is called by a coding agent with a bearer
+    // token, never with the session cookie this header protects; api-v1
+    // refuses it any request that is not a token's.
+    if (isMcp(request.url) && request.headers.authorization !== undefined) return undefined;
     if (request.headers['x-requested-with'] !== REQUIRED_HEADER_VALUE) {
       sendProblem(request, reply, 403, 'Missing or invalid X-Requested-With header');
       return reply;

@@ -43,7 +43,9 @@ export const SCANNER_COST: Record<string, string> = {
 };
 
 function when(iso: string | null): string {
-  if (!iso) return 'never';
+  // W29-04 (LX-4): a dash, not "never". The State column already says the
+  // scanner has never run; saying it twice per row was 19 repeated words.
+  if (!iso) return '—';
   const date = new Date(iso);
   return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 }
@@ -189,6 +191,9 @@ export function ScannerStatusList({ scanners, manage = null }: Props) {
   const problems = scanners.filter((s) => (STATE_ORDER[s.state] ?? 9) <= 3).length;
   const idle = scanners.filter((s) => s.state === 'nothing_scanned').length;
   const idleText = idle > 0 ? ` ${idle} had nothing to scan this time.` : '';
+  // W29-04 (LW-6): when nothing has run yet, the one "Run scans now" above the
+  // table is the action. A "Run it now" on every row repeated it 19 times.
+  const noneRan = scanners.every((s) => s.last_run_at == null);
   return (
     // W21-01: at phone width the six columns ran 103px past the page; the
     // table scrolls inside its own region instead.
@@ -238,7 +243,7 @@ export function ScannerStatusList({ scanners, manage = null }: Props) {
               data-testid={`scanner-row-${scanner.key}`}
               data-state={scanner.state}
             >
-              <th scope="row" className="py-1.5 text-left font-normal">
+              <th scope="row" className="py-2 text-left font-normal">
                 {scanner.display_name}
                 {scanner.scanner_version && (
                   <span className="ml-2 text-xs text-fg-muted">{scanner.scanner_version}</span>
@@ -262,7 +267,7 @@ export function ScannerStatusList({ scanners, manage = null }: Props) {
                   </span>
                 )}
               </th>
-              <td className="py-1.5">
+              <td className="py-2">
                 {/* Word + glyph, never colour alone (UX_SPEC §7). */}
                 <span data-testid={`scanner-state-${scanner.key}`}>
                   {scannerStateLabel(scanner.state, scanner.open_findings, scanner.last_run_scope)}
@@ -283,25 +288,35 @@ export function ScannerStatusList({ scanners, manage = null }: Props) {
                 {scanner.error && (
                   <ScannerErrorDetail scannerKey={scanner.key} error={scanner.error} />
                 )}
+                {scanner.second_opinion_note ? (
+                  // W27-32: said here, not only in the worker log.
+                  <div
+                    className="text-xs text-fg-muted"
+                    data-testid={`scanner-second-opinion-${scanner.key}`}
+                  >
+                    No second opinion on these CVEs: {scanner.second_opinion_note}
+                  </div>
+                ) : null}
                 {manage &&
                   scanner.registered &&
                   scanner.enabled &&
-                  RERUN_STATES.includes(scanner.state) && (
+                  RERUN_STATES.includes(scanner.state) &&
+                  !(noneRan && scanner.state === 'never_run') && (
                     <RerunScanner scanner={scanner} manage={manage} />
                   )}
               </td>
-              <td className="py-1.5" data-testid={`scanner-last-run-${scanner.key}`}>
+              <td className="py-2" data-testid={`scanner-last-run-${scanner.key}`}>
                 {when(scanner.last_run_at)}
               </td>
               {/* W20-21 (FND-52): when it runs without anyone pressing Run. */}
               <td
-                className="py-1.5 text-xs text-fg-muted"
+                className="py-2 text-xs text-fg-muted"
                 data-testid={`scanner-runs-${scanner.key}`}
                 title={scanner.runs?.cron ? `Schedule: ${scanner.runs.cron}` : undefined}
               >
                 {scanner.runs?.text ?? '—'}
               </td>
-              <td className="py-1.5 text-right tabular-nums">
+              <td className="py-2 text-right tabular-nums">
                 {/* A dash, not 0, when nothing has looked: a zero here is a
                   claim, and an unrun scanner has not earned it. Nor from a
                   scan still in flight, one that never finished, one that
@@ -309,11 +324,11 @@ export function ScannerStatusList({ scanners, manage = null }: Props) {
                   the count column must not make the claim the label refused. */}
                 {hasMeasuredCount(scanner.state) ? scanner.open_findings : '—'}
               </td>
-              <td className="py-1.5 pl-3">
+              <td className="py-2 pl-3">
                 <ScopeCell scanner={scanner} manage={manage} />
               </td>
               {manage && (
-                <td className="py-1.5 text-right">
+                <td className="py-2 text-right">
                   {scanner.registered ? <ScannerToggle scanner={scanner} manage={manage} /> : '—'}
                 </td>
               )}
@@ -352,7 +367,7 @@ function RerunScanner({
   const [force, setForce] = useState(false);
   const forced = mode === 'full' || force;
   return (
-    <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs">
+    <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
       <button
         type="button"
         className="text-accent underline underline-offset-2 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
@@ -438,7 +453,7 @@ function ScannerToggle({
         role="switch"
         aria-checked={scanner.enabled}
         aria-label={`${scanner.display_name}: ${scanner.enabled ? 'on' : 'off'} for this repository`}
-        className="rounded-md border border-border px-2 py-0.5 hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+        className="rounded-md border border-border hover:border-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
         data-testid={`scanner-toggle-${scanner.key}`}
         disabled={put.isPending}
         onClick={() => (scanner.enabled ? send(false) : setAsking(true))}
@@ -459,7 +474,7 @@ function ScannerToggle({
           <div className="flex gap-1">
             <button
               type="button"
-              className="rounded-md border border-border px-2 py-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="rounded-md border border-border focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
               data-testid={`scanner-toggle-yes-${scanner.key}`}
               onClick={() => send(true)}
             >
@@ -467,7 +482,7 @@ function ScannerToggle({
             </button>
             <button
               type="button"
-              className="rounded-md border border-border px-2 py-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="rounded-md border border-border focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent inline-flex items-center justify-center h-8 px-3"
               onClick={() => setAsking(false)}
             >
               Cancel
@@ -501,14 +516,14 @@ export function ScannerErrorDetail({ scannerKey, error }: { scannerKey: string; 
         // A DIFFERENT command from the image one. grype refuses a database
         // older than five days, and the image cannot carry one — a baked-in
         // copy would ship stale and look current.
-        <div className="mt-0.5" data-testid={`scanner-db-${scannerKey}`}>
+        <div className="mt-1" data-testid={`scanner-db-${scannerKey}`}>
           The vulnerability database is refreshed daily and is not part of the image. Run{' '}
           <code className="rounded bg-surface-2 px-1 font-mono">deploy/scan-db-sync.sh</code> on the
           host where RepoPulse runs (see INSTALL → Scan data).
         </div>
       )}
       {hasPullFailure(error) && (
-        <div className="mt-0.5" data-testid={`scanner-pull-${scannerKey}`}>
+        <div className="mt-1" data-testid={`scanner-pull-${scannerKey}`}>
           Images are pulled anonymously: an image in a private registry, or a tag that no longer
           exists, cannot be scanned. Registry credentials are not supported yet; the other images
           were scanned and their findings are listed.
@@ -518,7 +533,7 @@ export function ScannerErrorDetail({ scannerKey, error }: { scannerKey: string; 
         // WHAT TO DO ABOUT IT (W16-11, F16). A screen that says a tool is
         // missing and stops there has told someone their scan failed and left
         // them to guess.
-        <div className="mt-0.5" data-testid={`scanner-fix-${scannerKey}`}>
+        <div className="mt-1" data-testid={`scanner-fix-${scannerKey}`}>
           {/* W20-17 (UX_TODO INS-22): a bundle install has no Containerfile
               and no docs/ folder; the build command is for a checkout only. */}
           The scan tools run in the RepoPulse scan image, which{' '}

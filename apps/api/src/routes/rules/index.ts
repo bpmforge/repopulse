@@ -5,6 +5,8 @@ import { PACK_OVERRIDE_SOURCE } from '@repopulse/insights';
 import {
   canTransition,
   demotionFlag,
+  isLabLiveRule,
+  labDemotionFlag,
   fpRate,
   promotionVerdict,
   validateHealthRule,
@@ -110,7 +112,12 @@ export default async function rulesRoutes(
           eligible: row.status === 'candidate' && verdict.eligible,
           reasons: verdict.reasons,
         },
-        demotion_candidate: row.demotionCandidate || demotionFlag(evidence),
+        // W30-29: a rule live by Rule Lab evidence is held to the gate it was
+        // let in by: 20 findings here with 20% or more false flags it.
+        demotion_candidate:
+          row.demotionCandidate ||
+          demotionFlag(evidence) ||
+          (isLabLiveRule(row.ruleId) && labDemotionFlag(evidence)),
       });
     }
 

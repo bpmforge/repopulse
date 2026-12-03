@@ -74,6 +74,37 @@ export const verifiedPatches = pgTable(
      * drive "when did this scanner last run on this repo", and a one-file
      * verification run must not read as the repository's last full scan.
      */
+    /**
+     * W30-23: how much a kept fix has been proven (shared/proof-level.ts):
+     * rule_cleared, second_check or ci_tests. NULL on a patch not kept.
+     */
+    proofLevel: text('proof_level'),
+    /**
+     * W30-24 (migration 0080): the second, independent check after the
+     * re-scan — same-class rules near the finding, then a model that did not
+     * draft the patch. {status: agrees|disagrees|not_run, by?, cwe,
+     * same_class[], drafter_model, checker_model, checker_connection,
+     * evidence?, reason, prompt_version}. Null when no check ran (not verified,
+     * or verified before W30-24).
+     */
+    secondCheck: jsonb('second_check').$type<Record<string, unknown>>(),
+    /**
+     * W30-25 (migration 0081): the test shipped with the fix, as a new-file
+     * diff at `test_path`. Never run by Repo Pulse (N-2).
+     */
+    testPath: text('test_path'),
+    testDiff: text('test_diff'),
+    /**
+     * W30-25: the customer's own run of that test, reported back: {before,
+     * after, commit_sha, reported_by, via, reported_at, counts, reason}.
+     */
+    testResult: jsonb('test_result').$type<Record<string, unknown>>(),
+    /**
+     * W30-03: who wrote the diff. 'repopulse' = Repo Pulse's own model;
+     * 'agent' = a coding agent submitted it through MCP verify_fix and Repo
+     * Pulse only re-scanned it.
+     */
+    source: text('source').notNull().default('repopulse'),
     verificationRuns: jsonb('verification_runs').$type<Record<string, unknown>[]>(),
     requestedBy: bigint('requested_by', { mode: 'number' }).references(() => users.id, {
       onDelete: 'set null',
@@ -82,11 +113,13 @@ export const verifiedPatches = pgTable(
     finishedAt: timestamp('finished_at', { withTimezone: true }),
   },
   (t) => [
-    unique('verified_patches_workspace_finding_commit_key').on(
+    unique('verified_patches_workspace_finding_commit_source_key').on(
       t.workspaceId,
       t.findingId,
       t.commitSha,
+      t.source,
     ),
+    check('verified_patches_source_check', sql`${t.source} in ('repopulse', 'agent')`),
     // The daily drafting cap counts a workspace's requests by time.
     index('verified_patches_workspace_created_idx').on(t.workspaceId, t.createdAt),
     check(
@@ -94,5 +127,9 @@ export const verifiedPatches = pgTable(
       sql`${t.status} in ('pending', 'verified', 'rejected', 'failed')`,
     ),
     check('verified_patches_tier_check', sql`${t.tier} in (2, 3)`),
+    check(
+      'verified_patches_proof_level_check',
+      sql`${t.proofLevel} is null or ${t.proofLevel} in ('rule_cleared', 'second_check', 'ci_tests')`,
+    ),
   ],
 );

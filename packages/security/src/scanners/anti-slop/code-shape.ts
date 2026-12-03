@@ -1,3 +1,5 @@
+import { pathRule } from '@repopulse/shared';
+
 // Bracket and statement reading over MASKED source (W18-08).
 //
 // The fast-lane rules read JavaScript without a parser, so every structural
@@ -7,8 +9,10 @@
 // `)` inside a string or a `{` inside a comment is no longer there.
 
 /** Paths whose code is not the product: tests, fixtures, examples, benches. */
-export const NON_PRODUCT_PATH =
-  /(\.(test|spec|stories|story|bench|e2e)\.[cm]?[jt]sx?$)|(\.d\.[cm]?ts$)|(^|\/)(__tests__|__mocks__|tests?|e2e|fixtures?|examples?|benchmarks?|stories|scripts?|bin)\//;
+export const NON_PRODUCT_PATH = pathRule(
+  ['test', 'stories', 'benchmark', 'example', 'generated'],
+  /(^|\/)(scripts?|bin)\/|\.e2e\.[cm]?[jt]sx?$/,
+);
 
 const OPEN = '([{';
 const CLOSE = ')]}';

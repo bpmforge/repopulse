@@ -87,21 +87,21 @@ export function PlanTile({ widget }: WidgetComponentProps) {
     >
       {plan && progress && (
         <div className="flex flex-col gap-1" data-testid="plan-tile">
-          <p className="text-[28px] leading-none tabular-nums">
+          <p className="text-3xl leading-none tabular-nums">
             {progress.done}
             <span className="text-sm text-fg-muted">/{progress.total}</span>
           </p>
-          <p className="text-xs text-fg-muted">items verified</p>
+          <p className="text-sm text-fg-muted">items verified</p>
           {/* The plan's own scope (W17-24): this tile sits on the ORG overview,
               and the newest plan may be one repository's. Said out loud, so a
               repository's 3/4 is not read as the organization's. */}
-          <p className="text-xs text-fg-faint" data-testid="plan-tile-scope">
+          <p className="text-sm text-fg-faint" data-testid="plan-tile-scope">
             Scope: {planScopeLabel(plan.repo_ids, repoNames)} · generated{' '}
             {plan.created_at.slice(0, 10)}
           </p>
           {/* The worst news first, and never colour alone (UX_SPEC §7). */}
           {progress.regressed > 0 && (
-            <p className="text-xs text-warn" data-testid="plan-tile-regressed">
+            <p className="text-sm text-warn" data-testid="plan-tile-regressed">
               ⚠ {progress.regressed} regressed
             </p>
           )}

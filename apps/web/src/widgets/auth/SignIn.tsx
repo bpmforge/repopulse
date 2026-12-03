@@ -207,7 +207,7 @@ export function SignIn({ expired }: SignInProps) {
             to promise that any login worked, and it never did for this form. */}
         {providers.demo ? (
           <p
-            className="mb-4 rounded-md border border-warn/40 bg-warn/10 px-3 py-2 text-xs text-fg"
+            className="mb-4 rounded-md border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-fg"
             data-testid="signin-demo-banner"
           >
             <span className="font-medium">Demo mode</span> — fake forge, seeded fixture data.
@@ -223,7 +223,7 @@ export function SignIn({ expired }: SignInProps) {
           <RepoPulseMark size={28} />
           RepoPulse
         </h1>
-        <p className="mt-2 text-sm text-fg-muted">
+        <p className="mt-2 text-base text-fg-muted">
           {expired
             ? // W20-04 (UX_TODO X-02): this screen now opens OVER the app, which
               // stays mounted, so what was typed is still there — but the write
@@ -236,7 +236,7 @@ export function SignIn({ expired }: SignInProps) {
           <p
             role="alert"
             data-testid="signin-insecure-origin"
-            className="mt-4 rounded-sm border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-fg"
+            className="mt-4 rounded-sm border border-warn/40 bg-warn/10 px-3 py-2 text-base text-fg"
           >
             {insecure}
           </p>
@@ -246,7 +246,7 @@ export function SignIn({ expired }: SignInProps) {
           <p
             role="alert"
             data-testid="signin-callback-error"
-            className="mt-4 rounded-sm border border-crit/40 bg-crit/10 px-3 py-2 text-sm text-fg"
+            className="mt-4 rounded-sm border border-crit/40 bg-crit/10 px-3 py-2 text-base text-fg"
           >
             {callbackError.message}
             {callbackError.requestId ? (
@@ -299,7 +299,7 @@ export function SignIn({ expired }: SignInProps) {
         </p>
 
         {!ready ? (
-          <p className="mt-5 text-sm text-fg-muted" data-testid="signin-loading">
+          <p className="mt-5 text-base text-fg-muted" data-testid="signin-loading">
             Loading sign-in options…
           </p>
         ) : (
@@ -361,7 +361,7 @@ export function SignIn({ expired }: SignInProps) {
             ) : null}
 
             {providers.oidc || providers.github ? (
-              <p className="mt-5 text-xs text-fg-faint" data-testid="signin-federated-label">
+              <p className="mt-5 text-sm text-fg-faint" data-testid="signin-federated-label">
                 Or continue with
               </p>
             ) : null}
@@ -388,7 +388,7 @@ export function SignIn({ expired }: SignInProps) {
               </a>
             ) : null}
 
-            <p className="mt-4 text-xs text-fg-faint">
+            <p className="mt-4 text-sm text-fg-faint">
               {/* No "create an account" link, and there must never be one: a
                   self-hosted install is usually reachable the day it comes up,
                   and open registration hands it to whoever finds the URL.

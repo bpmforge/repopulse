@@ -7,7 +7,8 @@
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "scripts": {
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "compliance:extract": "node --import tsx src/compliance/extract-sources.ts"
   },
   "dependencies": {
     "@repopulse/metrics": "workspace:*",

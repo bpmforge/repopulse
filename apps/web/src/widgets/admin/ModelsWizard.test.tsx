@@ -201,9 +201,14 @@ describe('step 1: where does it run', () => {
   it('marks the current step for assistive technology and moves focus to its heading', async () => {
     renderIt();
     const steps = await screen.findByTestId('wizard-steps');
-    expect(within(steps).getByText(/1\. Where it runs/)).toHaveAttribute('aria-current', 'step');
+    // W28-05: the number sits in the track's mark, so the step is the list item.
+    const first = within(steps).getAllByRole('listitem')[0]!;
+    expect(first).toHaveTextContent('1. Where it runs');
+    expect(first).toHaveAttribute('aria-current', 'step');
     await userEvent.click(screen.getByTestId('wizard-next-0'));
-    expect(within(steps).getByText(/2\. Connect and test/)).toHaveAttribute('aria-current', 'step');
+    const second = within(steps).getAllByRole('listitem')[1]!;
+    expect(second).toHaveTextContent('2. Connect and test');
+    expect(second).toHaveAttribute('aria-current', 'step');
     await waitFor(() =>
       expect(screen.getByRole('heading', { name: 'Connect and test it' })).toHaveFocus(),
     );

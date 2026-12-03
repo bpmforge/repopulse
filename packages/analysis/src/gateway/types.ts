@@ -125,6 +125,13 @@ export interface CompleteResult {
   cacheReadTokens?: number;
   durationMs: number;
   /**
+   * W30-12: whether the provider reported token usage for this call. False
+   * means `tokensIn`/`tokensOut` are 0 because nothing was reported, not
+   * because nothing was used. Absent = not known (read as reported when either
+   * count is non-zero).
+   */
+  usageReported?: boolean;
+  /**
    * W25-02: of `durationMs`, the part spent waiting for the host's slot behind
    * other analysis (host-slots.ts), before anything was sent. Absent when the
    * transport does not report it.

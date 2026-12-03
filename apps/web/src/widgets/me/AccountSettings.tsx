@@ -62,7 +62,7 @@ export function AccountSettings() {
               aria-checked={theme === t}
               data-testid={`account-theme-${t}`}
               onClick={() => setTheme(t)}
-              className="rounded-md border border-border px-3 py-1.5 text-sm aria-checked:border-accent aria-checked:text-fg text-fg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="rounded-md border border-border px-3 py-2 text-sm aria-checked:border-accent aria-checked:text-fg text-fg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             >
               {t === 'dark' ? 'Dark' : t === 'light' ? 'Light' : 'System'}
             </button>
@@ -117,7 +117,7 @@ export function AccountSettings() {
             {everywhere.pending ? 'Signing out…' : 'Sign out everywhere'}
           </Button>
         </div>
-        <p className="text-xs text-fg-muted">
+        <p className="text-sm text-fg-muted">
           Sign out everywhere ends every session of this account — other browsers, other devices and
           this one.
         </p>

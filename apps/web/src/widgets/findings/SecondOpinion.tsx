@@ -34,20 +34,20 @@ export function SecondOpinionAnswer({
   const agrees = first.verdict === second.verdict;
   return (
     <div
-      className="flex flex-col gap-1 rounded-sm border border-border px-2 py-1.5"
+      className="flex flex-col gap-1 rounded-sm border border-border px-2 py-2"
       data-testid={`ai-second-opinion-${second.id}`}
       data-agrees={agrees ? 'true' : 'false'}
     >
-      <p className="text-xs">
+      <p className="text-sm">
         <span className="font-medium">Second opinion</span> from{' '}
         {routeLabel(second.route, second.model)}:{' '}
         <strong data-testid="ai-second-opinion-agreement">{agrees ? 'agrees' : 'disagrees'}</strong>
         . {VERDICT_SENTENCE[second.verdict]}{' '}
         <span className="text-fg-muted">AI confidence {second.confidence}/5.</span>
       </p>
-      <p className="text-xs text-fg-muted">{second.rationale}</p>
+      <p className="text-sm text-fg-muted">{second.rationale}</p>
       {second.citations.length > 0 ? (
-        <p className="text-xs text-fg-faint">
+        <p className="text-sm text-fg-faint">
           Cited{' '}
           {second.citations.map((c, i) => (
             <span key={i} className="font-mono">
@@ -59,7 +59,7 @@ export function SecondOpinionAnswer({
         </p>
       ) : null}
       {!agrees ? (
-        <p className="text-xs text-fg" data-testid="ai-second-opinion-disagree-note">
+        <p className="text-sm text-fg" data-testid="ai-second-opinion-disagree-note">
           The two models disagree: read the cited lines yourself before answering.
         </p>
       ) : null}

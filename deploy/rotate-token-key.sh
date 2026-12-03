@@ -33,7 +33,9 @@ set -eu
 RUNTIME="${RUNTIME:-podman}"
 COMPOSE_FILE="${COMPOSE_FILE:-$(dirname "$0")/compose.yaml}"
 ENV_FILE="${ENV_FILE:-$(dirname "$0")/.env}"
-PROJECT="${REPOPULSE_PROJECT:-${PROJECT:-repopulse}}"
+# Shell first, then the REPOPULSE_PROJECT line in .env, then the default (W27-41).
+PROJECT="${REPOPULSE_PROJECT:-${PROJECT:-$( [ -f "$ENV_FILE" ] && sed -n 's/^REPOPULSE_PROJECT=//p' "$ENV_FILE" | tail -n1 || true )}}"
+PROJECT="${PROJECT:-repopulse}"
 ASSUME_YES=0
 while :; do
   case "${1:-}" in

@@ -306,3 +306,152 @@ The response is `{pull, head, items, next_cursor}`. Each item carries `severity`
 response also includes pre-existing findings in files the PR touches. The full
 contract is in API_DESIGN.md "CI pull", and the live schema is served at
 `/api/v1/openapi.json`.
+
+## 7. Coding agents over MCP (W30-01)
+
+A coding agent can ask Repo Pulse the same questions a person asks the app: what
+is open in this file, pull request or commit; is there a proven fix for this
+finding; what does this repository enforce; how risky is this file to change.
+It is a pull API, like `repopulse check`: Repo Pulse reads its own database and
+answers. Nothing here writes to a repository, posts a comment or sets a status.
+
+1. In **Settings → CI tokens**, create a token, choose **A coding agent**, and
+   tick the repositories it may read. An `mcp:read` token can call the MCP
+   endpoint and nothing else; it cannot read the CI pull route either.
+2. Point the agent at `https://<your Repo Pulse>/api/v1/mcp` with the token as a
+   bearer header. For Claude Code:
+
+   ```bash
+   claude mcp add --transport http repopulse https://repopulse.example.com/api/v1/mcp \
+     --header "Authorization: Bearer $REPOPULSE_MCP_TOKEN"
+   ```
+
+   Any MCP client that speaks Streamable HTTP works the same way.
+
+The tools:
+
+| Tool | Arguments | Answers |
+|---|---|---|
+| `findings` | `repo` ("org/name"), and one of `file`, `pull_request`, `commit` (or none for the riskiest open findings) | Open findings with evidence, how to fix, and a ready fix named by its level of proof |
+| `verified_patch` | `finding_id` | The proven fix as a diff, its level of proof in words, and the commit it was made against. You apply it with `git apply`; Repo Pulse never does |
+| `repo_rules` | `repo` | The scanners that run, and the rules holding findings open, each with an example and how to fix it |
+| `risk_context` | `repo`, `file` | Churn over 90 days, owners, open findings by severity, and findings fixed or dismissed there before |
+| `check_diff` (W30-02) | `repo`, `diff` (unified, up to 256 KB), `base_commit` (optional) | The findings the change would **add**, from the mechanical rules only (no model), with the matched line. The change is applied to the last commit Repo Pulse scanned on the default branch unless `base_commit` is given. A file it cannot apply to is listed with the reason, never called clean. The worker reads the touched files at that commit, scans before and after in its sandbox, and deletes the submitted code when the check ends |
+| `verify_fix` (W30-03) | `finding_id`, `diff` (unified, up to 256 KB) | Re-scans a fix the agent wrote, the same way Repo Pulse proves its own: the patch is applied to the file at the commit the finding was seen at, and the rules are re-run before and after. Answers `proven` (the finding clears and nothing new fires, with the level of proof and the diff as applied), `not_proven` or `new_findings_introduced`, with the reason. The attempt is recorded on the finding as **submitted by a coding agent**, beside (never over) Repo Pulse's own; the finding's drawer and the ready-fixes list say so. Nothing is applied to any repository |
+| `package_check` (W30-04) | `ecosystem` (npm, pypi, go, cargo, rubygems, maven), `name` (Maven as `group:artifact`), `version` (optional) | Before adding a dependency: whether the registry lists the name and whether it looks like a popular package's typo; whether OpenSSF lists it as malware; and its known vulnerabilities at that version with CISA KEV and EPSS, worst first, plus plain-sentence `concerns`. Answered on the worker from the databases `deploy/scan-db-sync.sh` synced (package-name index, malicious-package index, grype database in the `--network=none` sandbox); nothing is fetched at request time. `status: incomplete` lists each check that could not run in `not_checked`; `unsupported` means the ecosystem cannot be read. Neither is a clean answer |
+
+Run end to end on 2026-12-02 with Claude Code 2.1.334 against the demo stack:
+the agent listed the three open findings in `acme/payments`, then called
+`risk_context`, `repo_rules` and `verified_patch` and summarised each answer.
+
+## 8. Applying a proven fix: `repopulse fix apply` (W30-31)
+
+Repo Pulse proves fixes but never applies them, commits them or opens a pull
+request (D9a). `repopulse fix apply` closes that gap with **your** hands and
+**your** credentials: it reads the proven fix with the same read-only
+`pr_findings:read` token as `repopulse check` (`GET /api/v1/findings/:id/fix`),
+prints its level of proof and the diff, and applies it to the git checkout you
+run it in. It refuses (exit 5) when:
+
+- the commit the fix was proven at is not in your checkout (`git fetch` it);
+- the file differs from that commit in any way, committed or not;
+- the patch would write any file but the finding's; or
+- `git apply --check` fails.
+
+It never runs `git commit` or `git push` and opens no pull request. `--dry-run`
+prints and checks without changing anything.
+
+### Developer flow
+
+```sh
+export REPOPULSE_SERVER=https://repopulse.internal
+export REPOPULSE_TOKEN=rpci_…            # read-only CI token for this repository
+curl -fsS -H "Authorization: Bearer $REPOPULSE_TOKEN" \
+  "$REPOPULSE_SERVER/api/v1/cli/repopulse.mjs" -o repopulse.mjs
+
+git switch -c fix/finding-42 <the commit Repo Pulse scanned>   # or your up-to-date main
+node repopulse.mjs fix apply 42          # prints the proof and the diff, then applies
+npm test                                 # the proof is "rule no longer matches": run your tests
+git commit -am "Fix finding 42 (proven by Repo Pulse)"
+git push -u origin fix/finding-42        # your credentials
+gh pr create --fill                      # your credentials
+```
+
+### CI flow (GitHub Actions, your workflow's own token opens the pull request)
+
+```yaml
+# .github/workflows/repopulse-fix.yml: run by hand with a finding id
+name: Apply a Repo Pulse fix
+on:
+  workflow_dispatch:
+    inputs:
+      finding:
+        description: Repo Pulse finding id
+        required: true
+
+permissions:
+  contents: write        # THIS workflow pushes the branch, not Repo Pulse
+  pull-requests: write   # THIS workflow opens the pull request
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    env:
+      REPOPULSE_SERVER: ${{ vars.REPOPULSE_SERVER }}
+      REPOPULSE_TOKEN: ${{ secrets.REPOPULSE_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # so the commit the fix was proven at is present
+      - name: Apply the proven fix
+        run: |
+          curl -fsS -H "Authorization: Bearer $REPOPULSE_TOKEN" \
+            "$REPOPULSE_SERVER/api/v1/cli/repopulse.mjs" -o repopulse.mjs
+          git switch -c "repopulse/fix-${{ inputs.finding }}"
+          node repopulse.mjs fix apply "${{ inputs.finding }}"
+      - name: Test
+        run: npm ci && npm test
+      - name: Open the pull request with this workflow's token
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Fix Repo Pulse finding ${{ inputs.finding }}"
+          git push -u origin HEAD
+          gh pr create --fill --body "Proven by Repo Pulse's re-scan (rule no longer matches); tests ran in this workflow."
+```
+
+Repo Pulse's server still holds no write scope: the token it hands out is
+read-only, the route is a GET, and the forge is never called
+(`apps/api/test/security/no-forge-write-scope.test.ts`).
+
+## 9. The test that ships with a fix: `repopulse fix report` (W30-25)
+
+For JavaScript, TypeScript, Python and Go files, Repo Pulse asks the model
+that drafts a fix for one small test beside it, at a fixed new path next to
+the file (`src/db.repopulse-fix.test.ts`, `app/test_views_repopulse_fix.py`,
+`cmd/main_repopulse_fix_test.go`). The test should fail on the original code
+and pass with the fix. **Repo Pulse never runs it** (N-2: it runs no customer
+code), and writes nothing to your repository (D9a).
+
+`repopulse fix apply` adds the test as a new file beside the fix (never over
+an existing file). Run it in your own CI twice, without the fix and with it,
+then report the two results:
+
+```bash
+node repopulse.mjs fix report 1234 --before fail --after pass --sha "$(git rev-parse HEAD)"
+```
+
+`--before` and `--after` take `pass` or `fail`; `--sha` is the commit you ran
+it on. Fails before and passes after raises the fix to the top level of proof,
+**Tests pass in your CI**, recorded with the token that reported it and the
+commit. Any other pair is recorded with why it does not count (a test that
+passes without the fix does not show the problem), and a later report that does
+not count takes the level back down. This is the one request the CLI makes that
+records anything, and it records only in Repo Pulse: `POST
+/api/v1/findings/:id/fix/test-result` with `{before, after, commit_sha}`,
+callable with the same `pr_findings:read` token.
+
+A coding agent reports the same through MCP: `verify_fix` with
+`test_result: {before, after, commit_sha}` instead of a diff.

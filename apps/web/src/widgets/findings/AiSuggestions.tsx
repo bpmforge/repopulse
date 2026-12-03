@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { AiAccuracyNote } from './AiAccuracyNote.js';
 import { Link } from '@tanstack/react-router';
 import { ErrorNote } from '../../components/index.js';
 import { useApiMutation, useApiQuery, queryKeyFor } from '../../api/useApiQuery.js';
@@ -75,7 +76,7 @@ export function triageIneligibleReason(f: AiFindingContext): string | null {
 export function AiBadge() {
   return (
     <span
-      className="rounded-sm border border-info/50 bg-info/10 px-1.5 py-0.5 text-xs font-medium text-fg"
+      className="rounded-sm border border-info/50 bg-info/10 px-2 py-1 text-xs font-medium text-fg"
       data-testid="ai-badge"
     >
       AI
@@ -147,7 +148,7 @@ function Suggestion({
       data-testid={`ai-suggestion-${s.id}`}
       data-verdict={s.verdict}
     >
-      <p className="flex flex-wrap items-center gap-2 text-sm">
+      <p className="flex flex-wrap items-center gap-2 text-base">
         <AiBadge />
         <span data-testid="ai-verdict">{VERDICT_SENTENCE[s.verdict]}</span>
         {/* W20-11 (UX_TODO AI-42): the drawer showed two bare "confidence n/5"
@@ -160,24 +161,40 @@ function Suggestion({
           AI confidence {s.confidence}/5
         </span>
       </p>
-      <p className="text-xs text-fg-faint" data-testid="ai-confidence-scale">
+      <p className="text-sm text-fg-faint" data-testid="ai-confidence-scale">
         AI confidence is the model&rsquo;s own rating, 1 (a guess) to 5 (certain), not a measured
         accuracy; it is separate from the finding&rsquo;s confidence above.
       </p>
-      <p className="text-xs text-fg-muted" data-testid="ai-route">
+      {s.reused_from ? (
+        <p className="text-sm text-fg-muted" data-testid="ai-reused">
+          Reused answer: the same rule on the same code was judged before, so no model was asked
+          again.{' '}
+          <Link
+            to="/repos/$repoId/findings"
+            params={{ repoId: String(s.reused_from.repo_id) }}
+            search={{ finding: s.reused_from.finding_id } as never}
+            className="underline"
+          >
+            See the original
+          </Link>
+          {s.reused_from.file
+            ? ` (${s.reused_from.file}${s.reused_from.line ? `:${s.reused_from.line}` : ''})`
+            : ''}
+          .
+        </p>
+      ) : null}
+      <p className="text-sm text-fg-muted" data-testid="ai-route">
         From a pass over {passLabel(s.pass ?? null)}. Produced by {routeLabel(s.route, s.model)}
         {s.checklist_version ? `, checklist ${s.checklist_version}` : ''}. A model can be wrong;
         treat this as a lead, not a result.
       </p>
-      <p className="text-sm" data-testid="ai-rationale">
+      <p className="text-base" data-testid="ai-rationale">
         {s.rationale}
       </p>
 
       {s.citations.length > 0 ? (
         <div data-testid="ai-citations">
-          <h4 className="section-label">
-            Cited lines (our copy of the file)
-          </h4>
+          <h3 className="section-label">Cited lines (our copy of the file)</h3>
           <ul className="mt-1 flex flex-col gap-1">
             {s.citations.map((c, i) => (
               <li key={i}>
@@ -209,11 +226,11 @@ function Suggestion({
           </ul>
         </div>
       ) : (
-        <p className="text-xs text-fg-faint">The model cited no lines.</p>
+        <p className="text-sm text-fg-faint">The model cited no lines.</p>
       )}
 
       {s.vex ? (
-        <p className="text-xs text-fg-muted" data-testid="ai-vex">
+        <p className="text-sm text-fg-muted" data-testid="ai-vex">
           {/* W20-11 (UX_TODO AI-43, partial): the OpenVEX value in words, with
               the raw value kept for whoever records it. */}
           Proposed VEX justification:{' '}
@@ -233,19 +250,19 @@ function Suggestion({
         </p>
       ) : null}
 
-      <p className="text-xs text-fg-muted" data-testid="ai-patch">
+      <p className="text-sm text-fg-muted" data-testid="ai-patch">
         {s.patch.status === 'verified' && s.patch.diff ? (
           <>
-            A patch was proposed and verified by re-scanning. See{' '}
+            A patch was proposed, re-scanned and kept. See{' '}
             <button
               type="button"
               className={JUMP_LINK}
               data-testid="ai-jump-verified-fix"
               onClick={() => jumpTo('finding-verified-fix')}
             >
-              Verified fix
-            </button>
-            .
+              Suggested change
+            </button>{' '}
+            for how far it was proven.
           </>
         ) : s.patch.status === 'not_attempted' || !s.patch.status ? (
           'No patch was proposed or proven for this suggestion.'
@@ -298,12 +315,12 @@ function Suggestion({
           </span>
           {/* W20-16 (UX_TODO AI-40): an optional "why", kept with the answer,
               so whoever tunes the rules or the model reads why it was wrong. */}
-          <label className="flex w-full flex-col gap-0.5 text-xs text-fg-muted">
+          <label className="flex w-full flex-col gap-1 text-xs text-fg-muted">
             Why (optional, saved with your answer)
             <textarea
               rows={2}
               maxLength={NOTE_MAX}
-              className="rounded-sm border border-border bg-surface-2 px-1.5 py-1 text-fg"
+              className="rounded-sm border border-border bg-surface-2 px-2 py-1 text-fg"
               value={note}
               onChange={(e) => setNote(e.target.value)}
               data-testid="ai-decision-note"
@@ -313,7 +330,7 @@ function Suggestion({
         </div>
       ) : (
         <div data-testid="ai-decided">
-          <p className="text-xs text-fg-muted" role="status">
+          <p className="text-sm text-fg-muted" role="status">
             {s.decision === 'accepted'
               ? `Answered “${labels.agree}”`
               : s.decision === 'dismissed'
@@ -344,7 +361,7 @@ function Suggestion({
           {/* W20-11 (UX_TODO AI-41): agreeing that a finding is real changed
               nothing and offered nothing; it now points at Confirm. */}
           {s.decision === 'accepted' && s.verdict === 'real' && onOfferConfirm ? (
-            <p className="mt-1 text-xs text-fg-muted" data-testid="ai-offer-confirm">
+            <p className="mt-1 text-sm text-fg-muted" data-testid="ai-offer-confirm">
               Agreeing does not confirm the finding: it is still open.{' '}
               <button
                 type="button"
@@ -358,7 +375,7 @@ function Suggestion({
             </p>
           ) : null}
           {s.decision === 'accepted' && s.verdict === 'likely_false_positive' ? (
-            <p className="mt-1 text-xs text-fg-muted" data-testid="ai-offer-dismiss">
+            <p className="mt-1 text-sm text-fg-muted" data-testid="ai-offer-dismiss">
               Accepting a suggestion does not dismiss the finding: it is still open.{' '}
               <button
                 type="button"
@@ -387,7 +404,7 @@ function NotYetRun({ finding }: { finding: AiFindingContext | undefined }) {
   const why = finding ? triageIneligibleReason(finding) : null;
   if (finding && why) {
     return (
-      <p className="mt-1 text-xs text-fg-muted" data-testid="ai-not-eligible">
+      <p className="mt-1 text-sm text-fg-muted" data-testid="ai-not-eligible">
         No AI review, and an AI pass will not add one: AI triage covers only open, rule-raised
         findings on a line of a file with stored code, and {why}. This says nothing about the
         finding either way.
@@ -395,7 +412,7 @@ function NotYetRun({ finding }: { finding: AiFindingContext | undefined }) {
     );
   }
   return (
-    <p className="mt-1 text-xs text-fg-muted" data-testid="ai-not-run">
+    <p className="mt-1 text-sm text-fg-muted" data-testid="ai-not-run">
       Not yet run: no AI review has been recorded for this finding. This says nothing about the
       finding either way.{' '}
       {finding?.file ? (
@@ -448,7 +465,7 @@ export function AiSuggestions({
 
   if (isError) {
     return (
-      <p className="text-xs text-fg-faint" data-testid="ai-unavailable">
+      <p className="text-sm text-fg-faint" data-testid="ai-unavailable">
         AI review information could not be loaded. That says nothing about the finding.
       </p>
     );
@@ -457,7 +474,7 @@ export function AiSuggestions({
   // jump when the section arrives.
   if (!data) {
     return (
-      <p className="text-xs text-fg-faint" role="status" data-testid="ai-loading">
+      <p className="text-sm text-fg-faint" role="status" data-testid="ai-loading">
         Loading AI review…
       </p>
     );
@@ -473,12 +490,33 @@ export function AiSuggestions({
   return (
     <div data-testid="ai-section">
       <h3 className="section-label">AI review</h3>
+      <p className="mt-1">
+        <AiAccuracyNote />
+      </p>
       {raisedBy ? (
-        <p className="mt-1 text-xs text-fg-muted" data-testid="ai-raised-by">
+        <p className="mt-1 text-sm text-fg-muted" data-testid="ai-raised-by">
           This finding was raised by an AI specialist ({specialistLabel(raisedBy.specialist)}),{' '}
           {routeLabel(raisedBy.route, raisedBy.model)}, in a pass over{' '}
           {passLabel(raisedBy.pass ?? null)}. A rule did not find it.
         </p>
+      ) : null}
+      {raisedBy && (raisedBy.merged_quotes ?? []).length > 0 ? (
+        <div className="mt-1 text-sm" data-testid="ai-merged-quotes">
+          <p className="text-fg-muted">
+            The review raised this {(raisedBy.merged_quotes ?? []).length + 1} times; the copies
+            were merged into this finding. Also quoted:
+          </p>
+          <ul className="mt-1 flex flex-col gap-1">
+            {(raisedBy.merged_quotes ?? []).map((q, i) => (
+              <li key={i}>
+                <span className="text-xs text-fg-muted">
+                  Lines {q.line_range[0]}-{q.line_range[1]}:
+                </span>{' '}
+                <code className="text-xs">{q.evidence_quote}</code>
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : null}
       {suggestions.length > 0 ? (
         <ul className="mt-1 flex flex-col gap-2">
@@ -506,10 +544,15 @@ export function AiSuggestions({
             />
           ))}
         </ul>
+      ) : !raisedBy && data.not_reviewed ? (
+        <p className="mt-1 text-sm text-fg-muted" data-testid="ai-not-reviewed">
+          {data.not_reviewed.sentence} The finding is open and unchanged; nothing was closed or
+          marked.
+        </p>
       ) : !raisedBy ? (
         <NotYetRun finding={finding} />
       ) : (
-        <p className="mt-1 text-xs text-fg-muted" data-testid="ai-no-verdict">
+        <p className="mt-1 text-sm text-fg-muted" data-testid="ai-no-verdict">
           No triage suggestion has been recorded for this finding.
         </p>
       )}

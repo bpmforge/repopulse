@@ -41,11 +41,11 @@ export function SharedViewBody({ slug }: { slug: string }) {
         <h1 className="text-lg font-semibold" data-testid="shared-view-name">
           {data?.name ?? 'Shared view'}
         </h1>
-        <p className="text-xs text-fg-muted">
+        <p className="text-sm text-fg-muted">
           A view a colleague shared with this workspace. It is read-only here.
         </p>
         {data && (
-          <p className="text-xs text-fg-muted" data-testid="shared-view-scope">
+          <p className="text-sm text-fg-muted" data-testid="shared-view-scope">
             {scopeLabel(window, repoIds)}
           </p>
         )}

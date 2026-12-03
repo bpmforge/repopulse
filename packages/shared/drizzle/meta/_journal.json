@@ -463,6 +463,104 @@
       "when": 1794800005000,
       "tag": "0070_slop_candidate_verdicts",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1794800006000,
+      "tag": "0071_scan_run_second_opinion_note",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1794800007000,
+      "tag": "0072_model_calls",
+      "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1794800008000,
+      "tag": "0073_ai_finding_merged_quotes",
+      "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1794800009000,
+      "tag": "0074_judge_memory",
+      "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1794800010000,
+      "tag": "0075_patch_proof_level",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1794800011000,
+      "tag": "0076_ci_token_mcp_scope",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1794800012000,
+      "tag": "0077_patch_source",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1794800013000,
+      "tag": "0078_ai_inventory",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1794800014000,
+      "tag": "0079_report_types",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1794800015000,
+      "tag": "0080_patch_second_check",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1794800016000,
+      "tag": "0081_patch_test",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1794800017000,
+      "tag": "0082_repo_exposure",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1794800018000,
+      "tag": "0083_code_facts",
+      "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1794800019000,
+      "tag": "0084_code_call_receiver",
+      "breakpoints": true
     }
   ]
 }

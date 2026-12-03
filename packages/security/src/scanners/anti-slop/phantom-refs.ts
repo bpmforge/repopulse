@@ -7,6 +7,7 @@ import {
   maskSource,
   resolveSpecifier,
 } from './source-graph.js';
+import { pathRule } from '@repopulse/shared';
 
 // Phantom references (W18-02, mechanical-checks plan §A).
 //
@@ -52,12 +53,11 @@ interface Surface {
 const NON_CODE_SPECIFIER = /\.(?!(?:[cm]?[jt]sx?)$)[A-Za-z0-9]+$/;
 
 /** Path segments readSnapshotSources never reads — a miss there proves nothing. */
-const UNREAD_SEGMENT =
-  /(^|\/)(node_modules|dist|build|coverage|vendor|\.next|out|generated|__generated__)(\/|$)/;
+const UNREAD_DIR = pathRule(['generated']);
+const UNREAD_SEGMENT = { test: (p: string): boolean => UNREAD_DIR.test(`${p}/`) };
 
 /** Tests may import files their own setup generates at run time. */
-const TEST_PATH =
-  /(\.(test|spec)\.[cm]?[jt]sx?$)|(^|\/)(__tests__|tests?|e2e|benchmarks?|examples?)\//;
+const TEST_PATH = pathRule(['test', 'benchmark', 'example']);
 
 function escapesRoot(dirParts: string[], specifier: string): boolean {
   let depth = dirParts.length;
@@ -82,7 +82,7 @@ function isDirectory(dirParts: string[], specifier: string, paths: ReadonlySet<s
 
 const DECLARATION = /\.d\.[cm]?ts$/;
 
-const FIXTURE_PATH = /(^|\/)(fixtures?|__fixtures__|testdata|test-data)\//;
+const FIXTURE_PATH = pathRule(['fixture']);
 
 function surfaceOf(source: string, masked: string): Surface {
   const names = new Set(exportsOf(source, masked).map((e) => e.name));

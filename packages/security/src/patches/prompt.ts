@@ -1,3 +1,4 @@
+import { testPromptLines } from './fix-test.js';
 // The patch-drafting prompt (W18-19).
 //
 // BOUNDED CONTEXT. The model sees the finding, its evidence, and the file —
@@ -11,7 +12,8 @@
 // a hunk copied with its gutter fails the exact-match apply and is rejected,
 // which is the correct outcome for a diff that does not describe the file.
 
-export const PATCH_PROMPT_VERSION = 'verified_patch.v2';
+// v3 (W30-25): asks for a test beside the fix where the file has a test layout.
+export const PATCH_PROMPT_VERSION = 'verified_patch.v3';
 
 /** Files up to this many lines are sent whole. */
 export const WHOLE_FILE_MAX_LINES = 600;
@@ -175,5 +177,6 @@ export function buildPatchPrompt(finding: PatchPromptFinding, source: string): s
     'around each change, copied exactly (without the gutter).',
     'If the only way to make this finding go away is to remove or weaken error handling, do not',
     `write a diff: respond ONLY with {"${NO_SAFE_FIX_KEY}":"<one sentence on why>"} instead.`,
+    ...testPromptLines(finding.file),
   ].join('\n');
 }
