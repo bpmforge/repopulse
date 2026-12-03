@@ -65,6 +65,8 @@ export const SEVERITIES = /** @type {const} */ (['info', 'low', 'medium', 'high'
  * @property {{ number: number, title: string, state: string, head_sha: string, base_ref: string }} pull
  * @property {{ sha: string, scanned: boolean, scanners: { scanner_key: string, scanned_at: string }[], pending?: string[], failed?: string[] }} head
  * @property {Finding[]} items
+ * @property {{ count: number, highest_severity: number | null, highest_severity_label: string | null } | null} [shadow_uncounted]
+ *   W27-35: shadow-rule findings left out (null when --include-experimental).
  */
 
 /**
@@ -406,7 +408,13 @@ export async function fetchPrFindings(config, fetchImpl) {
     first ??= body;
     items.push(...body.items);
     cursor = body.next_cursor;
-    if (!cursor) return { pull: first.pull, head: first.head, items };
+    if (!cursor)
+      return {
+        pull: first.pull,
+        head: first.head,
+        items,
+        shadow_uncounted: first.shadow_uncounted ?? null,
+      };
   }
   throw new ServerError('the findings list did not end after 200 pages');
 }
@@ -454,8 +462,24 @@ function describe(err) {
  * @param {CheckConfig} config
  */
 export function headReady(result, config) {
-  if (config.sha && result.pull.head_sha !== config.sha) return false;
+  if (config.sha && !sameCommit(result.pull.head_sha, config.sha)) return false;
   return result.head.scanned;
+}
+
+/**
+ * W27-35. `--sha bedd5f7` names the same commit as the stored full id: a
+ * unique prefix (7 or more hex characters, as git prints) matches. It used to
+ * compare full ids and then print short ones, so the refusal read "has head
+ * bedd5f7, not bedd5f7".
+ * @param {string} stored
+ * @param {string} given
+ */
+export function sameCommit(stored, given) {
+  const a = stored.toLowerCase();
+  const b = given.toLowerCase();
+  if (a === b) return true;
+  if (b.length < 7 || !/^[0-9a-f]+$/.test(b)) return false;
+  return a.startsWith(b);
 }
 
 /**
@@ -514,13 +538,28 @@ export function evaluate(result, config) {
   // would blame the author for a scan that has not happened.
   if (!ready && !config.allowUnscanned) {
     const why =
-      config.sha && result.pull.head_sha !== config.sha
-        ? `RepoPulse has head ${short(result.pull.head_sha)}, not ${short(config.sha)}, for this PR`
+      config.sha && !sameCommit(result.pull.head_sha, config.sha)
+        ? // Full ids, both: two short ids can look the same (W27-35).
+          `RepoPulse has head ${result.pull.head_sha}, not ${config.sha}, for this PR`
         : `RepoPulse has not scanned head ${short(result.pull.head_sha)} yet`;
     return { exitCode: EXIT.NOT_READY, reasons: [why], atOrAbove, ready };
   }
   if (reasons.length > 0) return { exitCode: EXIT.THRESHOLD, reasons, atOrAbove, ready };
   return { exitCode: EXIT.PASS, reasons, atOrAbove, ready };
+}
+
+/**
+ * W27-35. Findings from rules still in shadow are not counted, and the result
+ * says so: a pass with a severity 4 shadow finding open on the PR read as
+ * clean. The exit code is unchanged; this is information, not a threshold.
+ * @param {PrFindings} result
+ * @returns {string | null}
+ */
+export function shadowNote(result) {
+  const s = result.shadow_uncounted;
+  if (!s || s.count === 0) return null;
+  const worst = s.highest_severity_label ? ` (highest: ${s.highest_severity_label})` : '';
+  return `Not counted: ${s.count} finding${s.count === 1 ? '' : 's'} from rules still in shadow${worst}. Add --include-experimental to count them.`;
 }
 
 /** @param {string} sha */
@@ -688,6 +727,8 @@ export function toMarkdown(result, verdict, config) {
   lines.push(
     `Threshold: ${threshold}.${verdict.reasons.length ? ` ${verdict.reasons.join('; ')}.` : ''}`,
   );
+  const shadowLine = shadowNote(result);
+  if (shadowLine) lines.push(shadowLine);
   lines.push('');
   if (n === 0) {
     lines.push('No new findings.');

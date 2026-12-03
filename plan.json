@@ -489,36 +489,6 @@
       ]
     },
     {
-      "id": "W27-35",
-      "title": "CI check: a short commit id is understood, and uncounted shadow findings are listed",
-      "phase": 27,
-      "module": "api",
-      "stories": [],
-      "write_scope": [
-        "tools/repopulse-cli",
-        "apps/api/src/routes/pulls",
-        "apps/api/src/lib/new-findings.ts",
-        "docs/CI_INTEGRATION.md",
-        "docs/STATUS.md",
-        "plan.json"
-      ],
-      "depends_on": [
-        "W27-30"
-      ],
-      "acceptance": [
-        "check --sha with a unique prefix of the stored head passes the head test, or the refusal prints both full commit ids",
-        "When findings from shadow rules exist on the pull request and are not counted, the result says how many and their highest severity, and how to count them",
-        "The exit code is unchanged for a run with no shadow findings"
-      ],
-      "points": 2,
-      "status": "todo",
-      "notes": [
-        "2026-11-19 on the M4 (rpcli at 11931a1, repo sampleco5): check --sha bedd5f7 answered exit 4 'RepoPulse has head bedd5f7, not bedd5f7, for this PR' because the comparison is on full ids and the message prints short ones. With the full id the check passed with 0 new findings while a severity 4 path traversal from the shadow rule bpm-inj-path-js was open on the pull request: shadow findings are left out by default and nothing says so.",
-        "Whether bpm-inj-path-js should leave shadow is the promotion rule's call (20 findings, 30 days, under 20% false), not this ticket's.",
-        "2026-12-01 W30 build thread (Brad: 'do what you recommend', fold order from the review thread): kept and scheduled in the W30 build order. Carried forward into W30."
-      ]
-    },
-    {
       "id": "W30-02",
       "title": "MCP check_diff: run the fast rules over a submitted change before it is committed",
       "phase": 30,

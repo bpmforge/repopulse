@@ -134,6 +134,16 @@ export interface PrFindingsResult {
   };
   items: PrFindingItem[];
   next_cursor: string | null;
+  /**
+   * W27-35. Findings from rules still in shadow that match this request and
+   * were left out (include_experimental=false). Null when they were included.
+   * Across every page, like the filters; the CLI says it beside its verdict.
+   */
+  shadow_uncounted: {
+    count: number;
+    highest_severity: number | null;
+    highest_severity_label: SeverityLabel | null;
+  } | null;
 }
 
 /** Run states that mean the scanner is done with a commit, whatever it found. */
@@ -330,7 +340,6 @@ export async function prFindings(
     inArray(read.findings.status, [...LIVE_STATUSES]),
     scope,
   ];
-  if (!q.includeExperimental) filters.push(eq(read.findings.experimental, false));
   if (!q.includeUnconfirmedAi) {
     // An AI review's finding has an analysis run and no scanner behind it.
     filters.push(
@@ -351,6 +360,10 @@ export async function prFindings(
       ) as SQL,
     );
   }
+  // W27-35: shadow findings are left out by default, and counted below so the
+  // check can say so. `beforeShadow` is every other filter, cursor excluded.
+  const beforeShadow = [...filters];
+  if (!q.includeExperimental) filters.push(eq(read.findings.experimental, false));
   if (q.cursor) {
     filters.push(
       or(
@@ -395,6 +408,27 @@ export async function prFindings(
 
   const page = rows.slice(0, q.limit);
   const last = page.at(-1);
+
+  // W27-35. A CI check passed with 0 new findings while a severity 4 path
+  // traversal from a shadow rule was open on the pull request, and nothing
+  // said so. The same filters with only shadow findings: how many, and the
+  // worst. Null when shadow findings were asked for (they are in `items`).
+  let shadowUncounted: PrFindingsResult['shadow_uncounted'] = null;
+  if (!q.includeExperimental) {
+    const [shadow] = await db
+      .select({
+        n: sql<number>`count(*)::int`,
+        worst: sql<number | null>`max(${read.findings.severity})`,
+      })
+      .from(read.findings)
+      .where(and(...beforeShadow, eq(read.findings.experimental, true)));
+    const worst = shadow?.worst ?? null;
+    shadowUncounted = {
+      count: shadow?.n ?? 0,
+      highest_severity: worst,
+      highest_severity_label: worst === null ? null : severityLabel(worst),
+    };
+  }
   // W30-23: the newest kept fix per finding on this page (workspace-filtered).
   const fixes = new Map<number, NonNullable<PrFindingItem['fix']>>();
   if (page.length > 0) {
@@ -473,5 +507,6 @@ export async function prFindings(
       };
     }),
     next_cursor: rows.length > q.limit && last ? encodePrCursor(last) : null,
+    shadow_uncounted: shadowUncounted,
   };
 }
