@@ -711,30 +711,53 @@ findings, kept as written because they are why the follow-up exists:
   missed for the reasons given above. Its 8.3% recall is a measure of how much of AI slop
   needs the T2 layer, which is out of scope here.
 
-## Each stage, per language (W22-10, first run 2026-12-02)
+## Each stage, per language (W22-10, run 2026-12-03)
 
 What the AI layers add on top of the rules, measured on the same labelled corpus with a
 cloud model (Haiku through the Claude Code CLI backend; local models are not measured,
-Brad 2026-12-01). Full tables: [`docs/benchmarks/stages.md`](benchmarks/stages.md).
+Brad 2026-12-01). Commit 2c9326a5, opengrep 1.25.0, M5 Mac. Full tables, per suite and
+per language: [`docs/benchmarks/stages.md`](benchmarks/stages.md).
+
 Corpus SHAs: juice-shop `e39a3bdb8c61`, owasp-benchmark `0a3113b7054a`, sampleco
-`f3ed52573aeb`; juliet-java and the change suite are ours.
+`f3ed52573aeb`, WebGoat `c14c55f4b9b8`, Damn Vulnerable C Program `8dcbd202887f`,
+DVIA-v2 (Swift) `96466ab85569`, InsecureShop (Kotlin) `b7db35458d67`, Parity AppSec CTF
+(Rust) `75be35873aee`; juliet-java (NIST archive, hash-pinned) and the change suite are ours.
 
 | Stage | Precision | Recall |
 |---|--:|--:|
-| Rules alone | 75.2% | 56.1% |
-| Rules + AI judge | 75.3% | 55.8% |
-| Rules + AI judge + AI hunt | 70.3% | 56.9% |
+| Rules alone | 75.5% | 55.7% |
+| Rules + AI judge | 75.5% | 55.1% |
+| Rules + AI judge + AI hunt | 70.8% | 57.5% |
+
+| Language | Rules | + Judge | + Hunt |
+|---|--:|--:|--:|
+| C (DVCP) | 100% / 30.8% | 100% / 30.8% | 100% / 100% |
+| Java | 75.1% / 56.0% | 75.1% / 55.5% | 74.1% / 56.5% |
+| JavaScript | 91.3% / 72.4% | 95.5% / 72.4% | 40.6% / 96.6% |
+| Kotlin (InsecureShop) | 100% / 18.2% | 100% / 18.2% | 100% / 100% |
+| Rust (CTF) | — / 0% | — / 0% | 100% / 14.3% |
+| Swift (DVIA-v2) | 100% / 11.1% | 100% / 11.1% | 100% / 88.9% |
+| TypeScript | 100% / 70.6% | 100% / 52.9% | 16.2% / 94.1% |
 
 What it says, plainly:
 
-- **The judge did not move precision.** On the 335 findings it read (an even sample of
-  4,555), precision was 73.5% before and after. It dropped 14 real findings and 5 false
-  ones. Three answers were refused by the grounding check (quotes not on the cited line).
-- **The hunt adds recall at a high price.** Overall 19 more real findings and 151 more
-  false ones. In JavaScript precision fell from 91% to 41%, in TypeScript from 100% to
-  16%; Java was nearly flat.
-- **Not yet covered:** WebGoat, Damn Vulnerable C Program and the Swift, Kotlin and Rust
-  samples are not in the corpus yet, so W22-10 stays open for them.
+- **The rules are thin outside Java and JS.** On the four mobile, C and Rust apps they
+  find 7 of 46 labelled issues. WebGoat is better at 18 of 26.
+- **The hunt finds most of what the rules miss on those apps:** 13 of 13 in C, 11 of 11
+  in Kotlin, 8 of 9 in Swift, 25 of 26 on WebGoat, but only 1 of 7 in Rust. Two cautions:
+  these app suites ignore unlabelled findings, so their precision is measured only on 9
+  safe neighbours (none fired); and the apps are famous, so a model may recognise them.
+- **The hunt is still too noisy for JS and TS.** Juice Shop went to 11 real and 75 false.
+  That is why the hunt stays off for JS and TS by default (W22-04).
+- **The judge did not move precision.** On its 399-finding sample, 76.7% before and 76.5%
+  after; it dropped 21 real and 6 false findings. Four answers were refused by the
+  grounding check.
+- **Not covered:** memory-unsafe Rust (no third-party vulnerable sample yet).
+
+The five app suites are fetched, not vendored (WebGoat is GPL-2.0; DVCP and the Rust CTF
+carry no licence). Their `suite.json` holds the commit, each file's SHA-256 and the hand
+labels; `pnpm --filter @repopulse/security bench:prepare-pinned --all` fetches the raw
+files into the gitignored cache and refuses any that differ.
 
 ### Judge batch size (W30-08)
 

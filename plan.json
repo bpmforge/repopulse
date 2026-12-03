@@ -459,37 +459,6 @@
       ]
     },
     {
-      "id": "W22-10",
-      "title": "Measure each stage per language on vulnerable apps",
-      "phase": 22,
-      "module": "security",
-      "stories": [],
-      "write_scope": [
-        "packages/security/src/benchmark/**",
-        "packages/security/fixtures/benchmark/**",
-        "docs/BENCHMARKS.md",
-        "plan.json",
-        "packages/security/package.json",
-        "docs/benchmarks/stages.json",
-        "docs/benchmarks/stages.md"
-      ],
-      "depends_on": [
-        "W22-03"
-      ],
-      "acceptance": [
-        "Precision and recall for rules alone, rules + AI judge, and + AI hunt on Juice Shop, WebGoat, Damn Vulnerable C Program, a vulnerable Swift, Kotlin and Rust sample, and Juliet",
-        "Results published per release in docs/BENCHMARKS.md with the corpus SHAs"
-      ],
-      "points": 8,
-      "status": "in_progress",
-      "notes": [
-        "Planned 2026-10-28 from the owner's 'close the loop' request; design in docs/design/CLOSE_THE_LOOP.md.",
-        "2026-12-01 W30 build thread (Brad: 'do what you recommend', fold order from the review thread): kept and scheduled first in the W30 build order, on cloud models only (Brad, 2026-12-01). Carried forward into W30.",
-        "2026-12-01: depends_on narrowed from W22-03, W22-04, W22-07 to W22-03 so the benchmark can run first, as scheduled. Stages that do not exist yet (the default AI hunt of W22-04, the imported packs of W22-07) are reported as not built in the first run and measured when they land.",
-        "2026-12-02 first run (M5 Mac, commit 73cb06cd, Haiku via Claude Code CLI): rules 75.2%/56.1%, + judge 75.3%/55.8%, + hunt 70.3%/56.9% (P/R) over juice-shop, juliet-java, owasp-benchmark, sampleco, changes; per-language table and corpus SHAs in docs/benchmarks/stages.md and docs/BENCHMARKS.md. Judge flat on its 335-finding sample; hunt collapses JS (91%->41%) and TS (100%->16%) precision. 3 judge answers refused by grounding. Stays open: WebGoat, DVCP and the Swift/Kotlin/Rust samples are not in the corpus yet. stages.json is on the Mac worktree only."
-      ]
-    },
-    {
       "id": "W22-12",
       "title": "Product site rebuilt to show the loop",
       "phase": 22,

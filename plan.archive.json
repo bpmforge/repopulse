@@ -15226,6 +15226,38 @@
         "2026-12-02 claimed (W30 build thread, Brad: 'continue'). Slice 1: shadow IDOR rules for Express, Spring, Django/Flask, Rails, Gin, ASP.NET with RED/GREEN fixtures. Slice 2: authorization specialist reading route/guard facts. Slice 3: Juice Shop and WebGoat measurement on the Mac.",
         "2026-12-03 DONE (W30 build thread). Slice 1 (26351ca): bpm-baseline.idor.v1.yaml, six shadow rules (Express, Spring, Django/Flask, Rails, Gin, ASP.NET; CWE-639, A01) for a handler that loads/changes/deletes a record by a caller-chosen id with no role guard, no reference to the signed-in user and no owner in the lookup; RED/GREEN fixtures in fixtures/idor, idor-pack.test.ts. Slice 2 (01e16a1): routeFactsFor reads the code map's route and auth-guard facts for the files a pass reads; the security prompt adds checklists/authz.v1.md and lists each route and guard with its line, so the model compares each handler with its neighbours. Slice 3 (7cb41d9, docs/benchmarks/idor.md): local semgrep 1.187 on Juice Shop bbcf2697 and WebGoat c14c55f4, every hit read: Juice Shop 5 hits, 4 real, 1 false; WebGoat 0 hits, its IDOR lesson (domain constructor load) a known miss. Opengrep on the Mac decides. Gate: lint, typecheck; pnpm test 6476 passed, 95 skipped; known cloud failures deploy-restore, deploy-configure-sh, corpus Java FP; rule-cwe and rule-precision regenerated after the run (35 passed); repopulse-fix EPIPE flake passed on rerun."
       ]
+    },
+    {
+      "id": "W22-10",
+      "title": "Measure each stage per language on vulnerable apps",
+      "phase": 22,
+      "module": "security",
+      "stories": [],
+      "write_scope": [
+        "packages/security/src/benchmark/**",
+        "packages/security/fixtures/benchmark/**",
+        "docs/BENCHMARKS.md",
+        "plan.json",
+        "packages/security/package.json",
+        "docs/benchmarks/stages.json",
+        "docs/benchmarks/stages.md"
+      ],
+      "depends_on": [
+        "W22-03"
+      ],
+      "acceptance": [
+        "Precision and recall for rules alone, rules + AI judge, and + AI hunt on Juice Shop, WebGoat, Damn Vulnerable C Program, a vulnerable Swift, Kotlin and Rust sample, and Juliet",
+        "Results published per release in docs/BENCHMARKS.md with the corpus SHAs"
+      ],
+      "points": 8,
+      "status": "done",
+      "notes": [
+        "Planned 2026-10-28 from the owner's 'close the loop' request; design in docs/design/CLOSE_THE_LOOP.md.",
+        "2026-12-01 W30 build thread (Brad: 'do what you recommend', fold order from the review thread): kept and scheduled first in the W30 build order, on cloud models only (Brad, 2026-12-01). Carried forward into W30.",
+        "2026-12-01: depends_on narrowed from W22-03, W22-04, W22-07 to W22-03 so the benchmark can run first, as scheduled. Stages that do not exist yet (the default AI hunt of W22-04, the imported packs of W22-07) are reported as not built in the first run and measured when they land.",
+        "2026-12-02 first run (M5 Mac, commit 73cb06cd, Haiku via Claude Code CLI): rules 75.2%/56.1%, + judge 75.3%/55.8%, + hunt 70.3%/56.9% (P/R) over juice-shop, juliet-java, owasp-benchmark, sampleco, changes; per-language table and corpus SHAs in docs/benchmarks/stages.md and docs/BENCHMARKS.md. Judge flat on its 335-finding sample; hunt collapses JS (91%->41%) and TS (100%->16%) precision. 3 judge answers refused by grounding. Stays open: WebGoat, DVCP and the Swift/Kotlin/Rust samples are not in the corpus yet. stages.json is on the Mac worktree only.",
+        "2026-12-03: done. Added the pinned suite kind (bench:prepare-pinned) and five real apps with hand labels: WebGoat, DVCP, DVIA-v2 (Swift), InsecureShop (Kotlin), Parity AppSec CTF (Rust). Mac run at 2c9326a5 (opengrep 1.25.0, Haiku): rules 75.5%/55.7%, + judge 75.5%/55.1%, + hunt 70.8%/57.5%. Hunt reaches 89-100% recall on C, Kotlin, Swift, WebGoat, 14% on Rust; JS/TS precision still collapses. Published in docs/BENCHMARKS.md and docs/benchmarks/stages.md with corpus SHAs; stages.json stays on the Mac (72 KB). Gap: no memory-unsafe Rust sample."
+      ]
     }
   ]
 }
