@@ -1,6 +1,6 @@
 # Rule precision, per rule (W30-29)
 
-Every rule the rulepacks ship, with its measured precision. 195 of 1218 rules are measured; the rest say "not measured".
+Every rule the rulepacks ship, with its measured precision. 195 of 1224 rules are measured; the rest say "not measured".
 Benchmark: true and false positives on the labelled corpus (docs/BENCHMARKS.md). Rule Lab: hits on public
 projects judged by the AI judge (docs/design/RULE_LAB.md), measured not yet. The two are never blended.
 Regenerated with each rulepack release (`rule-lab:measure --render-only` after `bench`).
@@ -171,6 +171,12 @@ Regenerated with each rulepack release (`rule-lab:measure --render-only` after `
 | `bpm-go-weak-hash-credential` | not measured | — | not measured | — | — |
 | `bpm-house-control-char-in-string-literal` | not measured | — | not measured | — | — |
 | `bpm-house-non-js-regex-anchor` | not measured | — | not measured | — | — |
+| `bpm-idor-aspnet` | not measured | — | not measured | — | — |
+| `bpm-idor-express` | not measured | — | not measured | — | — |
+| `bpm-idor-gin` | not measured | — | not measured | — | — |
+| `bpm-idor-python` | not measured | — | not measured | — | — |
+| `bpm-idor-rails` | not measured | — | not measured | — | — |
+| `bpm-idor-spring` | not measured | — | not measured | — | — |
 | `bpm-inj-cmd-cs` | not measured | — | not measured | — | — |
 | `bpm-inj-cmd-go` | 100.0% | 1 / 0 | not measured | — | — |
 | `bpm-inj-cmd-java` | 82.1% | 78 / 17 | not measured | — | — |
