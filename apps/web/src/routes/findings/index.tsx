@@ -36,11 +36,13 @@ import {
   type FindingStats,
   type RuleFacet,
   type ShadowMode,
+  type TestsMode,
 } from '../../widgets/findings/contracts.js';
 import { FindingSeverityBadge } from '../../widgets/findings/FindingSeverity.js';
 import { SaveAsViewButton } from '../../views/SaveAsViewButton.js';
 import type { ViewConfig } from '../../views/contracts.js';
 import { ShadowBadge } from '../../widgets/findings/ShadowBadge.js';
+import { TestCodeBadge } from '../../widgets/findings/TestCodeBadge.js';
 import { ExportFindings } from '../../widgets/findings/ExportFindings.js';
 import { TicketLink } from '../../widgets/findings/ExternalTicket.js';
 import { ReadyFixes, useReadyFixes } from '../../widgets/findings/ReadyFixes.js';
@@ -101,6 +103,8 @@ export interface FindingsSearch {
   in_chain?: boolean;
   rule_id?: string;
   experimental?: 'include' | 'only';
+  /** W25-17: findings in test code ('include' or 'only'); left out by default. */
+  tests?: 'include' | 'only';
   /** W26-05: any column but risk (risk is the default, so it is never written). */
   sort?: Exclude<FindingSortKey, 'risk'>;
   /** W26-05: only when it differs from the column's own default. */
@@ -158,6 +162,7 @@ function validateFilterSearch(search: Record<string, unknown>): Omit<FindingsSea
   if (search.experimental === 'include' || search.experimental === 'only') {
     out.experimental = search.experimental;
   }
+  if (search.tests === 'include' || search.tests === 'only') out.tests = search.tests;
   if (isSortKey(search.sort) && search.sort !== 'risk') out.sort = search.sort;
   if (search.dir === 'asc' || search.dir === 'desc') {
     const key: FindingSortKey = out.sort ?? 'risk';
@@ -241,6 +246,17 @@ const SHADOW_OPTIONS: { value: ShadowMode; label: string }[] = [
 ];
 
 /**
+ * The test-code facet's choices (W25-17). Leaving test code out is the default
+ * and the API's: a long or repetitive test is not what anyone came to fix.
+ * Secrets and dependency findings in tests are listed whatever this says.
+ */
+const TESTS_OPTIONS: { value: TestsMode; label: string }[] = [
+  { value: 'exclude', label: 'Leave out test code' },
+  { value: 'only', label: 'Test code only' },
+  { value: 'include', label: 'Include test code' },
+];
+
+/**
  * The rule facet, grouped by the scanner that raised it, in the order the
  * facet endpoint returned (rule id). A rule with no scanner key came from the
  * model review and is grouped under its own heading rather than dropped.
@@ -299,6 +315,8 @@ function filterValuesOf(search: ExplorerSearch) {
   const inChain = search.in_chain === true;
   // W18-29: the shadow facet and the rule facet.
   const shadowMode: ShadowMode = search.experimental ?? 'exclude';
+  // W25-17: the test-code facet.
+  const testsMode: TestsMode = search.tests ?? 'exclude';
   const ruleId = search.rule_id ?? '';
   const folderFilter = search.folder ?? '';
   const sort = search.sort;
@@ -330,6 +348,7 @@ function filterValuesOf(search: ExplorerSearch) {
     scannerKey,
     inChain,
     shadowMode,
+    testsMode,
     ruleId,
     folderFilter,
     sort,
@@ -367,6 +386,7 @@ function filterQueryOf(v: FilterValues, search: ExplorerSearch) {
     ruleId,
     folderFilter,
     shadowMode,
+    testsMode,
     sort,
     text,
     kev,
@@ -395,6 +415,7 @@ function filterQueryOf(v: FilterValues, search: ExplorerSearch) {
     // Sent only off the default, so the default list keeps the query key (and
     // the cache entry) every other screen of this list already shares.
     ...(shadowMode !== 'exclude' ? { experimental: shadowMode } : {}),
+    ...(testsMode !== 'exclude' ? { tests: testsMode } : {}),
     ...(sort ? { sort } : {}),
     ...(search.dir ? { dir: search.dir } : {}),
     ...(text ? { q: text } : {}),
@@ -454,6 +475,7 @@ function useFindingFilters() {
             : patch.status;
     }
     if (patch.experimental === 'exclude') next.experimental = undefined;
+    if (patch.tests === 'exclude') next.tests = undefined;
     void navigate({
       search: (prev: Record<string, unknown>) => ({ ...prev, ...next }) as never,
     });
@@ -670,6 +692,7 @@ function chipsOf(F: FilterValues, scannerName: (key: string) => string) {
     verifyStatus,
     ruleId,
     shadowMode,
+    testsMode,
     confidenceMin,
     kev,
     inChain,
@@ -712,6 +735,13 @@ function chipsOf(F: FilterValues, scannerName: (key: string) => string) {
             `Rule stage: ${SHADOW_OPTIONS.find((o) => o.value === shadowMode)?.label ?? shadowMode}`,
             { experimental: 'exclude' },
           ),
+        ]
+      : []),
+    ...(testsMode !== 'exclude'
+      ? [
+          chip('tests', TESTS_OPTIONS.find((o) => o.value === testsMode)?.label ?? testsMode, {
+            tests: 'exclude',
+          }),
         ]
       : []),
     ...(confidenceMin
@@ -770,6 +800,7 @@ function useFindingsList(F: FilterState) {
     scanners?.items.find((s) => s.key === key)?.display_name ??
     (key === 'other' ? 'Model review' : key);
   const shadowHidden = data?.shadow_hidden ?? 0;
+  const testsHidden = data?.tests_hidden ?? 0;
   const items = data?.items ?? [];
   /**
    * The selection, held against the list it was made in (W20-03, UX_TODO
@@ -849,6 +880,7 @@ function useFindingsList(F: FilterState) {
     facets,
     scannerName,
     shadowHidden,
+    testsHidden,
     items,
     selectionKey,
     setSelection,
@@ -1264,10 +1296,25 @@ function MoreFilters({ F, L, chips }: { F: FilterState; L: ListState; chips: Chi
 }
 
 function MoreFilterOptions({ F, L }: { F: FilterState; L: ListState }) {
-  const { setFilters, shadowMode, confidenceMin, sort, foundByModel, kev, inChain } = F;
+  const { setFilters, shadowMode, testsMode, confidenceMin, sort, foundByModel, kev, inChain } = F;
   const { facets, groupBy, total } = L;
   return (
     <>
+      <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted">
+        Test code
+        <select
+          className="panel w-full px-2 py-1 text-sm"
+          data-testid="filter-tests"
+          value={testsMode}
+          onChange={(e) => setFilters({ tests: e.target.value })}
+        >
+          {TESTS_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </label>
       <label className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted">
         Rule stage
         <select
@@ -1443,8 +1490,8 @@ function FindingsNotices({
   setShowFixes: (update: (s: boolean) => boolean) => void;
   setOpenId: (id: number | null) => void;
 }) {
-  const { shadowMode, setFilters, repos } = F;
-  const { stats, shadowHidden, readyFixCount } = L;
+  const { shadowMode, testsMode, setFilters, repos } = F;
+  const { stats, shadowHidden, testsHidden, readyFixCount } = L;
   return (
     <>
       {/* W28-04: three notices, one quiet line. Analysis quality is ACROSS
@@ -1494,6 +1541,29 @@ function FindingsNotices({
               className="min-h-6 text-fg underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
               data-testid="shadow-show"
               onClick={() => setFilters({ experimental: 'include' })}
+            >
+              Show them, marked
+            </button>
+          </span>
+        )}
+        {/* W25-17: test code the same way: left out, and said. */}
+        {testsMode === 'exclude' && testsHidden > 0 && (
+          <span
+            className="inline-flex flex-wrap items-center gap-2"
+            data-testid="tests-hidden-note"
+            role="status"
+          >
+            <TestCodeBadge />
+            <span>
+              {testsHidden} {testsHidden === 1 ? 'finding' : 'findings'} in test code{' '}
+              {testsHidden === 1 ? 'matches' : 'match'} these filters and{' '}
+              {testsHidden === 1 ? 'is' : 'are'} not listed.
+            </span>
+            <button
+              type="button"
+              className="min-h-6 text-fg underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              data-testid="tests-show"
+              onClick={() => setFilters({ tests: 'include' })}
             >
               Show them, marked
             </button>
@@ -1785,6 +1855,7 @@ function FindingRow({ f, F, L, nav }: { f: Finding; F: FilterState; L: ListState
         {/* Marked in the row, whatever the facet: a mixed list must
                           never leave the reader to guess which rows are proven. */}
         {f.experimental ? <ShadowBadge className="ml-2" /> : null}
+        {f.in_tests ? <TestCodeBadge className="ml-2" /> : null}
         {/* W20-21 (UX_TODO AI-32): a model's finding is marked in
                           the list, not only in the panel. */}
         {f.found_by?.kind === 'model' ? (

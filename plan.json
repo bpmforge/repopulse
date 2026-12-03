@@ -489,35 +489,6 @@
       ]
     },
     {
-      "id": "W25-17",
-      "title": "Findings in test code are marked 'in tests', left out of the default view, counts and health score, one filter away",
-      "phase": 25,
-      "module": "web",
-      "stories": [],
-      "write_scope": [
-        "apps/api/src/routes/findings",
-        "apps/web/src/widgets/findings",
-        "packages/insights/src",
-        "docs/STATUS.md",
-        "plan.json"
-      ],
-      "depends_on": [
-        "W25-16"
-      ],
-      "acceptance": [
-        "A finding whose file is test code (code-kind.ts) carries an 'in tests' mark in the API and the UI",
-        "The default Findings view, the repository counts and the health score leave test-code findings out; one filter shows them",
-        "Code health complexity and duplication in test code do not count toward a repository's score",
-        "Secrets and dependency findings in test code are never hidden by default"
-      ],
-      "points": 3,
-      "status": "todo",
-      "notes": [
-        "2026-11-06 new build on the Mac: gin 106 of 159 open findings with a file are in test code (all code health); outline 1,802 of 4,184.",
-        "2026-12-01 W30 build thread (Brad: 'do what you recommend', fold order from the review thread): checked before closing and NOT built: no 'in tests' mark exists in the API or UI (W25-16 only stopped model time on test code). Kept todo and carried forward into W30; scheduled next to W30-14, which adds the one shared non-production path rule it needs."
-      ]
-    },
-    {
       "id": "W27-35",
       "title": "CI check: a short commit id is understood, and uncounted shadow findings are listed",
       "phase": 27,

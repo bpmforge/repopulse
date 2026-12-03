@@ -1,5 +1,6 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { read, type Database } from '@repopulse/shared';
+import { countedOutsideTestsSql } from '../findings/test-code.js';
 
 // The FINDINGS metric row (W10-05, FR-REG-7).
 //
@@ -174,6 +175,8 @@ export async function writeFindingsMetric(
         inArray(read.findings.status, ['open', 'confirmed']),
         // Shadow-mode rules never carry weight (W9-07).
         eq(read.findings.experimental, false),
+        // Nor does test code (W25-17), except secrets and dependencies.
+        countedOutsideTestsSql(),
       ),
     )) as unknown as FindingRow[];
 

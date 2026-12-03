@@ -102,6 +102,8 @@ export interface Finding {
    * shadow findings, and always marked when it is.
    */
   experimental?: boolean;
+  /** W25-17: the file is test code (left out of the default list unless secrets or dependency). */
+  in_tests?: boolean;
   /**
    * W20-08 (UX_TODO FND-57): why the scanner thinks it applies, kept beside
    * the fix. Null when it would only repeat the recommendation.
@@ -374,6 +376,9 @@ export const VEX_JUSTIFICATIONS = [
 /** The explorer's shadow facet — the API's `experimental` query value. */
 export type ShadowMode = 'exclude' | 'only' | 'include';
 
+/** The explorer's test-code facet — the API's `tests` query value (W25-17). */
+export type TestsMode = 'exclude' | 'only' | 'include';
+
 /** GET /findings — one page, plus what the shadow default held back. */
 export interface FindingPage {
   items: Finding[];
@@ -381,6 +386,9 @@ export interface FindingPage {
   experimental?: ShadowMode;
   /** Shadow findings matching the other filters that the default left out; null when none were held back by construction. */
   shadow_hidden?: number | null;
+  tests?: TestsMode;
+  /** W25-17: test-code findings matching the other filters that the default left out; null when not held back. */
+  tests_hidden?: number | null;
   /** Findings matching the filters across every page (W20-03). */
   total?: number;
 }

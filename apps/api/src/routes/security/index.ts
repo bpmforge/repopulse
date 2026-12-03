@@ -1,6 +1,7 @@
 import { and, desc, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { core, read, security, type Database } from '@repopulse/shared';
+import { countedOutsideTestsSql, findingHiddenAsTestCode } from '@repopulse/insights';
 import {
   SCANNER_DEFAULTS,
   SCAN_TOOLS,
@@ -355,7 +356,8 @@ export default async function securityRoutes(
     // W20-20 (UX_TODO DSH-77): shadow-rule (experimental) findings stay out of
     // every headline count, as they already were on Findings, Next actions and
     // the risk axes; `experimental_open` says how many were left out.
-    const counted = findings.filter((f) => !f.experimental);
+    // W25-17: and test code, except secrets and dependencies, stays out too.
+    const counted = findings.filter((f) => !f.experimental && !findingHiddenAsTestCode(f));
     const openBySeverity: Record<number, number> = {};
     for (const f of counted) openBySeverity[f.severity] = (openBySeverity[f.severity] ?? 0) + 1;
 
@@ -609,6 +611,8 @@ export default async function securityRoutes(
           inArray(read.findings.status, ['open', 'confirmed']),
           // W20-20 (UX_TODO DSH-77): rules in trial never reach a headline.
           eq(read.findings.experimental, false),
+          // W25-17: nor does test code (secrets and dependencies excepted).
+          countedOutsideTestsSql(),
         ),
       )
       .groupBy(read.findings.severity);
@@ -624,6 +628,8 @@ export default async function securityRoutes(
           inArray(read.findings.status, ['open', 'confirmed']),
           // W20-20 (UX_TODO DSH-77): rules in trial never reach a headline.
           eq(read.findings.experimental, false),
+          // W25-17: nor does test code (secrets and dependencies excepted).
+          countedOutsideTestsSql(),
         ),
       )
       .groupBy(read.findings.severity);
@@ -654,6 +660,8 @@ export default async function securityRoutes(
           inArray(read.findings.status, ['open', 'confirmed']),
           // W20-20 (UX_TODO DSH-77): rules in trial never reach a headline.
           eq(read.findings.experimental, false),
+          // W25-17: nor does test code (secrets and dependencies excepted).
+          countedOutsideTestsSql(),
           sql`${read.findings.yields} ->> 'kev' = 'true'`,
         ),
       );
@@ -672,6 +680,8 @@ export default async function securityRoutes(
           inArray(read.findings.status, ['open', 'confirmed']),
           // W20-20 (UX_TODO DSH-77): rules in trial never reach a headline.
           eq(read.findings.experimental, false),
+          // W25-17: nor does test code (secrets and dependencies excepted).
+          countedOutsideTestsSql(),
         ),
       )
       .groupBy(read.findings.chainId)
