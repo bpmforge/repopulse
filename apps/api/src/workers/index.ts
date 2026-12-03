@@ -269,6 +269,7 @@ async function main(): Promise<void> {
   const processorDeps = {
     db,
     tokenKey: credentials.loadTokenKey(),
+    log,
     backfillQueue,
     snapshotQueue,
     enrichQueue,
@@ -378,6 +379,7 @@ async function main(): Promise<void> {
   const scanForgeDeps = {
     db,
     tokenKey: credentials.loadTokenKey(),
+    log,
     ...(process.env.FORGE_BASE_URL ? { forgeBaseUrl: process.env.FORGE_BASE_URL } : {}),
     ...(process.env.FORGE_ALLOW_INSECURE_LOOPBACK === '1' ? { allowInsecureLoopback: true } : {}),
   };

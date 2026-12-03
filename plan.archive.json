@@ -15258,6 +15258,34 @@
         "2026-12-02 first run (M5 Mac, commit 73cb06cd, Haiku via Claude Code CLI): rules 75.2%/56.1%, + judge 75.3%/55.8%, + hunt 70.3%/56.9% (P/R) over juice-shop, juliet-java, owasp-benchmark, sampleco, changes; per-language table and corpus SHAs in docs/benchmarks/stages.md and docs/BENCHMARKS.md. Judge flat on its 335-finding sample; hunt collapses JS (91%->41%) and TS (100%->16%) precision. 3 judge answers refused by grounding. Stays open: WebGoat, DVCP and the Swift/Kotlin/Rust samples are not in the corpus yet. stages.json is on the Mac worktree only.",
         "2026-12-03: done. Added the pinned suite kind (bench:prepare-pinned) and five real apps with hand labels: WebGoat, DVCP, DVIA-v2 (Swift), InsecureShop (Kotlin), Parity AppSec CTF (Rust). Mac run at 2c9326a5 (opengrep 1.25.0, Haiku): rules 75.5%/55.7%, + judge 75.5%/55.1%, + hunt 70.8%/57.5%. Hunt reaches 89-100% recall on C, Kotlin, Swift, WebGoat, 14% on Rust; JS/TS precision still collapses. Published in docs/BENCHMARKS.md and docs/benchmarks/stages.md with corpus SHAs; stages.json stays on the Mac (72 KB). Gap: no memory-unsafe Rust sample."
       ]
+    },
+    {
+      "id": "W27-42",
+      "title": "A forge credential that cannot be decrypted marks its connection broken and says so",
+      "phase": 27,
+      "module": "api",
+      "stories": [],
+      "write_scope": [
+        "apps/api/src/workers/forge-provider.ts",
+        "apps/api/src/routes/connections",
+        "apps/web/src",
+        "docs/STATUS.md",
+        "plan.json",
+        "apps/api/src/workers/index.ts"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "When decryptCredential fails for a connection (wrong or rotated TOKEN_ENC_KEY), the connection is set to a non-active status with a reason, instead of staying active",
+        "Settings shows that connection as needing its token re-entered, and the worker log names the connection",
+        "A test covers a connection encrypted under a different key"
+      ],
+      "points": 2,
+      "status": "done",
+      "notes": [
+        "Found 2026-11 on the M5 with a copied database: an undecryptable credential left the connection active and every sync failed silently. Confirmed in code 2026-11-30 (forge-provider.ts calls decryptCredential with no handling).",
+        "2026-12-01 W30 build thread (Brad: 'do what you recommend', fold order from the review thread): kept (filed by the 2026-11-30 health check). Carried forward into W30, scheduled early because it is small.",
+        "2026-12-03 W30 build thread (Brad: 'continue'): done. providerForConnection catches a decrypt failure, sets the connection to status credential_unreadable (workspace-filtered), logs a warning naming connection id, workspace, provider and fingerprint (never the token) and returns null, so its jobs end quietly like a removed connection's. Settings shows 'Token unreadable, replace the token to resume syncing', keeps Replace token (which sets the row active again, ingest connect.ts) and hides Choose repositories for that status. forge-provider.test.ts covers a token sealed under another key; worker deps pass the worker logger."
+      ]
     }
   ]
 }

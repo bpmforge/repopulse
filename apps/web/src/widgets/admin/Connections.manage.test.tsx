@@ -225,6 +225,8 @@ describe('managing a connection (W20-07, INS-08)', () => {
     expect(await screen.findByText('Active')).toBeInTheDocument();
     expect(screen.getByText('git.example.com')).toBeInTheDocument();
     expect(connectionStatusText('removed')).toMatch(/token wiped/);
+    // W27-42: a token the install can no longer decrypt asks to be replaced.
+    expect(connectionStatusText('credential_unreadable')).toMatch(/replace the token/i);
     expect(connectionHost('github', null)).toBe('github.com');
     expect(connectionHost('gitlab', null)).toBe('gitlab.com');
   });
