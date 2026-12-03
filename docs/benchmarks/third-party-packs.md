@@ -9,6 +9,41 @@ labelled corpus, before anything is promoted.
 pnpm --filter @repopulse/security bench --no-adapters --third-party --out <dir outside docs>
 ```
 
+## Engine of record: opengrep on the Mac (2026-12-03)
+
+Commit a3695a73, M5 Mac, opengrep 1.25.0, every suite prepared (Juliet and the OWASP
+Benchmark included), 131 fast-lane rules and 984 YAML rules (360 ours, 624 imported).
+
+| Scope | Our packs | + imported packs |
+|---|--:|--:|
+| All suites | 1694 TP / 487 FP / 1194 FN, 77.7% / 58.7% | 1895 / 1658 / 993, 53.3% / 65.6% |
+| juliet-java | 56.0% / 26.9% | 33.0% / 29.5% |
+| owasp-benchmark | 82.6% / 79.8% | 62.1% / 91.2% |
+| webgoat | 100% / 69.2% | 95.2% / 76.9% |
+| dvcp | 100% / 30.8% | 83.3% / 76.9% |
+| dvia-v2, insecureshop, rust-ctf | unchanged | unchanged |
+
+The imported packs add 201 true and 1,171 false findings. By source (TP / FP, duplicates
+not counted): GitLab 298 / 1,045 (27 of 270 rules fire); bpm-rulepacks 3 / 76; elttam
+1 / 48; 0xdea 7 / 2. Only 16 imported rules ever score a true positive.
+
+- **Clean enough to consider:** GitLab `java_cookie_rule-CookieInsecure` (36 / 0),
+  `java_crypto_rule-CipherDESedeInsecure` (33 / 0), `java_password_rule-ConstantDBPassword`
+  (2 / 0) and the 0xdea C rules (`raptor-integer-wraparound`, `-double-free`,
+  `-use-after-free`, `-integer-truncation`, `-interesting-api-calls`).
+- **About 1,000 false findings come from seven GitLab Java rules:**
+  `java_xss_rule-XSSReqParamToServletWriter` (134 / 414), `java_inject_rule-SpotbugsPathTraversalAbsolute`
+  (24 / 206), `java_inject_rule-CommandInjection` (62 / 102), the three `java_crypto_rule-Cipher*`
+  mode rules (0 / 240) and `java_inject_rule-LDAPInjection` (7 / 50).
+- **elttam's route rules are entry-point markers,** not findings (`express-app-router-handler`,
+  `flask-app-route-handler`, `rest-PutMapping`).
+- **The bpm-rulepacks import earns little here:** 232 rules, 3 true, 76 false.
+
+Everything stays shadow. A rule is promoted only on the standing bar (20 findings, 30 days,
+under 20% false), through the Rule Lab (W30-29).
+
+## First look in the cloud
+
 Measured in the cloud with semgrep 1.187 (not the opengrep of record), commit after
 ed698ed, so Juliet and the OWASP Benchmark were not prepared and are not in the table.
 semgrep cannot load the imported `vb` rules, so those files were left out of this run;
@@ -44,5 +79,3 @@ What it says:
   24, `flask-app-route-handler` 22) and broad string-concat SQL rules on our own fixtures
   and the JS suites. These are why the packs stay shadow.
 
-Next: the same run with opengrep on the Mac including Juliet and OWASP, then the per-rule
-promotion bar (20 findings, 30 days, under 20% false) through the Rule Lab (W30-29).
