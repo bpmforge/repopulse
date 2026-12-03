@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, ne, sql } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Queue } from 'bullmq';
 import { auditLog, core, read, security, type Database } from '@repopulse/shared';
@@ -532,25 +532,45 @@ export default async function runRoutes(
             eq(security.scanRuns.workspaceId, workspaceId),
             eq(security.scanRuns.repoId, repoId),
             gte(security.scanRuns.startedAt, since),
+            // W25-15: one row per history sweep, not one per commit.
+            ne(security.scanRuns.scope, 'sweep_commit'),
           ),
         )
         .orderBy(desc(security.scanRuns.startedAt))
         .limit(50);
       const ids = runs.map((r) => r.id);
 
-      const created = ids.length
+      // A sweep's findings sit on its per-commit rows (each keeps the commit it
+      // was raised on), so its new and closed counts are its children's.
+      const children = ids.length
+        ? await db
+            .select({ id: security.scanRuns.id, parent: security.scanRuns.baseRunId })
+            .from(security.scanRuns)
+            .where(
+              and(
+                eq(security.scanRuns.workspaceId, workspaceId),
+                eq(security.scanRuns.scope, 'sweep_commit'),
+                inArray(security.scanRuns.baseRunId, ids),
+              ),
+            )
+        : [];
+      const ownerOf = new Map<number, number>(ids.map((id) => [id, id]));
+      for (const c of children) if (c.parent !== null) ownerOf.set(c.id, c.parent);
+      const countedIds = [...ownerOf.keys()];
+
+      const created = countedIds.length
         ? await db
             .select({ runId: read.findings.scanRunId, n: sql<number>`count(*)::int` })
             .from(read.findings)
             .where(
               and(
                 eq(read.findings.workspaceId, workspaceId),
-                inArray(read.findings.scanRunId, ids),
+                inArray(read.findings.scanRunId, countedIds),
               ),
             )
             .groupBy(read.findings.scanRunId)
         : [];
-      const closed = ids.length
+      const closed = countedIds.length
         ? await db
             .select({
               runId: read.findingEvents.scanRunId,
@@ -560,14 +580,22 @@ export default async function runRoutes(
             .where(
               and(
                 eq(read.findingEvents.workspaceId, workspaceId),
-                inArray(read.findingEvents.scanRunId, ids),
+                inArray(read.findingEvents.scanRunId, countedIds),
                 eq(read.findingEvents.toStatus, 'resolved'),
               ),
             )
             .groupBy(read.findingEvents.scanRunId)
         : [];
-      const newBy = new Map(created.map((r) => [r.runId, r.n]));
-      const closedBy = new Map(closed.map((r) => [r.runId, r.n]));
+      const sumByOwner = (rows: { runId: number | null; n: number }[]) => {
+        const by = new Map<number, number>();
+        for (const r of rows) {
+          const owner = r.runId === null ? undefined : ownerOf.get(r.runId);
+          if (owner !== undefined) by.set(owner, (by.get(owner) ?? 0) + r.n);
+        }
+        return by;
+      };
+      const newBy = sumByOwner(created);
+      const closedBy = sumByOwner(closed);
 
       return reply.send({
         repo_id: repoId,

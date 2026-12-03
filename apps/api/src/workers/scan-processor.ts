@@ -255,11 +255,13 @@ export interface ScanProcessorDeps {
  * The weekly and history branches ran byte-identical bodies, which is how the
  * throw case came to be handled in one and not the other. Both call this.
  *
- * The sweeper writes its OWN scan_run rows, one per commit it covers, so the
- * happy path deliberately writes nothing here: a single summary row over a
- * 200-commit sweep could not say which commits were scanned, and "which
- * commits has this repo been swept for" is the question the next sweep asks.
- * Only the two cases the sweeper cannot record for itself are written.
+ * The sweeper writes its OWN scan_run rows, so the happy path deliberately
+ * writes nothing here. The secrets history sweep (W25-15) writes one row for
+ * the sweep, with the commit range and count, plus one child row per commit
+ * (`sweep_commit`) that run lists skip: the children answer "which commits has
+ * this repo been swept for" and carry each finding's commit, and the sweep's
+ * row is what a person sees. Only the cases the sweeper cannot record for
+ * itself are written here.
  */
 async function runSweep(
   deps: ScanProcessorDeps,

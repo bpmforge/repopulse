@@ -3,7 +3,7 @@ import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { core, createDb, facts, read, security, type Database } from '@repopulse/shared';
 import type { CallCtx, ForgeProvider } from '@repopulse/forge';
-import { historyTargets, runSecretsHistoryScan, windowStart } from './history.js';
+import { historyTargets, runSecretsHistoryScan, sweepSummary, windowStart } from './history.js';
 
 // History mode (W8-05, SECURITY_SUITE.md 3.1, FR-SEC-4).
 //
@@ -37,12 +37,16 @@ const RECENT_PATCH = [
   `-const accessKeyId = "${PLANTED}";`,
 ].join('\n');
 
-function fakeProvider(calls: { sha: string; lane: string }[]): ForgeProvider {
+function fakeProvider(
+  calls: { sha: string; lane: string }[],
+  failing: string[] = [],
+): ForgeProvider {
   return {
     kind: 'github',
     capabilities: { supportsTarball: true },
     getCommitFiles: async (ctx: CallCtx, _repo: string, sha: string) => {
       calls.push({ sha, lane: ctx.lane });
+      if (failing.includes(sha)) throw new Error('commit fetch returned 502');
       const patch = sha === OLD_SHA ? OLD_PATCH : RECENT_PATCH;
       return {
         items: [{ path: 'src/s3.ts', patch, status: 'modified' }],
@@ -51,6 +55,27 @@ function fakeProvider(calls: { sha: string; lane: string }[]): ForgeProvider {
     },
   } as unknown as ForgeProvider;
 }
+
+describe('the sweep row message (W25-15)', () => {
+  it('gives the range, the count, and what is left', () => {
+    expect(
+      sweepSummary({
+        first: 'aaaaaaaaaa',
+        last: 'bbbbbbbbbb',
+        scanned: 200,
+        failed: 0,
+        deferred: 37,
+      }),
+    ).toBe(
+      'History sweep: 200 commits scanned (aaaaaaa..bbbbbbb). 37 commits left for the next sweep.',
+    );
+    expect(
+      sweepSummary({ first: 'aaaaaaaaaa', last: 'aaaaaaaaaa', scanned: 0, failed: 1, deferred: 0 }),
+    ).toBe(
+      'History sweep: 0 commits scanned (aaaaaaa). 1 commit failed and will be tried again next sweep.',
+    );
+  });
+});
 
 describe('the history window', () => {
   it('reaches back the configured number of months', () => {
@@ -77,7 +102,12 @@ describeIfLiveInfra('secrets history mode (W8-05)', () => {
 
     const [user] = await db
       .insert(core.users)
-      .values({ authProvider: 'github', authSubject: 'w8-05-user', forgeUserId: 'w8-05-user', login: 'w8-05-user' })
+      .values({
+        authProvider: 'github',
+        authSubject: 'w8-05-user',
+        forgeUserId: 'w8-05-user',
+        login: 'w8-05-user',
+      })
       .onConflictDoUpdate({ target: core.users.forgeUserId, set: { login: 'w8-05-user' } })
       .returning();
     userId = user!.id;
@@ -205,6 +235,25 @@ describeIfLiveInfra('secrets history mode (W8-05)', () => {
       .where(eq(security.scanRuns.repoId, repoId));
     expect(runs.every((r) => r.trigger === 'schedule')).toBe(true);
     expect(runs.map((r) => r.status).every((s) => s === 'succeeded')).toBe(true);
+
+    // ONE row for the sweep (W25-15): the range and the count, at the newest
+    // commit it scanned. Each commit keeps a child row that run lists skip,
+    // and the finding stays on the commit that added the key.
+    const sweeps = runs.filter((r) => r.scope !== 'sweep_commit');
+    expect(sweeps).toHaveLength(1);
+    const sweep = sweeps[0]!;
+    expect(sweep.id).toBe(result.sweepRunId);
+    expect(sweep.commitSha).toBe(RECENT_SHA);
+    expect(sweep.partial).toBe(false);
+    expect(sweep.findingCount).toBe(1);
+    expect(sweep.error).toBe(
+      `History sweep: 2 commits scanned (${OLD_SHA.slice(0, 7)}..${RECENT_SHA.slice(0, 7)}).`,
+    );
+    const children = runs.filter((r) => r.scope === 'sweep_commit');
+    expect(children.map((r) => r.commitSha).sort()).toEqual([OLD_SHA, RECENT_SHA].sort());
+    expect(children.every((r) => r.baseRunId === sweep.id)).toBe(true);
+    const finder = children.find((r) => r.id === row?.scanRunId);
+    expect(finder?.commitSha).toBe(OLD_SHA);
   });
 
   it('re-running over unchanged history creates ZERO new rows', async () => {
@@ -285,5 +334,60 @@ describeIfLiveInfra('secrets history mode (W8-05)', () => {
     });
     expect(result.scanned).toBe(1);
     expect(result.deferred).toBe(1);
+
+    const [sweep] = await db
+      .select()
+      .from(security.scanRuns)
+      .where(eq(security.scanRuns.id, result.sweepRunId!));
+    expect(sweep?.partial).toBe(true);
+    expect(sweep?.error).toContain('1 commit left for the next sweep.');
+  });
+
+  it('a commit that fails is not marked swept, and the sweep says so (W25-15)', async () => {
+    await db.delete(read.findings).where(eq(read.findings.repoId, repoId));
+    await db.delete(security.scanRuns).where(eq(security.scanRuns.repoId, repoId));
+    const result = await runSecretsHistoryScan({
+      db,
+      provider: fakeProvider([], [RECENT_SHA]),
+      workspaceId,
+      repoId,
+      repo: 'acme/secrets-history',
+    });
+    expect(result.scanned).toBe(1);
+    expect(result.recordedRun).toBe(true);
+
+    const [sweep] = await db
+      .select()
+      .from(security.scanRuns)
+      .where(eq(security.scanRuns.id, result.sweepRunId!));
+    // Named at the newest commit that SCANNED, so the failed one stays
+    // uncovered and the next sweep retries it.
+    expect(sweep?.status).toBe('succeeded');
+    expect(sweep?.commitSha).toBe(OLD_SHA);
+    expect(sweep?.partial).toBe(true);
+    expect(sweep?.error).toContain('1 commit failed and will be tried again next sweep.');
+    const next = await historyTargets(db, workspaceId, repoId, { limit: 10 });
+    expect(next.map((t) => t.commitSha)).toEqual([RECENT_SHA]);
+  });
+
+  it('every commit failing is a failed sweep, and nothing is marked swept', async () => {
+    await db.delete(read.findings).where(eq(read.findings.repoId, repoId));
+    await db.delete(security.scanRuns).where(eq(security.scanRuns.repoId, repoId));
+    const result = await runSecretsHistoryScan({
+      db,
+      provider: fakeProvider([], [OLD_SHA, RECENT_SHA]),
+      workspaceId,
+      repoId,
+      repo: 'acme/secrets-history',
+    });
+    expect(result.scanned).toBe(0);
+    expect(result.recordedRun).toBe(true);
+    const [sweep] = await db
+      .select()
+      .from(security.scanRuns)
+      .where(eq(security.scanRuns.id, result.sweepRunId!));
+    expect(sweep?.status).toBe('failed');
+    const next = await historyTargets(db, workspaceId, repoId, { limit: 10 });
+    expect(next.map((t) => t.commitSha)).toEqual([OLD_SHA, RECENT_SHA]);
   });
 });

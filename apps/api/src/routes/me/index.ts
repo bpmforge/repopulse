@@ -629,6 +629,9 @@ export default async function meRoutes(app: FastifyInstance, opts: MeRoutesOptio
       eq(security.scanRuns.workspaceId, workspaceId),
       eq(security.scanRuns.status, 'failed'),
       gt(security.scanRuns.startedAt, since),
+      // W25-15: one failing token fails every commit of a history sweep; the
+      // sweep's own row reports it once.
+      ne(security.scanRuns.scope, 'sweep_commit'),
     );
     const [scanCount] = await db
       .select({ n: sql<number>`count(*)::int` })

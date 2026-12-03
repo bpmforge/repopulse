@@ -15314,6 +15314,40 @@
         "Filed 2026-12-02 from the W22-01 Mac measurement (M5 Max, Node 24.14.0): 'Fatal process out of memory: Zone' (exit 133) in V8's optimizing Wasm compiler (turboshaft) while compiling a grammar on mastodon-ios, almost certainly Swift; --no-wasm-tier-up still crashed, node --liftoff-only ran clean (the flag is refused in NODE_OPTIONS). A 700-file synthetic Swift tree indexed clean on Node 22 in the cloud.",
         "Done 2026-12-03: only Node 24 crashes. mastodon-ios d43ae0d indexes clean on Node 22.23.1 and 22.23.5 (609 files, 5,559 defs, 16.8 s); Node 24.14.0 and 24.23.0 crash with 'Fatal process out of memory: Zone' (exit 133) in the cloud on Linux x64 too; node --liftoff-only on 24.23.0 runs clean. Guard recorded beside the Node pin in docs/TECH_STACK.md; shipped images stay on 22.23.1, so no worker change."
       ]
+    },
+    {
+      "id": "W25-15",
+      "title": "Secrets history scan writes one summary run row per sweep instead of one per commit",
+      "phase": 25,
+      "module": "security",
+      "stories": [],
+      "write_scope": [
+        "apps/api/src/workers/scan-processor.ts",
+        "docs/STATUS.md",
+        "plan.json",
+        "packages/security/src/scanners/secrets",
+        "packages/shared/src/db/schema/security",
+        "packages/shared/drizzle",
+        "apps/api/src/routes/runs",
+        "apps/api/src/routes/scanners",
+        "apps/api/src/routes/security",
+        "docs/DATABASE.md"
+      ],
+      "depends_on": [
+        "W25-09"
+      ],
+      "acceptance": [
+        "A history sweep over N commits writes one scan_runs row with the commit range and count; per-commit detail stays in its own table or the row's plan",
+        "Recent scans on a repository list one row per sweep; existing rows are left as they are"
+      ],
+      "points": 2,
+      "status": "done",
+      "notes": [
+        "2026-11-06 real LM Studio check on the Mac (rpw25: gin, saleor, outline), improvement list Brad asked to have fixed. The secrets scanner wrote 110 rows on gin and 200 each on saleor and outline, most of each repository's 126-208 scan rows.",
+        "2026-12-01 W30 build thread (Brad: 'do what you recommend', fold order from the review thread): kept and scheduled in the W30 build order. Carried forward into W30.",
+        "Claimed 2026-12-03 (W30 build thread). Design: per-commit rows stay in scan_runs because they carry each history finding's commit (forge links point at the code as it was, which matters most for a secret deleted later) and the 'already swept' memory. They become children (scope 'sweep_commit', base_run_id = the sweep's row) and every run list skips them; the sweep writes one parent row with the range and count.",
+        "Done 2026-12-03: one parent scan_runs row per sweep (commit range and count in its message, newest scanned commit, partial when commits are deferred or failed, failed when every commit failed); per-commit rows kept as scope 'sweep_commit' children (base_run_id) so findings keep their commit; GET /repos/:id/scan-runs, /scanners/runs, the repo coverage table and the inbox skip children; scan-runs rolls children's new/closed counts into the sweep. Migration 0085 widens scan_runs_scope_check; existing rows untouched."
+      ]
     }
   ]
 }
