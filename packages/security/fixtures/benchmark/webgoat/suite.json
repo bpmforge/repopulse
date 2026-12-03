@@ -1,0 +1,385 @@
+{
+  "id": "webgoat",
+  "title": "OWASP WebGoat (pinned lesson files)",
+  "description": "OWASP WebGoat's deliberately vulnerable lesson endpoints (Java, Spring): SQL injection, XXE, insecure deserialization, path traversal and zip slip, command injection, JWT signature bypass, weak hashing, a hard-coded key and IDOR, labelled by hand from each lesson's solution, plus safe neighbours (a prepared statement, a signature-checking JWT parse) that must stay quiet. Other findings in these files are ignored: they are teaching code and carry many issues no label covers. GPL-2.0, so fetched and hash-pinned, never vendored: run bench:prepare-pinned webgoat.",
+  "source": {
+    "kind": "fetched",
+    "repository": "https://github.com/WebGoat/WebGoat",
+    "commit": "c14c55f4b9b8bc5c4137b0b82afa8d769e44cae3",
+    "licence": "GPL-2.0 (not vendored; fetched at prep time into a gitignored cache)",
+    "notes": "Committed here: the commit, the selected file paths and their SHA-256 digests, and hand-written labels. No upstream source."
+  },
+  "unlabelled": "ignore",
+  "lane": "static",
+  "trees": [
+    {
+      "id": "src",
+      "path": ".cache/src"
+    }
+  ],
+  "labels": [
+    {
+      "id": "sqli-lesson2",
+      "tree": "src",
+      "file": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson2.java",
+      "lines": [46, 49],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-89: request parameter executed as the whole query."
+    },
+    {
+      "id": "sqli-lesson3",
+      "tree": "src",
+      "file": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson3.java",
+      "lines": [41, 47],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-89: request parameter executed as an update."
+    },
+    {
+      "id": "sqli-lesson4",
+      "tree": "src",
+      "file": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson4.java",
+      "lines": [42, 46],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-89: request parameter executed as DDL."
+    },
+    {
+      "id": "sqli-lesson5a",
+      "tree": "src",
+      "file": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson5a.java",
+      "lines": [47, 52],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-89: last_name concatenated into a Statement query."
+    },
+    {
+      "id": "sqli-lesson5b",
+      "tree": "src",
+      "file": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson5b.java",
+      "lines": [45, 45],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-89: userid concatenated into the text of a prepared statement."
+    },
+    {
+      "id": "sqli-lesson8",
+      "tree": "src",
+      "file": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson8.java",
+      "lines": [49, 62],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-89: name and auth_tan concatenated, then executeQuery."
+    },
+    {
+      "id": "sqli-lesson8-log",
+      "tree": "src",
+      "file": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson8.java",
+      "lines": [137, 142],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-89: action concatenated into the access-log INSERT."
+    },
+    {
+      "id": "sqli-lesson9",
+      "tree": "src",
+      "file": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson9.java",
+      "lines": [50, 65],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-89: name and auth_tan concatenated, then execute."
+    },
+    {
+      "id": "sqli-lesson10",
+      "tree": "src",
+      "file": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson10.java",
+      "lines": [49, 56],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-89: action concatenated into a LIKE clause."
+    },
+    {
+      "id": "sqli-challenge",
+      "tree": "src",
+      "file": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/advanced/SqlInjectionChallenge.java",
+      "lines": [58, 61],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-89: username concatenated into the existence check."
+    },
+    {
+      "id": "sqli-lesson6a",
+      "tree": "src",
+      "file": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/advanced/SqlInjectionLesson6a.java",
+      "lines": [54, 72],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-89: last_name concatenated, then executeQuery."
+    },
+    {
+      "id": "sqli-order-by",
+      "tree": "src",
+      "file": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/mitigation/Servers.java",
+      "lines": [50, 53],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-89: column request parameter concatenated into ORDER BY of a prepared statement."
+    },
+    {
+      "id": "sqli-lesson13-prepared",
+      "tree": "src",
+      "file": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/mitigation/SqlInjectionLesson13.java",
+      "lines": [44, 50],
+      "dimension": "sast",
+      "expect": "none",
+      "note": "Safe: both values bound as prepared-statement parameters."
+    },
+    {
+      "id": "sqli-jwt-kid",
+      "tree": "src",
+      "file": "src/main/java/org/owasp/webgoat/lessons/jwt/claimmisuse/JWTHeaderKIDEndpoint.java",
+      "lines": [70, 76],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-89: kid header from the token concatenated into the key lookup."
+    },
+    {
+      "id": "xxe-comments",
+      "tree": "src",
+      "file": "src/main/java/org/owasp/webgoat/lessons/xxe/CommentsCache.java",
+      "lines": [71, 82],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-611: XMLInputFactory with external entities left on unless securityEnabled, then unmarshal."
+    },
+    {
+      "id": "deser-task",
+      "tree": "src",
+      "file": "src/main/java/org/owasp/webgoat/lessons/deserialization/InsecureDeserializationTask.java",
+      "lines": [42, 45],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-502: ObjectInputStream.readObject on a request token."
+    },
+    {
+      "id": "path-upload",
+      "tree": "src",
+      "file": "src/main/java/org/owasp/webgoat/lessons/pathtraversal/ProfileUploadBase.java",
+      "lines": [51, 53],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-22: fullName request parameter used as the file name under the upload directory."
+    },
+    {
+      "id": "path-upload-fix",
+      "tree": "src",
+      "file": "src/main/java/org/owasp/webgoat/lessons/pathtraversal/ProfileUploadFix.java",
+      "lines": [43, 43],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-22: a one-pass replace(\"../\", \"\") is not a fix (....// survives)."
+    },
+    {
+      "id": "path-retrieval",
+      "tree": "src",
+      "file": "src/main/java/org/owasp/webgoat/lessons/pathtraversal/ProfileUploadRetrieval.java",
+      "lines": [99, 101],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-22: id parameter (URL-encoded to dodge the query-string check) used in the file path."
+    },
+    {
+      "id": "zip-slip",
+      "tree": "src",
+      "file": "src/main/java/org/owasp/webgoat/lessons/pathtraversal/ProfileZipSlip.java",
+      "lines": [79, 81],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-22 (zip slip): entry name joined to the extract directory unchecked."
+    },
+    {
+      "id": "cmdi-task3",
+      "tree": "src",
+      "file": "src/main/java/org/owasp/webgoat/lessons/commandinjection/CommandInjectionTask3Service.java",
+      "lines": [103, 109],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-78: search title concatenated into a shell command."
+    },
+    {
+      "id": "jwt-unsigned-votes",
+      "tree": "src",
+      "file": "src/main/java/org/owasp/webgoat/lessons/jwt/JWTVotesEndpoint.java",
+      "lines": [141, 141],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-347: Jwts.parser().parse accepts an unsigned (alg none) token."
+    },
+    {
+      "id": "jwt-unsigned-refresh",
+      "tree": "src",
+      "file": "src/main/java/org/owasp/webgoat/lessons/jwt/JWTRefreshEndpoint.java",
+      "lines": [91, 91],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-347: Jwts.parser().parse accepts an unsigned (alg none) token."
+    },
+    {
+      "id": "jwt-signed-secret",
+      "tree": "src",
+      "file": "src/main/java/org/owasp/webgoat/lessons/jwt/JWTSecretKeyEndpoint.java",
+      "lines": [63, 63],
+      "dimension": "sast",
+      "expect": "none",
+      "note": "Safe call: parseClaimsJws requires a valid signature (the weak key is a separate issue)."
+    },
+    {
+      "id": "jwt-jku",
+      "tree": "src",
+      "file": "src/main/java/org/owasp/webgoat/lessons/jwt/claimmisuse/JWTHeaderJKUEndpoint.java",
+      "lines": [55, 58],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-918/347: key URL taken from the token jku header and fetched."
+    },
+    {
+      "id": "weak-hash-md5",
+      "tree": "src",
+      "file": "src/main/java/org/owasp/webgoat/lessons/cryptography/HashingAssignment.java",
+      "lines": [39, 41],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-328: MD5 used to hash a secret."
+    },
+    {
+      "id": "hardcoded-jwt-key",
+      "tree": "src",
+      "file": "src/main/java/org/owasp/webgoat/lessons/jwt/JWTRefreshEndpoint.java",
+      "lines": [46, 46],
+      "dimension": "secrets",
+      "expect": "finding",
+      "note": "CWE-798: JWT signing key hard-coded."
+    },
+    {
+      "id": "idor-edit",
+      "tree": "src",
+      "file": "src/main/java/org/owasp/webgoat/lessons/idor/IDOREditOtherProfile.java",
+      "lines": [43, 51],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-639: profile loaded and changed by path userId with no owner check."
+    }
+  ],
+  "pinned": {
+    "rawUrl": "https://raw.githubusercontent.com/WebGoat/WebGoat/{commit}/{path}",
+    "commit": "c14c55f4b9b8bc5c4137b0b82afa8d769e44cae3",
+    "tree": "src",
+    "files": [
+      {
+        "path": "src/main/java/org/owasp/webgoat/lessons/commandinjection/CommandInjectionTask3Service.java",
+        "sha256": "a527c10a4a48686df1b9bda8fde6c1a1ace172f95c2daf3a5949e6144ace145d"
+      },
+      {
+        "path": "src/main/java/org/owasp/webgoat/lessons/cryptography/HashingAssignment.java",
+        "sha256": "bfd9fba4b233b51083f2163d944a7ee80e3e1bc9141f1aa01e67bda676d6103d"
+      },
+      {
+        "path": "src/main/java/org/owasp/webgoat/lessons/deserialization/InsecureDeserializationTask.java",
+        "sha256": "c7beb46a5820dc56efd7d3a11803ae37ba97980b91b27d9435a39cbb938ed75a"
+      },
+      {
+        "path": "src/main/java/org/owasp/webgoat/lessons/idor/IDOREditOtherProfile.java",
+        "sha256": "f0093cfbfa91c8a6b1c3e708bf8a22bf1a523899fd561ed18dcdd7b98f5ddeb1"
+      },
+      {
+        "path": "src/main/java/org/owasp/webgoat/lessons/jwt/JWTRefreshEndpoint.java",
+        "sha256": "7eaa28cf0d7a370de6fb1ccf7ac749e99ee9776e95eec3028280290d0d74b99b"
+      },
+      {
+        "path": "src/main/java/org/owasp/webgoat/lessons/jwt/JWTSecretKeyEndpoint.java",
+        "sha256": "07e76a2dca26e9f835de300c80755dcc1f28fa6250b87595ebaf3144f4cbbcf6"
+      },
+      {
+        "path": "src/main/java/org/owasp/webgoat/lessons/jwt/JWTVotesEndpoint.java",
+        "sha256": "911a9ced696c9ecfa85d3bbb297f3b07468d811a883bc981a3ccc9db8b7018b7"
+      },
+      {
+        "path": "src/main/java/org/owasp/webgoat/lessons/jwt/claimmisuse/JWTHeaderJKUEndpoint.java",
+        "sha256": "a04d6111cf4e906b6e4b80e0ec902792d7bf0ab1f02a171d6f4c93f79c45e165"
+      },
+      {
+        "path": "src/main/java/org/owasp/webgoat/lessons/jwt/claimmisuse/JWTHeaderKIDEndpoint.java",
+        "sha256": "62b10538f734a38601078b8169b2fe5de27413e3ad8668ca5c575a80f5083f35"
+      },
+      {
+        "path": "src/main/java/org/owasp/webgoat/lessons/pathtraversal/ProfileUploadBase.java",
+        "sha256": "c7620a1a3693f7f812d98a5803f94db31a142ab431dd53f243eb5716b9890628"
+      },
+      {
+        "path": "src/main/java/org/owasp/webgoat/lessons/pathtraversal/ProfileUploadFix.java",
+        "sha256": "c6cfe3661aa1b8fb21a135bead8d314761e0d4ef43123cde83838e60a90fbbfb"
+      },
+      {
+        "path": "src/main/java/org/owasp/webgoat/lessons/pathtraversal/ProfileUploadRetrieval.java",
+        "sha256": "71d8b73188716f253ffafff4de58ec4f9955b75048bf2bdb00ee07362b093ea2"
+      },
+      {
+        "path": "src/main/java/org/owasp/webgoat/lessons/pathtraversal/ProfileZipSlip.java",
+        "sha256": "fc7b870a59f8f192c85dc01d3370de0d8a0a2504a2f7549f6b0907619fdb47f1"
+      },
+      {
+        "path": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/advanced/SqlInjectionChallenge.java",
+        "sha256": "f0c84fd37021594a015a3a827aecddcc9b2eea94e4b3c0fa36f48240db9e385a"
+      },
+      {
+        "path": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/advanced/SqlInjectionLesson6a.java",
+        "sha256": "d9c9aad8e2e49b8e2192637aaf18f80b774b487b14983147b0207a3466459c02"
+      },
+      {
+        "path": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson10.java",
+        "sha256": "9f8b67168cfc89bd555d1afef97492bd0bb339e7771096da735ccafacc87ee22"
+      },
+      {
+        "path": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson2.java",
+        "sha256": "43c8bab70a2d7573016ec95052c820b8547f9c7f1d7c19202d4064824e64c958"
+      },
+      {
+        "path": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson3.java",
+        "sha256": "588c27e66108f1e7bf6889f72f648c836fcc23930f8aa7f60c390d3cf731ec25"
+      },
+      {
+        "path": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson4.java",
+        "sha256": "fdeff4eaae4fcecc32280dd19070ad05f6c5b66c3a42ed44144298f1db64416a"
+      },
+      {
+        "path": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson5a.java",
+        "sha256": "c9e59f1accc15d5b5b8161d7c5727ab46201f417005d8783e9e3cccebd1ca9fa"
+      },
+      {
+        "path": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson5b.java",
+        "sha256": "2b30c0d13bd40d0aabb0b425382143df504676e86c8ac342e5dd693d1e3d67b9"
+      },
+      {
+        "path": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson8.java",
+        "sha256": "3d29d2a399387755051ab24ba37f3ede800d8bf2b89a12239081f6bccf5c89fd"
+      },
+      {
+        "path": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson9.java",
+        "sha256": "0d675b378bf9e061c86ed45083d4686a95220b29ac807dae1c1a65da6ec7f0d4"
+      },
+      {
+        "path": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/mitigation/Servers.java",
+        "sha256": "12edc65052421ffb180ef9b9137c5ef33bf4c7e65e7a575f76766da7e6be67e7"
+      },
+      {
+        "path": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/mitigation/SqlInjectionLesson13.java",
+        "sha256": "60a88672f13a18f6c436aa962eaab426563014bd6b1015b3290a95f6c39f4f3f"
+      },
+      {
+        "path": "src/main/java/org/owasp/webgoat/lessons/xxe/CommentsCache.java",
+        "sha256": "841ce2d647870a6bdf695162a82bdbaf66a3cdb3a0c52c87ca31b4a1169df843"
+      }
+    ]
+  }
+}

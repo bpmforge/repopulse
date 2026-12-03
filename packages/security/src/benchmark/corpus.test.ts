@@ -5,6 +5,7 @@ import { addedLines } from '../scanners/secrets/detect.js';
 import { CORPUS_DIR, loadCorpus, treeFiles } from './corpus.js';
 import { fastLaneRules, findYamlTool, runFastLane, wholeFilePatch, yamlPacks } from './engines.js';
 import { parseAnswerKey, selectTests } from './prepare-owasp.js';
+import { hashMismatches, rawFileUrl } from './prepare-pinned.js';
 import { runBenchmark } from './run.js';
 
 // The committed corpus and answer key (W18-17). A broken label scores as a
@@ -14,15 +15,20 @@ import { runBenchmark } from './run.js';
 const suites = loadCorpus();
 
 describe('benchmark corpus', () => {
-  it('has the five committed suites and the two fetched public ones', () => {
+  it('has the five committed suites, the two fetched public ones and the five pinned apps', () => {
     expect(suites.map((s) => s.manifest.id)).toEqual([
       'changes',
+      'dvcp',
+      'dvia-v2',
       'iac-adapters',
+      'insecureshop',
       'juice-shop',
       'juliet-java',
       'owasp-benchmark',
       'rule-fixtures',
+      'rust-ctf',
       'sampleco',
+      'webgoat',
     ]);
   });
 
@@ -80,6 +86,54 @@ describe('benchmark corpus', () => {
     expect(owasp.manifest.labels).toEqual([]);
     expect(treeFiles(owasp.dir)).toEqual(['suite.json']);
     expect(readFileSync(path.join(CORPUS_DIR, '.gitignore'), 'utf8')).toContain('.cache/');
+  });
+});
+
+describe('pinned vulnerable-app suites (W22-10)', () => {
+  const pinned = suites.filter((s) => s.manifest.pinned);
+
+  it('commit no upstream source: a commit, file digests and hand labels, fetched into the cache', () => {
+    expect(pinned.length).toBe(5);
+    for (const s of pinned) {
+      const spec = s.manifest.pinned!;
+      expect(treeFiles(s.dir), s.manifest.id).toEqual(['suite.json']);
+      expect(s.manifest.source.commit, s.manifest.id).toBe(spec.commit);
+      expect(s.trees.map((t) => path.relative(s.dir, t.dir))).toEqual([`.cache/${spec.tree}`]);
+      // Every label points at a pinned file, so prep fetches all a label needs.
+      const files = new Set(spec.files.map((f) => f.path));
+      for (const l of s.labels) expect(files.has(l.file), `${s.manifest.id}/${l.id}`).toBe(true);
+    }
+  });
+
+  it('labels both sides: real issues and safe neighbours that must stay quiet', () => {
+    for (const s of pinned) {
+      expect(
+        s.labels.some((l) => l.expect === 'finding'),
+        s.manifest.id,
+      ).toBe(true);
+    }
+    const safe = pinned.flatMap((s) => s.labels.filter((l) => l.expect === 'none'));
+    expect(safe.length).toBeGreaterThanOrEqual(8);
+  });
+
+  it('encodes path segments in the raw URL and reports digest mismatches', () => {
+    const spec = {
+      rawUrl: 'https://raw.example/{commit}/{path}',
+      commit: 'a'.repeat(40),
+      tree: 'src',
+      files: [
+        { path: 'A B/c.swift', sha256: '1'.repeat(64) },
+        { path: 'd.kt', sha256: '2'.repeat(64) },
+      ],
+    };
+    expect(rawFileUrl(spec, 'A B/c.swift')).toBe(
+      `https://raw.example/${'a'.repeat(40)}/A%20B/c.swift`,
+    );
+    const got = new Map([
+      ['A B/c.swift', '1'.repeat(64)],
+      ['d.kt', '3'.repeat(64)],
+    ]);
+    expect(hashMismatches(spec, got)).toEqual([`d.kt: ${'2'.repeat(64)} -> ${'3'.repeat(64)}`]);
   });
 });
 
