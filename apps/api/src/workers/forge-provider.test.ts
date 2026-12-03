@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { core, createDb, type Database } from '@repopulse/shared';
 import { credentials } from '@repopulse/auth';
 import { DEFAULT_GITHUB_BASE_URL, DEFAULT_GITLAB_BASE_URL } from '@repopulse/forge';
-import { providerForRepo } from './forge-provider.js';
+import { CREDENTIAL_UNREADABLE, providerForRepo } from './forge-provider.js';
 
 // Per-connection forge base URL (W14-02).
 //
@@ -98,6 +98,17 @@ describeIfLiveInfra('providerForRepo', () => {
     await connect('gitlab', DEFAULT_GITHUB_BASE_URL, user!.id, 'gitlab-broken');
     // W20-07 (UX_TODO INS-09).
     await connect('github', 'https://ghe.acme.example', user!.id, 'paused', 'paused');
+    // W27-42: a connection whose token was sealed under a different TOKEN_ENC_KEY.
+    await connect('github', 'https://ghe.acme.example', user!.id, 'other-key');
+    const [repo] = await db
+      .select({ connectionId: core.repos.connectionId })
+      .from(core.repos)
+      .where(eq(core.repos.id, repos['other-key']!));
+    const foreign = credentials.encryptCredential('token-other-key', Buffer.alloc(32, 9));
+    await db
+      .update(core.forgeConnections)
+      .set({ credentialCiphertext: foreign.ciphertext, credentialIv: foreign.iv })
+      .where(eq(core.forgeConnections.id, repo!.connectionId));
   });
 
   afterAll(async () => {
@@ -206,5 +217,33 @@ describeIfLiveInfra('providerForRepo', () => {
   // W20-07 (UX_TODO INS-09): a paused repo makes no forge calls at all.
   it('resolves no provider for a paused repo', async () => {
     expect(await providerForRepo({ db, tokenKey: KEY }, workspaceId, repos.paused!)).toBeNull();
+  });
+
+  // W27-42: an undecryptable token used to throw out of every job while the
+  // connection stayed active, so every sync failed silently.
+  it('marks a connection whose token was sealed under another key as credential_unreadable', async () => {
+    const warnings: { obj: object; msg: string }[] = [];
+    const log = { warn: (obj: object, msg: string) => warnings.push({ obj, msg }) };
+    const resolved = await providerForRepo(
+      { db, tokenKey: KEY, log },
+      workspaceId,
+      repos['other-key']!,
+    );
+    expect(resolved).toBeNull();
+    const [row] = await db
+      .select({ id: core.forgeConnections.id, status: core.forgeConnections.status })
+      .from(core.forgeConnections)
+      .innerJoin(core.repos, eq(core.repos.connectionId, core.forgeConnections.id))
+      .where(eq(core.repos.id, repos['other-key']!));
+    expect(row?.status).toBe(CREDENTIAL_UNREADABLE);
+    // The log names the connection, never the token.
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]!.obj).toMatchObject({ connectionId: row!.id, workspaceId });
+    expect(JSON.stringify(warnings[0])).not.toContain('token-other-key');
+    // Its jobs now end quietly instead of throwing again.
+    expect(
+      await providerForRepo({ db, tokenKey: KEY, log }, workspaceId, repos['other-key']!),
+    ).toBeNull();
+    expect(warnings).toHaveLength(1);
   });
 });

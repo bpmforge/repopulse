@@ -138,6 +138,9 @@ export function connectionStatusText(status: string): string {
       return 'Active';
     case 'removed':
       return 'Removed — token wiped, repositories paused';
+    case 'credential_unreadable':
+      // W27-42: the stored token cannot be decrypted (the encryption key changed).
+      return 'Token unreadable — replace the token to resume syncing';
     default:
       return status.replace(/_/g, ' ');
   }
@@ -567,7 +570,7 @@ function ConnectionActions({
     <div className="flex flex-wrap gap-2">
       {/* INS-75: the picker lists the forge's repositories live, so it opens
           on request rather than on every visit to Settings. */}
-      {row.status !== 'removed' && (
+      {row.status !== 'removed' && row.status !== 'credential_unreadable' && (
         <button
           type="button"
           aria-expanded={pickerOpen}

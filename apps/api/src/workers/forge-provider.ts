@@ -36,7 +36,19 @@ export interface WorkerProviderDeps {
   forgeBaseUrl?: string | undefined;
   /** Operator opt-in for an http loopback forge (the e2e fake). SC-12. */
   allowInsecureLoopback?: boolean | undefined;
+  /** Where an unreadable credential is reported (W27-42). Absent = console. */
+  log?: { warn: (obj: object, msg: string) => void } | undefined;
 }
+
+/**
+ * W27-42: the status a connection moves to when its stored credential cannot
+ * be decrypted (TOKEN_ENC_KEY changed or rotated without re-encrypting, or a
+ * database copied from another install). The status IS the reason: Settings
+ * shows it and offers "Replace token…", and replacing the token sets the row
+ * back to active (ingest connect.ts). It is not "removed": the repositories
+ * and their history stay, only the token has to be entered again.
+ */
+export const CREDENTIAL_UNREADABLE = 'credential_unreadable';
 
 // `hostname`, NOT `host`: validateBaseUrl matches the allowlist against
 // URL.hostname, which excludes the port. Deriving the entry from `host` put a
@@ -108,10 +120,39 @@ export async function providerForConnection(
     .limit(1);
   if (!conn || conn.status !== 'active') return null;
 
-  const credential = credentials.decryptCredential(
-    { ciphertext: conn.credentialCiphertext, iv: conn.credentialIv, keyVersion: conn.keyVersion },
-    deps.tokenKey,
-  );
+  let credential: string;
+  try {
+    credential = credentials.decryptCredential(
+      { ciphertext: conn.credentialCiphertext, iv: conn.credentialIv, keyVersion: conn.keyVersion },
+      deps.tokenKey,
+    );
+  } catch (err) {
+    // Until W27-42 this threw out of every job and the row stayed active, so
+    // every sync failed the same way, silently, forever. Now the connection
+    // says what is wrong and the jobs that need it end quietly, as for a
+    // removed one.
+    await deps.db
+      .update(core.forgeConnections)
+      .set({ status: CREDENTIAL_UNREADABLE })
+      .where(
+        and(
+          eq(core.forgeConnections.id, conn.id),
+          eq(core.forgeConnections.workspaceId, workspaceId),
+        ),
+      );
+    const detail = {
+      connectionId: conn.id,
+      workspaceId,
+      provider: conn.provider,
+      fingerprint: conn.credentialFingerprint,
+      error: (err as Error).message,
+    };
+    const msg =
+      '[worker] connection credential cannot be decrypted (TOKEN_ENC_KEY changed?); marked credential_unreadable, replace its token in Settings';
+    if (deps.log) deps.log.warn(detail, msg);
+    else console.warn(msg, detail);
+    return null;
+  }
   const auth: GitHubAuth =
     conn.authKind === 'pat'
       ? { kind: 'pat', token: credential }

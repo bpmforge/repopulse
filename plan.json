@@ -425,7 +425,7 @@
         "All imported rules start shadow; hits on the walkthrough repos are counted per rule"
       ],
       "points": 5,
-      "status": "in_progress",
+      "status": "blocked",
       "notes": [
         "Planned 2026-10-28 from the owner's 'close the loop' request; design in docs/design/CLOSE_THE_LOOP.md.",
         "Slice 1 (2026-10-28): 0xdea, elttam rules-audit and GitLab sast-rules MIT/Apache folders imported verbatim with LEDGER.json (381 files, 397 rules); scanner mounts them at /rules-tp behind SCAN_THIRD_PARTY_RULES (off) until validated on the live engine; every imported rule ships shadow. Also fixes quoted rule ids in readRulepack and adds swift/scala to the PR-scan file filter.",
@@ -435,7 +435,8 @@
         "2026-12-01 claim released (health check after 0.3.0): marked in progress with nobody working on it since mid November. The slices above stay landed; set it back to in_progress when it is picked up again (CLAUDE.md law 1).",
         "2026-12-01 W30 build thread (Brad: 'do what you recommend', fold order from the review thread): folded into the Rule Lab. The licence ledger and imported packs are measured wide by W30-29; this ticket closes with it. Carried forward into W30.",
         "2026-12-03 W30 build thread (Brad: 'continue'): picked up. bench --third-party (yamlPacks({thirdParty}), refused without an --out outside docs) measures the shadow packs on the labelled corpus; runYamlPacks now throws when the engine exits >1 with no results (semgrep exits 8 on the imported vb rules and printed empty JSON, read as zero findings). First look, cloud semgrep 1.187 without Juliet/OWASP (docs/benchmarks/third-party-packs.md): 0xdea lifts DVCP recall 30.8% -> 76.9% (2 FP on the patched copy), WebGoat 50.0% -> 57.7%, nothing for Swift/Kotlin/Rust; noise from route-inventory rules and broad SQL concat. bpm-rulepacks upstream HEAD still 8448116, nothing to re-import. Open: Mac opengrep run with Juliet/OWASP, decision 3 (LGPL Kotlin/Swift packs), the brad column, gitleaks walkthrough counts; closes with W30-29.",
-        "2026-12-03 decision 3 taken (Brad: 'Bundle LGPL packs unmodified'). Importer: two separately licensed sources, Kotlin and Swift only, own directory and LGPL-3.0 text, ledger separatelyLicensed: gitlab-lgpl (GitLab rules/lgpl, 63 files, LGPL-3.0-only; server-side find-sec-bugs Kotlin, fires on nothing in the mobile apps) and mobsfscan (MobSF 27ff864, 13 files, 70 rules, LGPL-3.0-or-later). Other sources re-imported byte for byte. Cloud bench --third-party: InsecureShop 2 -> 5 of 11, DVIA-v2 1 -> 3 of 9, 0 false hits from the LGPL packs. Shadow and off like every import. Open: the brad column, gitleaks walkthrough counts; closes with W30-29."
+        "2026-12-03 decision 3 taken (Brad: 'Bundle LGPL packs unmodified'). Importer: two separately licensed sources, Kotlin and Swift only, own directory and LGPL-3.0 text, ledger separatelyLicensed: gitlab-lgpl (GitLab rules/lgpl, 63 files, LGPL-3.0-only; server-side find-sec-bugs Kotlin, fires on nothing in the mobile apps) and mobsfscan (MobSF 27ff864, 13 files, 70 rules, LGPL-3.0-or-later). Other sources re-imported byte for byte. Cloud bench --third-party: InsecureShop 2 -> 5 of 11, DVIA-v2 1 -> 3 of 9, 0 false hits from the LGPL packs. Shadow and off like every import. Open: the brad column, gitleaks walkthrough counts; closes with W30-29.",
+        "2026-12-03: set blocked so it does not hold the one-ticket slot. Everything buildable is merged (#254, #255: bench --third-party, LGPL Kotlin/Swift packs). Waits on the brad column of docs/benchmarks/rule-grade-w22-07 and on W30-29 (Rule Lab measure), which it closes with."
       ]
     },
     {
@@ -596,32 +597,6 @@
         "2026-11-19 on the M4 (rpcli at 11931a1, repo sampleco5): check --sha bedd5f7 answered exit 4 'RepoPulse has head bedd5f7, not bedd5f7, for this PR' because the comparison is on full ids and the message prints short ones. With the full id the check passed with 0 new findings while a severity 4 path traversal from the shadow rule bpm-inj-path-js was open on the pull request: shadow findings are left out by default and nothing says so.",
         "Whether bpm-inj-path-js should leave shadow is the promotion rule's call (20 findings, 30 days, under 20% false), not this ticket's.",
         "2026-12-01 W30 build thread (Brad: 'do what you recommend', fold order from the review thread): kept and scheduled in the W30 build order. Carried forward into W30."
-      ]
-    },
-    {
-      "id": "W27-42",
-      "title": "A forge credential that cannot be decrypted marks its connection broken and says so",
-      "phase": 27,
-      "module": "api",
-      "stories": [],
-      "write_scope": [
-        "apps/api/src/workers/forge-provider.ts",
-        "apps/api/src/routes/connections",
-        "apps/web/src",
-        "docs/STATUS.md",
-        "plan.json"
-      ],
-      "depends_on": [],
-      "acceptance": [
-        "When decryptCredential fails for a connection (wrong or rotated TOKEN_ENC_KEY), the connection is set to a non-active status with a reason, instead of staying active",
-        "Settings shows that connection as needing its token re-entered, and the worker log names the connection",
-        "A test covers a connection encrypted under a different key"
-      ],
-      "points": 2,
-      "status": "todo",
-      "notes": [
-        "Found 2026-11 on the M5 with a copied database: an undecryptable credential left the connection active and every sync failed silently. Confirmed in code 2026-11-30 (forge-provider.ts calls decryptCredential with no handling).",
-        "2026-12-01 W30 build thread (Brad: 'do what you recommend', fold order from the review thread): kept (filed by the 2026-11-30 health check). Carried forward into W30, scheduled early because it is small."
       ]
     },
     {
