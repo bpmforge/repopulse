@@ -43,9 +43,7 @@ function build(parts: Part[], seed: number, shrink = false): string {
 
 const pack = loadRulepack();
 const ruleIds = (line: string): string[] =>
-  scanPatch('a.txt', ['@@ -0,0 +1,1 @@', `+${line}`].join('\n'), { rulepack: pack }).map(
-    (m) => m.ruleId,
-  );
+  scanPatch('a.txt', ['@@ -0,0 +1,1 @@', `+${line}`].join('\n'), { rulepack: pack }).map((m) => m.ruleId);
 
 describe('provider formats (W18-38)', () => {
   it('ships at least 100 rules, every new one a shadow candidate', () => {
@@ -56,21 +54,18 @@ describe('provider formats (W18-38)', () => {
     expect(pack.rules.filter((r) => !r.candidate)).toHaveLength(15);
   });
 
-  it.each(FORMAT_SAMPLES.map((s) => [s.id, s] as const))(
-    '%s fires on its format and only on it',
-    (id, sample) => {
-      const trigger = build(sample.parts, 17);
-      const hits = ruleIds(`value = ${trigger}`);
-      expect(hits, `trigger for ${id}`).toContain(id);
-      // No other candidate claims this token; the only tolerated co-fire is the
-      // generic assignment rule, which is a catch-all by design.
-      const others = hits.filter((h) => h !== id && h !== 'generic-secret-assignment');
-      expect(others, `${id} also fired ${others.join(', ')}`).toEqual([]);
+  it.each(FORMAT_SAMPLES.map((s) => [s.id, s] as const))('%s fires on its format and only on it', (id, sample) => {
+    const trigger = build(sample.parts, 17);
+    const hits = ruleIds(`value = ${trigger}`);
+    expect(hits, `trigger for ${id}`).toContain(id);
+    // No other candidate claims this token; the only tolerated co-fire is the
+    // generic assignment rule, which is a catch-all by design.
+    const others = hits.filter((h) => h !== id && h !== 'generic-secret-assignment');
+    expect(others, `${id} also fired ${others.join(', ')}`).toEqual([]);
 
-      const clean = build(sample.parts, 17, true);
-      expect(ruleIds(`value = ${clean}`), `clean for ${id}`).not.toContain(id);
-    },
-  );
+    const clean = build(sample.parts, 17, true);
+    expect(ruleIds(`value = ${clean}`), `clean for ${id}`).not.toContain(id);
+  });
 
   it('files a candidate rule as an experimental finding and an original rule as a normal one', () => {
     const sample = FORMAT_SAMPLES.find((s) => s.id === 'huggingface-token')!;
@@ -80,9 +75,9 @@ describe('provider formats (W18-38)', () => {
     );
     expect(candidate).toMatchObject({ ruleId: 'huggingface-token', experimental: true });
     expect(candidate!.title).toContain('Hugging Face access token');
-    const original = buildSecretFindings({
-      files: [patch(`ghp_${generate('alnum', 36, 5)}`)],
-    }).find((f) => f.ruleId === 'github-pat');
+    const original = buildSecretFindings({ files: [patch(`ghp_${generate('alnum', 36, 5)}`)] }).find(
+      (f) => f.ruleId === 'github-pat',
+    );
     expect(original).toBeDefined();
     expect(original!.experimental).toBeUndefined();
   });

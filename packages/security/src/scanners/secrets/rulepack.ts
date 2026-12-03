@@ -185,10 +185,7 @@ export function parseRulepackYaml(text: string): { version: number; rules: RawRu
  */
 function toRegExp(source: string, flags: string): RegExp {
   const caseInsensitive = source.startsWith('(?i)');
-  return new RegExp(
-    caseInsensitive ? source.slice(4) : source,
-    caseInsensitive ? flags + 'i' : flags,
-  );
+  return new RegExp(caseInsensitive ? source.slice(4) : source, caseInsensitive ? flags + 'i' : flags);
 }
 
 const REQUIRED = ['id', 'description', 'kind', 'severity', 'regex'] as const;
@@ -217,9 +214,7 @@ export function compileRulepack(parsed: { version: number; rules: RawRule[] }): 
 
     const lifecycle = raw['lifecycle'] === undefined ? 'active' : String(raw['lifecycle']);
     if (lifecycle !== 'active' && lifecycle !== 'candidate') {
-      throw new RulepackError(
-        `rule "${id}" has lifecycle "${lifecycle}", expected active or candidate`,
-      );
+      throw new RulepackError(`rule "${id}" has lifecycle "${lifecycle}", expected active or candidate`);
     }
 
     let regex: RegExp;
@@ -270,18 +265,12 @@ let cached: Rulepack | undefined;
  * third-party ledger (W22-07) as shadow candidates. The version tag names the
  * gitleaks commit, so a finding says which rules produced it.
  */
-export function withThirdParty(
-  ours: Rulepack,
-  thirdPartyDir: string = THIRD_PARTY_RULEPACK_DIR,
-): Rulepack {
+export function withThirdParty(ours: Rulepack, thirdPartyDir: string = THIRD_PARTY_RULEPACK_DIR): Rulepack {
   const pack = readThirdPartyPack(thirdPartyDir);
   const file = pack?.secretsFiles.find((f) => f.endsWith('gitleaks.toml'));
   if (!pack || !file) return ours;
   const commit = pack.secretsCommits[file] ?? 'unknown';
-  const { rules } = loadGitleaks(
-    path.join(thirdPartyDir, file),
-    new Set(ours.rules.map((r) => r.id)),
-  );
+  const { rules } = loadGitleaks(path.join(thirdPartyDir, file), new Set(ours.rules.map((r) => r.id)));
   return {
     version: ours.version,
     versionTag: `${ours.versionTag}+gitleaks.${commit.slice(0, 7)}`,
