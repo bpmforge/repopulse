@@ -85,6 +85,15 @@ candidate (tested). A person reads the kept rules in the pull request that adds 
 Seven hand-written pairs whose weakness is plain are an easy test; the real first batch
 is on public CVE pairs, picked and fetched on the Mac.
 
+First real batch, 2026-12-03, Haiku on the Mac: 15 GitHub advisories with a fix commit gave
+19 pairs (3 commits touched no source file). 19 tried, 11 kept, 8 thrown out (7 times the
+model wrote no rule, saying the change did not show a matchable shape; once the rule was
+silent on the vulnerable file). Hand review then took 4 of the 11 out before commit, as
+overfit to one project's own names or too broad; 7 shipped as candidates
+([`docs/benchmarks/rule-lab-draft.md`](../benchmarks/rule-lab-draft.md)). The GitHub
+Advisory export types fix commits as `WEB` links, never `FIX`, so `pairs-from-osv` reads a
+single `WEB` commit link when no `FIX` one exists.
+
 ## Measuring wide (W30-29)
 
 `rule-lab:measure --server <lab install> --results <runner results.json> --cli <model>`

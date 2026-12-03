@@ -195,8 +195,7 @@ const gateSatisfied = (o) => o.status === 'done' || o.status === 'blocked';
 // It is still listed under its own wave; the list is explicit so a todo ticket
 // can never be waved through by accident.
 const CARRIED_FORWARD = new Map([
-  ...['W21-20', 'W22-01', 'W22-02', 'W22-04', 'W22-05', 'W22-06', 'W22-07', 'W22-08', 'W22-10',
-    'W25-14', 'W25-15', 'W25-17', 'W27-35', 'W27-42'].map((id) => [id, 30]),
+  ...['W22-06', 'W22-08'].map((id) => [id, 30]),
 ]);
 for (const [id] of CARRIED_FORWARD) {
   const c = byId.get(id);

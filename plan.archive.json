@@ -15472,6 +15472,39 @@
         "2026-12-01 W30 build thread (Brad: 'do what you recommend', fold order from the review thread): kept and scheduled in the W30 build order. Carried forward into W30.",
         "Closed 2026-12-03 (W30 build thread) after checking each criterion against the repo: (1) JS/TS pack perf.complexity.v1.yaml; (2) measured on real corpora with every hit read, CODE_HEALTH_SUITE §9.1a, RED/GREEN fixtures with look-alikes; (3) Java/Kotlin, Python and Go packs measured the same way; (4) performance.v3 with eval cases, and the v2-vs-v3 live eval the 2026-11-05 note lists as remaining was already run on 2026-10-26 (BENCHMARKS.md: 3 runs each, both 80% P / 100% R, v3 switched on; the specialist runs v3). The Mac-side perf golden tests and rule-fixtures benchmark run in every Mac gate since (13/13 on #256-#260). Nothing left to build."
       ]
+    },
+    {
+      "id": "W30-28",
+      "title": "Rule Lab: draft rules from public CVE fix commits",
+      "phase": 30,
+      "module": "security",
+      "stories": [],
+      "write_scope": [
+        "tools/rule-lab",
+        "packages/security/src/rules",
+        "packages/security/rulepacks",
+        "plan.json",
+        "packages/security/package.json",
+        "docs/design/RULE_LAB.md",
+        "docs/benchmarks"
+      ],
+      "depends_on": [
+        "W30-27"
+      ],
+      "acceptance": [
+        "Advisories that link to a fix commit are turned into before and after pairs",
+        "A drafted rule is kept only if it fires on the before side and is silent on the after side, and it enters as a shadow candidate with its source advisory recorded",
+        "No path promotes a rule or changes an existing one (tested)",
+        "The first batch reports pairs tried, rules kept and rules thrown out"
+      ],
+      "points": 8,
+      "status": "done",
+      "notes": [
+        "Filed 2026-12-01 from the product review Part 3 and Brad's decisions that day (\"do all recommended\", then \"yes\" to the judge skip). Not started; tickets only.",
+        "Claimed 2026-12-02 (build thread).",
+        "2026-12-02 built: rules/advisory-pairs.ts (rule-lab:pairs-from-osv: OSV advisories with one CWE and one GitHub fix commit -> parent, changed source files, licence from GitHub's public API -> unpinned fix-pairs entries), rules/fix-draft.ts + rule-lab:draft (prompt, shape check, bpm-lab- ids, forced lifecycle candidate + advisory/repository/fix commit, kept only if it fires on vulnerable and is silent on fixed by the local engine, --write appends to rulepacks/semgrep/bpm-lab.v1.yaml; refuses shipped/existing ids and non-candidates, batch writes nothing to rulepacks: tested). Dry run on the change suite (Haiku): 7 tried, 7 kept, 0 thrown out (docs/benchmarks/rule-lab-draft-changes.md). Open: the real first batch on public CVE pairs, on the Mac (cloud cannot reach GitHub/OSV downloads). Gate: lint, typecheck clean; tests 6368 passed, 4 failed: the 3 known and config-doc on GITHUB_TOKEN read by advisory-pairs (now a --token-env flag; config-doc, rules and path-rule tests 107 passed after).",
+        "2026-12-03 first real batch (Mac, Haiku, opengrep 1.25.0): GHSA OSV export types fix commits as WEB links, so pairs-from-osv now reads one WEB commit link when no FIX one exists (ffd17da). 15 advisories -> 19 pinned pairs (fix-pairs/pairs.json); rule-lab:draft tried 19, kept 11, threw out 8 (7 no rule from the model, 1 silent on the vulnerable file). Hand review dropped 4 overfit/too-broad rules before commit; 7 shipped as candidates in rulepacks/semgrep/bpm-lab.v1.yaml (docs/benchmarks/rule-lab-draft.md). Gate: see the PR."
+      ]
     }
   ]
 }

@@ -1,0 +1,130 @@
+# bpm-lab — rules drafted by the Rule Lab from public fix commits (W30-28).
+#
+# Written by packages/security/src/rules/fix-draft.ts, never by hand. Each rule
+# fired on the vulnerable file of its advisory's fix and was silent on the fixed
+# file, and records its advisory, repository and fix commit. EVERY RULE IS A
+# CANDIDATE (shadow): it is measured, never shown by default, and leaves shadow
+# only through the measured promotion path (W30-29). docs/design/RULE_LAB.md.
+rules:
+  - id: 'bpm-lab-tarfile-extract-unfiltered'
+    'languages':
+      - 'python'
+    'severity': 'ERROR'
+    'message': 'tarfile extract()/extractall() is called without a filter= argument or a member-path check, so a crafted archive entry can write outside the destination directory.'
+    'patterns':
+      - 'pattern-either':
+          - 'pattern': '$TF.extract(...)'
+          - 'pattern': '$TF.extractall(...)'
+      - 'pattern-not': '$TF.extract(..., filter=$F)'
+      - 'pattern-not': '$TF.extractall(..., filter=$F)'
+      - 'pattern-not-inside': "if $C:\n    ...\nelse:\n    ..."
+    'metadata':
+      'lifecycle': 'candidate'
+      'cwe': 'CWE-22'
+      'provenance': 'Rule Lab draft from a public fix commit (W30-28); not copied from any registry.'
+      'source':
+        'advisory': 'CVE-2026-86046'
+        'repository': 'djunekz/termux-sync'
+        'fixed_commit': '9c8637b280ee3e126885def5ff5b326c289ee7cf'
+      'drafted_by': 'haiku (Claude Code CLI)'
+      'prompt_version': 'rule-lab-fix-draft.v1'
+  - id: 'bpm-lab-unvalidated-link-header-next-url'
+    'languages':
+      - 'python'
+    'severity': 'ERROR'
+    'message': 'A URL parsed from a server-supplied Link header is reassigned and followed without passing through URL/SSRF validation first.'
+    'patterns':
+      - 'pattern': "$NEXT = $P($RESP.headers.get('Link', ...))\n...\n$URL = $NEXT\n"
+      - 'pattern-not': "$NEXT = $P($RESP.headers.get('Link', ...))\n...\n$V($NEXT)\n...\n$URL = $NEXT\n"
+    'metadata':
+      'lifecycle': 'candidate'
+      'cwe': 'CWE-918'
+      'provenance': 'Rule Lab draft from a public fix commit (W30-28); not copied from any registry.'
+      'source':
+        'advisory': 'CVE-2026-77315'
+        'repository': 'flytohub/flyto-core'
+        'fixed_commit': 'bbb6f1cfec22fee1ea0e6ecf1129d7103c85e09f'
+      'drafted_by': 'haiku (Claude Code CLI)'
+      'prompt_version': 'rule-lab-fix-draft.v1'
+  - id: 'bpm-lab-unescaped-attr-template-interpolation'
+    'languages':
+      - 'typescript'
+    'severity': 'ERROR'
+    'message': 'A raw value is interpolated into an HTML attribute inside a template string without an attribute-escaping call, so a crafted value can break out of the attribute and inject markup (XSS, CWE-79). Wrap the interpolated value in an attribute-escaping function.'
+    'pattern-regex': "(style|title|alt|href|src|value)=\"[^\"]*\\$\\{[A-Za-z_][A-Za-z0-9_.]*\\}"
+    'metadata':
+      'lifecycle': 'candidate'
+      'cwe': 'CWE-79'
+      'provenance': 'Rule Lab draft from a public fix commit (W30-28); not copied from any registry.'
+      'source':
+        'advisory': 'CVE-2026-134010'
+        'repository': 'GitHubNewbie0/odf-kit'
+        'fixed_commit': '1424227d1ca2716a249b623d1456575ff0331dcc'
+      'drafted_by': 'haiku (Claude Code CLI)'
+      'prompt_version': 'rule-lab-fix-draft.v1'
+  - id: 'bpm-lab-nested-quantifier-regex-redos'
+    'languages':
+      - 'python'
+    'severity': 'WARNING'
+    'message': 'This regex wraps a quantified sub-pattern in a repeated group, which can backtrack catastrophically on crafted input (ReDoS); rewrite it with a single non-nested quantifier or a linear scan.'
+    'pattern-regex': "\\(\\?:[^\\n]*[*+][^\\n]*\\)[*+]"
+    'metadata':
+      'lifecycle': 'candidate'
+      'cwe': 'CWE-1333'
+      'provenance': 'Rule Lab draft from a public fix commit (W30-28); not copied from any registry.'
+      'source':
+        'advisory': 'CVE-2026-140095'
+        'repository': 'python-semver/python-semver'
+        'fixed_commit': 'fbf1e8f21c050256579de9199e53b6807e49014a'
+      'drafted_by': 'haiku (Claude Code CLI)'
+      'prompt_version': 'rule-lab-fix-draft.v1'
+  - id: 'bpm-lab-chmod-follows-symlink-lstat-mismatch'
+    'languages':
+      - 'python'
+    'severity': 'WARNING'
+    'message': 'os.chmod follows symlinks, but this call takes its mode from os.lstat on the same path; if the path is a symlink, the permissions of its target outside the tree being removed are changed.'
+    'pattern': 'os.chmod($P, os.lstat($P).st_mode | $X)'
+    'metadata':
+      'lifecycle': 'candidate'
+      'cwe': 'CWE-59'
+      'provenance': 'Rule Lab draft from a public fix commit (W30-28); not copied from any registry.'
+      'source':
+        'advisory': 'CVE-2026-113724'
+        'repository': 'pypa/virtualenv'
+        'fixed_commit': '2bfdc0230d1b2685fedfcfe66c835b9a2ec7c440'
+      'drafted_by': 'haiku (Claude Code CLI)'
+      'prompt_version': 'rule-lab-fix-draft.v1'
+  - id: 'bpm-lab-pip-download-direct-to-cache'
+    'languages':
+      - 'python'
+    'severity': 'WARNING'
+    'message': 'pip download writes its output straight into a final destination directory (via str(...)); the artifact is then in place before its integrity is checked, so a failed check leaves an unverified file where a later run can reuse it.'
+    'pattern': '[..., "download", ..., "-d", str($DIR), ...]'
+    'metadata':
+      'lifecycle': 'candidate'
+      'cwe': 'CWE-354'
+      'provenance': 'Rule Lab draft from a public fix commit (W30-28); not copied from any registry.'
+      'source':
+        'advisory': 'CVE-2026-113714'
+        'repository': 'pypa/virtualenv'
+        'fixed_commit': '7babec66e043e1cc8bc66869a063653898719d96'
+      'drafted_by': 'haiku (Claude Code CLI)'
+      'prompt_version': 'rule-lab-fix-draft.v1'
+  - id: 'bpm-lab-find-links-shared-parent-dir'
+    'languages':
+      - 'python'
+    'severity': 'WARNING'
+    'message': "A file's parent directory is passed to pip as a --find-links index, so pip can select any artifact in that shared directory by filename; copy only the chosen archive into a fresh directory instead."
+    'patterns':
+      - 'pattern': '$S.add(str($W.path.parent))'
+      - 'pattern-inside': "def $FN(...):\n    ...\n    $CMD.extend([..., \"--find-links\", ...])\n    ...\n"
+    'metadata':
+      'lifecycle': 'candidate'
+      'cwe': 'CWE-354'
+      'provenance': 'Rule Lab draft from a public fix commit (W30-28); not copied from any registry.'
+      'source':
+        'advisory': 'CVE-2026-113714'
+        'repository': 'pypa/virtualenv'
+        'fixed_commit': '7babec66e043e1cc8bc66869a063653898719d96'
+      'drafted_by': 'haiku (Claude Code CLI)'
+      'prompt_version': 'rule-lab-fix-draft.v1'
