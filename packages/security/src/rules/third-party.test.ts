@@ -8,7 +8,9 @@ import { isThirdPartyRule, readThirdPartyPack, THIRD_PARTY_RULEPACK_DIR } from '
 
 // W22-07: the ledger is the only door into the third-party pack, so these tests
 // hold it to its word. A file must be listed, unmodified since import, under a
-// licence on the allowlist, and beside its source's LICENSE.
+// licence on the allowlist, and beside its source's LICENSE. The one exception
+// is decision 3 (owner, 2026-12-03): LGPL Kotlin and Swift rules from GitLab's
+// rules/lgpl ship unmodified as their own separately licensed pack.
 
 interface LedgerFile {
   path: string;
@@ -18,6 +20,7 @@ interface LedgerFile {
 }
 interface Ledger {
   allowed: string[];
+  separatelyLicensed: Record<string, string[]>;
   sources: { key: string; engine?: string; commit: string; files: LedgerFile[] }[];
 }
 
@@ -36,9 +39,37 @@ function walk(dir: string, out: string[] = []): string[] {
 }
 
 describe('third-party rule ledger (W22-07)', () => {
-  it('admits only MIT and Apache-2.0 files', () => {
+  it('admits only MIT and Apache-2.0 files, plus LGPL in its own separately licensed pack', () => {
     expect(ledger.allowed.sort()).toEqual(['Apache-2.0', 'MIT']);
-    for (const f of files) expect(ledger.allowed).toContain(f.licence);
+    expect(ledger.separatelyLicensed).toEqual({
+      'gitlab-lgpl': ['LGPL-3.0-only'],
+      mobsfscan: ['LGPL-3.0-or-later'],
+    });
+    for (const s of ledger.sources) {
+      const ok = new Set([...ledger.allowed, ...(ledger.separatelyLicensed[s.key] ?? [])]);
+      for (const f of s.files) expect(ok.has(f.licence), f.path).toBe(true);
+    }
+  });
+
+  it('keeps the LGPL packs to Kotlin and Swift, each in its own directory with the LGPL-3.0 text', () => {
+    const lgplPaths: Record<string, RegExp> = {
+      'gitlab-lgpl': /^gitlab-lgpl\/rules\/lgpl\/(kotlin|swift)\//,
+      mobsfscan: /^mobsfscan\/mobsfscan\/rules\/semgrep\/(kotlin|swift)\//,
+    };
+    for (const [key, pattern] of Object.entries(lgplPaths)) {
+      const src = ledger.sources.find((s) => s.key === key)!;
+      expect(src.files.length, key).toBeGreaterThan(0);
+      for (const f of src.files) {
+        expect(f.path).toMatch(pattern);
+        expect(ledger.separatelyLicensed[key]).toContain(f.licence);
+      }
+      const text = readFileSync(path.join(THIRD_PARTY_RULEPACK_DIR, key, 'LICENSE'), 'utf8');
+      expect(text, key).toMatch(/GNU LESSER GENERAL PUBLIC LICENSE\s+Version 3/);
+    }
+    // No other source may carry an LGPL file.
+    for (const s of ledger.sources.filter((x) => !(x.key in lgplPaths))) {
+      for (const f of s.files) expect(f.licence, f.path).not.toMatch(/GPL/);
+    }
   });
 
   it('every listed file is on disk and unmodified since import', () => {
@@ -62,9 +93,19 @@ describe('third-party rule ledger (W22-07)', () => {
   });
 
   it('refuses copyleft and non-commercial headers even if one slipped into the list', () => {
-    for (const f of files) {
-      const head = readFileSync(path.join(THIRD_PARTY_RULEPACK_DIR, f.path), 'utf8').slice(0, 400);
-      expect(head, f.path).not.toMatch(/License:\s*(L?GPL|AGPL|Commons Clause|GitLab Enterprise)/i);
+    for (const s of ledger.sources) {
+      for (const f of s.files) {
+        const head = readFileSync(path.join(THIRD_PARTY_RULEPACK_DIR, f.path), 'utf8').slice(
+          0,
+          400,
+        );
+        expect(head, f.path).not.toMatch(/License:\s*(GPL|AGPL|Commons Clause|GitLab Enterprise)/i);
+        expect(head, f.path).not.toMatch(
+          /Affero|Commons Clause|(?<!Lesser )General Public License/i,
+        );
+        if (!(s.key in ledger.separatelyLicensed))
+          expect(head, f.path).not.toMatch(/LGPL|Lesser General/i);
+      }
     }
   });
 

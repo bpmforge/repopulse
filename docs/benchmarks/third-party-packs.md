@@ -42,6 +42,30 @@ not counted): GitLab 298 / 1,045 (27 of 270 rules fire); bpm-rulepacks 3 / 76; e
 Everything stays shadow. A rule is promoted only on the standing bar (20 findings, 30 days,
 under 20% false), through the Rule Lab (W30-29).
 
+## The LGPL Kotlin and Swift packs (decision 3, 2026-12-03)
+
+Brad chose to bundle LGPL rule files unmodified as separately licensed packs. Two sources,
+Kotlin and Swift files only, each in its own directory with the LGPL-3.0 text, shadow and
+off like every import:
+
+- `gitlab-lgpl`: GitLab `rules/lgpl` (63 files, LGPL-3.0-only). Its Kotlin rules turned out
+  to be server-side find-sec-bugs ports (Spring, servlets, JDBC) plus five iOS rules. On the
+  two mobile apps they fire on nothing.
+- `mobsfscan`: MobSF's own Semgrep rules for Android Kotlin and iOS Swift (13 files, 70
+  rules, LGPL-3.0-or-later), the mobile volume the decision was about.
+
+Cloud semgrep 1.187, labelled issues found, rules alone then with the LGPL packs:
+
+| App | Before | After | False hits from the LGPL packs |
+|---|--:|--:|--:|
+| InsecureShop (Kotlin) | 2 of 11 | 5 of 11 | 0 |
+| DVIA-v2 (Swift) | 1 of 9 | 3 of 9 | 0 |
+
+New catches: intent redirection, a deep-link URL loaded in a web view and a password in
+logcat (InsecureShop); HTML injection into a web view and a password sent to os_log
+(DVIA-v2). No LGPL rule fired on any other suite. The benchmark now scores an imported
+logging rule as logging, so it can meet a logging label.
+
 ## First look in the cloud
 
 Measured in the cloud with semgrep 1.187 (not the opengrep of record), commit after

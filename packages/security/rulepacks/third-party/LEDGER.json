@@ -4,6 +4,14 @@
     "MIT",
     "Apache-2.0"
   ],
+  "separatelyLicensed": {
+    "gitlab-lgpl": [
+      "LGPL-3.0-only"
+    ],
+    "mobsfscan": [
+      "LGPL-3.0-or-later"
+    ]
+  },
   "sources": [
     {
       "key": "0xdea",
@@ -3083,6 +3091,689 @@
             "scala_xxe_rule-XPathXXE"
           ],
           "sha256": "97932c78b2f9875525fd631d9cc6915949a5cfb1fd7d8b4dfbfc49bebb1d6c2d"
+        }
+      ],
+      "refusedCount": 0
+    },
+    {
+      "key": "gitlab-lgpl",
+      "upstream": "https://gitlab.com/gitlab-org/security-products/sast-rules",
+      "commit": "705c08384535914ac5312f4f0f71758241a16e14",
+      "licence": "LGPL-3.0-only",
+      "files": [
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/cookie/rule-CookieHTTPOnly.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_cookie_rule-CookieHTTPOnly"
+          ],
+          "sha256": "b0aa8f62c02065fe36a399441fb7504b8bebf3f6e34314bee7b809cb60f4fa2a"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/cookie/rule-CookieInsecure.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_cookie_rule-CookieInsecure"
+          ],
+          "sha256": "d89a47f22fbb5a9f386509d7090688bf8c4cdbb94f908aab5922d00694e38cc7"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/cookie/rule-HttpResponseSplitting.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_cookie_rule-HttpResponseSplitting"
+          ],
+          "sha256": "6f66a7befd80440df112b0a02ce9cf03bcd31845a3ce2e9a686fe1a62d2694af"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/cookie/rule-RequestParamToHeader.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_cookie_rule-RequestParamToHeader"
+          ],
+          "sha256": "8d1a315b38b1e4cb24def51e06f81133879da064098a7aa71fb39633fca6a419"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/cors/rule-PermissiveCORSInjection.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_cors_rule-PermissiveCORSInjection"
+          ],
+          "sha256": "beb504b282f0fe00b7b9a765304881fa5fa7530e8214a4f019547622b6b790b5"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/crypto/rule-BlowfishKeySize.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_crypto_rule-BlowfishKeySize"
+          ],
+          "sha256": "ac595a752d63e996c733bc82c3dc521e4f1315170e9f8ee61bfa6111c35eb32d"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/crypto/rule-CipherDESInsecure.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_crypto_rule-CipherDESInsecure"
+          ],
+          "sha256": "204d5fc2e0a6f380060cbc390f3a9ae3b12f45fb76e3f5dd1cb0921ecba849e6"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/crypto/rule-CipherDESedeInsecure.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_crypto_rule-CipherDESedeInsecure"
+          ],
+          "sha256": "670119dea39318ebaf2568bcab0bbd2269e60961364134db09085b7ac5f0b2f9"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/crypto/rule-CipherECBMode.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_crypto_rule-CipherECBMode"
+          ],
+          "sha256": "2caf110fc75a0ba304465b9295be5eb63eefcbc8453e3b53dcbc97b3f67c8c63"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/crypto/rule-CipherIntegrity.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_crypto_rule-CipherIntegrity"
+          ],
+          "sha256": "cbd3abf5f089b0ee3287f3ae52246580e4b00c33094ad53cb26b9c4e70b9dae9"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/crypto/rule-CipherPaddingOracle.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_crypto_rule-CipherPaddingOracle"
+          ],
+          "sha256": "34eb0e48a55e4f6b784238e8fcf75153583545b1b442e9d17c82ae5bfe57ff28"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/crypto/rule-CustomMessageDigest.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_crypto_rule-CustomMessageDigest"
+          ],
+          "sha256": "6f83dbc92424685f270700bdadec4a62827b6c89eeff35281c9aefad5cd783ac"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/crypto/rule-HazelcastSymmetricEncryption.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_crypto_rule-HazelcastSymmetricEncryption"
+          ],
+          "sha256": "da42358536b1d2008cfef7ab322435f12cd51172330728a38d91929a2d19ca33"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/crypto/rule-InsufficientKeySizeRsa.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_crypto_rule-InsufficientKeySizeRsa"
+          ],
+          "sha256": "67670c1666f18a7d8de5d4741128d61835f7199a67232c3c0a1c238ac32c0d4a"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/crypto/rule-NullCipher.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_crypto_rule-NullCipher"
+          ],
+          "sha256": "a0f2d232d3dddee955de7bf5d93dec6f32e6ff12bdd96173d208630605645083"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/crypto/rule-RsaNoPadding.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_crypto_rule-RsaNoPadding"
+          ],
+          "sha256": "1c72222c37928a39a3ed03d613521eb39883947ca04ff5b426c8151c53c4095e"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/crypto/rule-WeakMessageDigest.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_crypto_rule-WeakMessageDigest"
+          ],
+          "sha256": "5f9076fb2278cb2ad240115433b1164b60fc7f16ebc0e7208985799c0cd64dd3"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/crypto/rule-WeakTLSProtocol.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_crypto_rule-WeakTLSProtocol"
+          ],
+          "sha256": "8a35188d1996d51a45c34abe6c94b12ed22b86c51d519923f992a7f6ac4c14f7"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/crypto/rule-WeakTLSProtocolVersion.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_crypto_rule-WeakTLSProtocolVersion"
+          ],
+          "sha256": "1a6b222e3107b2be67665ca495f78ad7fa833814b8a16bee738fc6aa3707b514"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/csrf/rule-SpringCSRFDisabled.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_csrf_rule-SpringCSRFDisabled"
+          ],
+          "sha256": "8fce57a70685202b78e510a05e96a65132cb80781f1e1d00f7650a0a5981983a"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/endpoint/rule-UnvalidatedRedirect.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_endpoint_rule-UnvalidatedRedirect"
+          ],
+          "sha256": "798f4f37f8a53a8060cb92936e826d7a957aa2407a50fdb31f6d8f2f6e51c7b5"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/endpoint/rule-WeakHostNameVerification.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_endpoint_rule-WeakHostNameVerification"
+          ],
+          "sha256": "6f593ddba0da835c27229a60fe64e0f3ab8207130d41d5cee6821c5de237b102"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/file/rule-FileUploadFileName.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_file_rule-FileUploadFileName"
+          ],
+          "sha256": "c8d54b733d4c266b458656d3e6243bd0d1d741971cba9ee4cef74d2da5fb3b9b"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/file/rule-FilenameUtils.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_file_rule-FilenameUtils"
+          ],
+          "sha256": "6faa8f9a0e12d2d99503613863aebed8e2ef9e395e1727efdba4e1d7dd3c74a9"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/inject/rule-CommandInjection.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_inject_rule-CommandInjection"
+          ],
+          "sha256": "b5b1a2513481805a36b3e6f3262f10fe803e9a0b75c4814b19fe206845f4aba8"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/inject/rule-ELInjection.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_inject_rule-ELInjection"
+          ],
+          "sha256": "afeb6b4534453074632e59b4b5dea72f56067b88d29970e46a9bf7d7bb6110a3"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/inject/rule-FileDisclosure.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_inject_rule-FileDisclosure"
+          ],
+          "sha256": "4ead22a3e11a255fce3bd55f0e85fa5a5b39937a49d818aa362b0f6b76c47632"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/inject/rule-HttpParameterPollution.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_inject_rule-HttpParameterPollution"
+          ],
+          "sha256": "a8802a281373a3a523a6eb50b675c3f00a6b9593a7f7cdde63b1bff596b6c74f"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/inject/rule-LDAPInjection.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_inject_rule-LDAPInjection"
+          ],
+          "sha256": "befcd3906a104d8c7cae06d5ef51ebac8b4778069a683ef62f9ac950f1c25a12"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/inject/rule-OgnlInjection.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_inject_rule-OgnlInjection"
+          ],
+          "sha256": "0e2a5979d26b550a6f69a034feb2c9b897350e22d826b71c3bdac8a63413e3a4"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/inject/rule-SpotbugsPathTraversalAbsolute.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_inject_rule-SpotbugsPathTraversalAbsolute"
+          ],
+          "sha256": "023b19c6547fc656a76e83c192b7b5c4ada77c25338d4282d2189d144ad2ef3c"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/inject/rule-SqlInjection.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_inject_rule-SqlInjection"
+          ],
+          "sha256": "0457935500e3e327f1d14b2bb595da52aafbc84892073a6e774527f8ff8a81da"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/ldap/rule-AnonymousLDAP.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_ldap_rule-AnonymousLDAP"
+          ],
+          "sha256": "3149f162a9801a37fde14dec8a701a4e9f0e32c9780ebcd3c7e60ed0e11ee347"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/password/rule-ConstantDBPassword.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_password_rule-ConstantDBPassword"
+          ],
+          "sha256": "0b09c406d5757e05c36bae93e9b416c8027ed2e10e6f5420db2a474ee7ef174c"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/password/rule-EmptyDBPassword.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_password_rule-EmptyDBPassword"
+          ],
+          "sha256": "818cfefd9680e096db8dd504a7f6b17c1ad3359fb1c4543b0218038607b539bc"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/password/rule-HardcodePassword.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_password_rule-HardcodePassword"
+          ],
+          "sha256": "1aa40a42bb108196e66aa0919cffacf449ff96dc95ea14c14fec413c88b6ac2f"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/perm/rule-DangerousPermissions.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_perm_rule-DangerousPermissions"
+          ],
+          "sha256": "ea02ae87eded49128b39ea5b6434741b15549d4c5a79ee3d463151e4c6a050dc"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/perm/rule-OverlyPermissiveFilePermissionInline.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_perm_rule-OverlyPermissiveFilePermissionInline"
+          ],
+          "sha256": "64545a4e7c2d945480beda25ecdab8272ee6589ff840e4f82675d30b89102f30"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/script/rule-ScriptInjection.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_script_rule-ScriptInjection"
+          ],
+          "sha256": "94ca77c160c3dd254535f2ec91d6f6413962082f2fb59bfde9d8e7e0d8edb19c"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/smtp/rule-InsecureSmtp.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_smtp_rule-InsecureSmtp"
+          ],
+          "sha256": "57bf4bd0735de6a4443cc6c0c78a4c0e1918ce8aec4e6e4739cfeb385617d343"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/smtp/rule-SmtpClient.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_smtp_rule-SmtpClient"
+          ],
+          "sha256": "80105d5fcd91dec69b9a76b383103e0787096f5dbeba36485f094878506f3476"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/ssrf/rule-SSRF.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_ssrf_rule-SSRF"
+          ],
+          "sha256": "a611b6b71cf23e65334aee80fed3f74bd4abddc8c556e974d8a84c01ed33b424"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/strings/rule-BadHexConversion.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_strings_rule-BadHexConversion"
+          ],
+          "sha256": "6edbc516d024c19a9f49ecf31994d8d62c174dbc651d299d95dbed755ea6b560"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/strings/rule-FormatStringManipulation.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_strings_rule-FormatStringManipulation"
+          ],
+          "sha256": "a1e7f5d0635d19f5f178d5437e53c78632f760ab71c135b12b0a96f4b6f1c8b1"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/strings/rule-ModifyAfterValidation.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_strings_rule-ModifyAfterValidation"
+          ],
+          "sha256": "fd43a620a20b1b0a4a259f298de8be50a93a4ce34a5e8bed04decd3fe7fa237a"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/strings/rule-NormalizeAfterValidation.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_strings_rule-NormalizeAfterValidation"
+          ],
+          "sha256": "c91308ebc5c0d81511009c5e8976f69f8768382849cb3b50e20765dd4183f1d7"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/templateinjection/rule-TemplateInjection.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_templateinjection_rule-TemplateInjection"
+          ],
+          "sha256": "027c792e609ea2316c3533fb09a4d78473a46e2d3e3b6548e1c08304bf0b86b1"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/unsafe/rule-ExternalConfigControl.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_unsafe_rule-ExternalConfigControl"
+          ],
+          "sha256": "82ca5c07aa862cc275714431ed83f064c56507c9afcf0d0cfa5cc5aa889f1b6d"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/webview/rule-android_kotlin_webview_debug.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "rules_lgpl_kotlin_other_rule-android-kotlin-webview-debug"
+          ],
+          "sha256": "800d7850082fc3476cdd5fb9e43c303f4679416d84384ae47a710547a067a351"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/xml/rule-SAMLIgnoreComments.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_xml_rule-SAMLIgnoreComments"
+          ],
+          "sha256": "c1dbf6f137ecdd14e76472408d928d892ad80a62e77b57b1328eaba08a3a1a61"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/xml/rule-XmlDecoder.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_xml_rule-XmlDecoder"
+          ],
+          "sha256": "4448b51e3974b2e7a08f65bd5a037f3f792565757bcdec8afcd0e00f35e6557b"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/xml/rule-XsltTransform.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_xml_rule-XsltTransform"
+          ],
+          "sha256": "3484a9f9007442b0bf7aed0d87a15248fc15a8fec4e5123b1a204fd2cf83d2f3"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/xpathi/rule-XpathInjection.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_xpathi_rule-XpathInjection"
+          ],
+          "sha256": "f55f51277f786fac4758b5978462ea8959c0b6fb0ba49ea4f863bbf6b07e38bb"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/xss/rule-WicketXSS.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_xss_rule-WicketXSS"
+          ],
+          "sha256": "19ffbd063d8bd888fc0fdf624414158c41e3c40b218396c1f9a11f890a43e6e0"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/xss/rule-XSSReqParamToServletWriter.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_xss_rule-XSSReqParamToServletWriter"
+          ],
+          "sha256": "898693e75fa3adab01661f21973d65a6d3c6fcaf8a625bd211a394d7cb2d4b26"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/xxe/rule-SaxParserXXE.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_xxe_rule-SaxParserXXE"
+          ],
+          "sha256": "1cc71236e7485405cbec74111adf9accd69c51be3945963b5661af9b85815184"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/xxe/rule-XMLRdr.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_xxe_rule-XMLRdr"
+          ],
+          "sha256": "09635de3fd75dc587005c9e61ab4163468c49344e1b228f57c36297cc9551a59"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/kotlin/xxe/rule-XMLStreamRdr.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "kotlin_xxe_rule-XMLStreamRdr"
+          ],
+          "sha256": "73965b61265d73f461a3437a862cb5677f1209bd7ca2ccdf7c58e3c8a77daaa7"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/swift/other/rule-ios_biometric_acl.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "rules_lgpl_swift_other_rule-ios-biometric-acl"
+          ],
+          "sha256": "6e7d8204bd4039d059f655523087db94d09df4b40991394b7936bacd07ae5acc"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/swift/other/rule-ios_dtls1_used.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "rules_lgpl_swift_other_rule-ios-dtls1-used"
+          ],
+          "sha256": "269abc38bc65fd93443f45539d1c4dd74c4bb089c1d187aad300b4084da7ea5e"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/swift/other/rule-ios_file_no_special.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "rules_lgpl_swift_other_rule-ios-file-no-special"
+          ],
+          "sha256": "4dea89e2002d37693b7396239c00fd7c39f10a9536b51efbb56218daedddc41f"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/swift/other/rule-ios_keychain_weak_accessibility_value.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "rules_lgpl_swift_other_rule-ios-keychain-weak-accessibility-value"
+          ],
+          "sha256": "ffd4ad5b2926da50ab98a7dbb8b0fe3eca4bff285b9b79d3f245a5f0d16ec875"
+        },
+        {
+          "path": "gitlab-lgpl/rules/lgpl/swift/other/rule-ios_tls3_not_used.yml",
+          "licence": "LGPL-3.0-only",
+          "ruleIds": [
+            "rules_lgpl_swift_other_rule-ios-tls3-not-used"
+          ],
+          "sha256": "eb3bbb119873248b319eebff20acf5635a25f62f5d867aa075372221dd8c4f50"
+        }
+      ],
+      "refusedCount": 0
+    },
+    {
+      "key": "mobsfscan",
+      "upstream": "https://github.com/MobSF/mobsfscan",
+      "commit": "27ff864318c5e3bf122295ad2553b441a948a3e3",
+      "licence": "LGPL-3.0-or-later",
+      "files": [
+        {
+          "path": "mobsfscan/mobsfscan/rules/semgrep/kotlin/android.yaml",
+          "licence": "LGPL-3.0-or-later",
+          "ruleIds": [
+            "android_kotlin_hiddenui",
+            "android_kotlin_logging",
+            "android_kotlin_hardcoded",
+            "android_kotlin_world_writable",
+            "android_kotlin_world_readable",
+            "android_kotlin_world_read_write",
+            "android_kotlin_sensitive_input_keyboard_cache",
+            "android_kotlin_sensitive_notification",
+            "android_kotlin_pending_intent_not_immutable",
+            "android_kotlin_db_on_external_storage",
+            "android_kotlin_oauth_custom_scheme_redirect",
+            "android_kotlin_rn_exposed_react_method"
+          ],
+          "sha256": "fca479bf346622dfe312256b0784123c7dab33ba4b12983543563024b8565791"
+        },
+        {
+          "path": "mobsfscan/mobsfscan/rules/semgrep/kotlin/biometric.yaml",
+          "licence": "LGPL-3.0-or-later",
+          "ruleIds": [
+            "android_kotlin_biometric_without_crypto"
+          ],
+          "sha256": "1e86d12c73a5270552beae1cd36d95008dfc59b10cc4d780dd52ffe4d8b26462"
+        },
+        {
+          "path": "mobsfscan/mobsfscan/rules/semgrep/kotlin/crypto.yaml",
+          "licence": "LGPL-3.0-or-later",
+          "ruleIds": [
+            "android_kotlin_insecure_random",
+            "android_kotlin_aes_ecb",
+            "android_kotlin_aes_ecb_default",
+            "cbc_kotlin_padding_oracle",
+            "android_kotlin_rsa_no_oaep",
+            "android_kotlin_weak_hash",
+            "android_kotlin_weak_ciphers",
+            "android_kotlin_md5",
+            "android_kotlin_sha1",
+            "android_kotlin_weak_iv",
+            "android_kotlin_custom_xor_crypto",
+            "android_kotlin_aes_hardcoded_key",
+            "android_kotlin_cbc_static_iv",
+            "android_kotlin_insecure_sslv3",
+            "android_kotlin_weak_key_size"
+          ],
+          "sha256": "70117039d852b1838ff77fa240b939ddd131fa58ff573471a668027ff8f1a8a5"
+        },
+        {
+          "path": "mobsfscan/mobsfscan/rules/semgrep/kotlin/injection.yaml",
+          "licence": "LGPL-3.0-or-later",
+          "ruleIds": [
+            "android_kotlin_sql_raw_query",
+            "android_kotlin_jackson_deserialize",
+            "android_kotlin_command_injection",
+            "android_kotlin_command_injection_warning",
+            "android_kotlin_object_deserialization",
+            "android_kotlin_xmlinputfactory_xxe",
+            "android_kotlin_xmlinputfactory_xxe_enabled",
+            "android_kotlin_xml_decoder_xxe",
+            "android_kotlin_provider_path_traversal",
+            "android_kotlin_zip_slip",
+            "android_kotlin_intent_redirection"
+          ],
+          "sha256": "701d4fe60c41e3983d3dfb0e814b8be879a12d920a5b0bb192fce9c1f25a1c4d"
+        },
+        {
+          "path": "mobsfscan/mobsfscan/rules/semgrep/kotlin/network.yaml",
+          "licence": "LGPL-3.0-or-later",
+          "ruleIds": [
+            "android_kotlin_insecure_ssl",
+            "android_kotlin_insecure_tls_version",
+            "android_kotlin_weak_tls_cipher_suite",
+            "android_kotlin_local_server_socket"
+          ],
+          "sha256": "2e92faaefdfcd308e927e19177c96ffd284836cf19edd657528992e84841d153"
+        },
+        {
+          "path": "mobsfscan/mobsfscan/rules/semgrep/kotlin/webview.yaml",
+          "licence": "LGPL-3.0-or-later",
+          "ruleIds": [
+            "android_kotlin_webview",
+            "android_kotlin_webview_allow_file_from_url",
+            "android_kotlin_webview_debug",
+            "android_kotlin_webview_ignore_ssl",
+            "android_kotlin_webview_mixed_content",
+            "android_kotlin_webview_external",
+            "android_kotlin_webview_set_allow_file_access",
+            "android_kotlin_deeplink_to_webview"
+          ],
+          "sha256": "7eca551ff4ecc3154019b6fc27d40bde8631097efd09f02004b7c61d1b4e89b1"
+        },
+        {
+          "path": "mobsfscan/mobsfscan/rules/semgrep/swift/auth.yaml",
+          "licence": "LGPL-3.0-or-later",
+          "ruleIds": [
+            "ios_biometric_bool",
+            "ios_biometric_acl",
+            "ios_keychain_weak_acl_device_passcode",
+            "ios_keychain_weak_accessibility_value",
+            "ios_oauth_callback_custom_scheme"
+          ],
+          "sha256": "eaf3ae049fe41b78c9e5a3b65273a24f50bb58f3f18495b78c281b2b0a1a831c"
+        },
+        {
+          "path": "mobsfscan/mobsfscan/rules/semgrep/swift/crypto.yaml",
+          "licence": "LGPL-3.0-or-later",
+          "ruleIds": [
+            "ios_sha1_collision",
+            "ios_weak_hash",
+            "ios_insecure_random_no_generator"
+          ],
+          "sha256": "d3d0abd6a7b09ad2bda8b54ecf19017b948a1d02baeb9e69326db2571cc8b207"
+        },
+        {
+          "path": "mobsfscan/mobsfscan/rules/semgrep/swift/logging.yaml",
+          "licence": "LGPL-3.0-or-later",
+          "ruleIds": [
+            "ios_log"
+          ],
+          "sha256": "702ca1638e4f8399d755be62ee38ac16de5b3f62de13971106971cb1a8a81042"
+        },
+        {
+          "path": "mobsfscan/mobsfscan/rules/semgrep/swift/network.yaml",
+          "licence": "LGPL-3.0-or-later",
+          "ruleIds": [
+            "ios_tls3_not_used",
+            "ios_tls12_used",
+            "ios_dtls1_used",
+            "ios_depr_tls_min"
+          ],
+          "sha256": "e3edde30454e84eb7d18dd26fc53c5febac25d60259ba3ef7e627435a74b9af5"
+        },
+        {
+          "path": "mobsfscan/mobsfscan/rules/semgrep/swift/secrets.yaml",
+          "licence": "LGPL-3.0-or-later",
+          "ruleIds": [
+            "ios_hardcoded_secret"
+          ],
+          "sha256": "40a18e458ac400e356b19b17e7186420549c2b713d83f646d1fbbda2fa0210a8"
+        },
+        {
+          "path": "mobsfscan/mobsfscan/rules/semgrep/swift/storage.yaml",
+          "licence": "LGPL-3.0-or-later",
+          "ruleIds": [
+            "ios_file_no_special",
+            "ios_general_paste",
+            "ios_ssziparchive_unzip"
+          ],
+          "sha256": "2dd8538a71eb681494de3a33a25dc5065761f21aa8922996417408704cef5fd8"
+        },
+        {
+          "path": "mobsfscan/mobsfscan/rules/semgrep/swift/webview.yaml",
+          "licence": "LGPL-3.0-or-later",
+          "ruleIds": [
+            "ios_load_html_string",
+            "ios_uiwebview"
+          ],
+          "sha256": "a2451cc1e660c62fcf6d2c5f1327c4df023db82b1d5bfd848bed2733d3a4e974"
         }
       ],
       "refusedCount": 0

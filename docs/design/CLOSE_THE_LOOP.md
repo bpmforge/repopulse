@@ -68,6 +68,11 @@ bar for rules with no public benchmark); every model call goes through the gatew
    from njsscan/mobsfscan: the only real Kotlin and Swift security rule volume). Opengrep
    itself is already LGPL. GPL, AGPL, Commons Clause and non-commercial rules are never
    bundled. *Alternative:* MIT/Apache/BSD only, and write Kotlin/Swift rules ourselves.
+
+   *Decision 3 taken by the owner on 2026-12-03* ("Bundle LGPL packs unmodified"), after
+   W22-10 showed the rules find 3 of 20 labelled issues in the Swift and Kotlin apps and the
+   permissive imports add none. Built as the `gitlab-lgpl` source in W22-07: Kotlin and Swift
+   files only, own directory and LGPL-3.0 text, ledger `separatelyLicensed`, shadow and off.
 4. **Persist a code index of names, line spans, hashes and edges (no code bodies),** like
    the import graph already is. Embeddings (vectors computed from code bodies) are a later,
    separate decision under C1a.

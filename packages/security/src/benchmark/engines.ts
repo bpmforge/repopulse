@@ -142,9 +142,15 @@ export interface YamlPacks {
  * (W22-07: 0xdea, elttam, GitLab sast-rules, bpm-rulepacks). Those ship shadow
  * and off by default, so the published benchmark never includes them; the
  * flag measures what they would add. A file under a `slop/` folder is scored
- * as slop, the rest as SAST. gitleaks rules are the secrets scanner's, not
+ * as slop, a logging rule as logging, the rest as SAST. gitleaks rules are the secrets scanner's, not
  * Opengrep's, and are left out.
  */
+/** A slop/ folder is slop; a logging rule (`android_kotlin_logging`, `ios_log`) is logging, as ours are; the rest SAST. */
+export function thirdPartyDimension(file: string, id: string): string {
+  if (file.includes('/slop/')) return 'slop';
+  return /(^|[_-])log(ging)?($|[_-])/.test(id) ? 'logging' : 'sast';
+}
+
 export function yamlPacks(opts: { thirdParty?: boolean } = {}): YamlPacks {
   const files: string[] = [];
   const rules = new Map<string, string>();
@@ -162,8 +168,9 @@ export function yamlPacks(opts: { thirdParty?: boolean } = {}): YamlPacks {
       if (source.engine !== undefined) continue;
       for (const file of source.files ?? []) {
         files.push(path.join(tp.dir, file.path));
-        const dimension = file.path.includes('/slop/') ? 'slop' : 'sast';
-        for (const id of file.ruleIds ?? []) if (!rules.has(id)) rules.set(id, dimension);
+        for (const id of file.ruleIds ?? []) {
+          if (!rules.has(id)) rules.set(id, thirdPartyDimension(file.path, id));
+        }
       }
     }
   }
