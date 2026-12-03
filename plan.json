@@ -332,33 +332,6 @@
       ]
     },
     {
-      "id": "W30-33",
-      "title": "Code map: guard the tree-sitter Wasm compile against the Node 24 out-of-memory crash",
-      "phase": 30,
-      "module": "security",
-      "stories": [],
-      "write_scope": [
-        "packages/security/src/index",
-        "Dockerfile",
-        "apps/api/src/workers",
-        "docs/TECH_STACK.md",
-        "plan.json"
-      ],
-      "depends_on": [
-        "W22-01"
-      ],
-      "acceptance": [
-        "mastodon-ios (d43ae0d) is indexed with scripts/measure-code-index.ts on Node 22.23.1 (the shipped images) and on Node 24, and the result of each is recorded",
-        "If Node 22 crashes too, the scan worker runs with --liftoff-only (or a web-tree-sitter/tree-sitter-wasms upgrade fixes it, recorded in TECH_STACK.md), and a test or the Mac run shows mastodon-ios indexing clean",
-        "If only Node 24 crashes, TECH_STACK.md records it beside the Node pin so a Node 24 move carries the guard"
-      ],
-      "points": 2,
-      "status": "todo",
-      "notes": [
-        "Filed 2026-12-02 from the W22-01 Mac measurement (M5 Max, Node 24.14.0): 'Fatal process out of memory: Zone' (exit 133) in V8's optimizing Wasm compiler (turboshaft) while compiling a grammar on mastodon-ios, almost certainly Swift; --no-wasm-tier-up still crashed, node --liftoff-only ran clean (the flag is refused in NODE_OPTIONS). A 700-file synthetic Swift tree indexed clean on Node 22 in the cloud."
-      ]
-    },
-    {
       "id": "W22-06",
       "title": "Learning loop: AI-confirmed issues become shadow rules",
       "phase": 22,
