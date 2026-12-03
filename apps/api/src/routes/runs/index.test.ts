@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { eq } from 'drizzle-orm';
-import { core, createDb, security } from '@repopulse/shared';
+import { core, createDb, read, security } from '@repopulse/shared';
 import { credentials } from '@repopulse/auth';
 import {
   SCANNER_DEFAULTS,
@@ -192,6 +192,7 @@ describeIfLiveInfra('run it now (W16-10)', () => {
     await app?.close();
     // Reverse order of creation — every row here is referenced by the one above.
     if (repoId) {
+      await db.delete(read.findings).where(eq(read.findings.repoId, repoId));
       await db.delete(security.scanRuns).where(eq(security.scanRuns.repoId, repoId));
       await db
         .delete(security.repoScannerConfig)
@@ -214,7 +215,10 @@ describeIfLiveInfra('run it now (W16-10)', () => {
     vi.clearAllMocks();
     probeAnswer = null;
     // Runs seeded by the W23-01 tests must not leak into the next one.
-    if (repoId) await db.delete(security.scanRuns).where(eq(security.scanRuns.repoId, repoId));
+    if (repoId) {
+      await db.delete(read.findings).where(eq(read.findings.repoId, repoId));
+      await db.delete(security.scanRuns).where(eq(security.scanRuns.repoId, repoId));
+    }
   });
 
   it('starts the default-enabled scanners on a repo with NO config rows', async () => {
@@ -520,6 +524,48 @@ describeIfLiveInfra('run it now (W16-10)', () => {
       expect(res.statusCode).toBe(200);
       const scopes = (res.json().runs as { scope: string }[]).map((r) => r.scope).sort();
       expect(scopes).toEqual(['full', 'skipped']);
+    });
+
+    it("lists a secrets history sweep as ONE run, with its commits' new findings (W25-15)", async () => {
+      const sweep = await seedSucceededRun({ scannerKey: 'secrets', findingCount: 1 });
+      const children = [];
+      for (const sha of ['w25-15-a', 'w25-15-b', 'w25-15-c']) {
+        children.push(
+          await seedSucceededRun({
+            scannerKey: 'secrets',
+            commitSha: sha,
+            scope: 'sweep_commit',
+            baseRunId: sweep,
+            findingCount: sha === 'w25-15-a' ? 1 : 0,
+          }),
+        );
+      }
+      await db.insert(read.findings).values({
+        workspaceId,
+        repoId,
+        scanRunId: children[0]!,
+        dimension: 'secrets',
+        severity: 4,
+        confidence: 3,
+        title: 'AWS access key',
+        file: 'src/s3.ts',
+        lineStart: 1,
+        lineEnd: 1,
+        evidence: 'e',
+        recommendation: 'r',
+        tier: 1,
+        dedupKey: `w25-15-${repoId}`,
+        status: 'open',
+        ruleId: 'aws-access-key-id',
+      });
+      const res = await app.inject({
+        method: 'GET',
+        url: `/repos/${repoId}/scan-runs?since=${encodeURIComponent(new Date(Date.now() - 3_600_000).toISOString())}`,
+      });
+      const runs = res.json().runs as { id: number; scanner_key: string; new_count: number }[];
+      const secrets = runs.filter((r) => r.scanner_key === 'secrets');
+      expect(secrets).toHaveLength(1);
+      expect(secrets[0]).toMatchObject({ id: sweep, new_count: 1 });
     });
   });
 

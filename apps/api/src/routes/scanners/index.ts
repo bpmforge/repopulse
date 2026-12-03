@@ -1,4 +1,4 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, ne } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { auditLog, core, security, type Database } from '@repopulse/shared';
 import { SCANNER_DEFAULTS, isEnabled, listScanners } from '@repopulse/security';
@@ -51,7 +51,9 @@ export default async function scannersRoutes(
     // A default with no registered scanner still appears, marked unavailable —
     // otherwise a scanner that failed to register would silently vanish from
     // the admin screen and look like it was never meant to exist.
-    const keys = [...new Set([...listScanners().map((s) => s.key), ...SCANNER_DEFAULTS.map((d) => d.key)])];
+    const keys = [
+      ...new Set([...listScanners().map((s) => s.key), ...SCANNER_DEFAULTS.map((d) => d.key)]),
+    ];
     const registered = new Map(listScanners().map((s) => [s.key, s]));
 
     return reply.send({
@@ -88,7 +90,8 @@ export default async function scannersRoutes(
       const repoId = Number(request.body?.repo_id);
       const enabled = request.body?.enabled;
       if (!Number.isInteger(repoId)) return fail(request, reply, 400, 'repo_id is required');
-      if (typeof enabled !== 'boolean') return fail(request, reply, 400, 'enabled must be a boolean');
+      if (typeof enabled !== 'boolean')
+        return fail(request, reply, 400, 'enabled must be a boolean');
 
       const [repo] = await db
         .select({ id: core.repos.id })
@@ -132,7 +135,13 @@ export default async function scannersRoutes(
     const rows = await db
       .select()
       .from(security.scanRuns)
-      .where(eq(security.scanRuns.workspaceId, workspaceId))
+      .where(
+        and(
+          eq(security.scanRuns.workspaceId, workspaceId),
+          // W25-15: a history sweep lists as its own row, not one per commit.
+          ne(security.scanRuns.scope, 'sweep_commit'),
+        ),
+      )
       .orderBy(desc(security.scanRuns.startedAt))
       .limit(50);
     return reply.send({

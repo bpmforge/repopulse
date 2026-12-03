@@ -96,12 +96,17 @@ export const scanRuns = pgTable(
      * rest forward (reserved for W23's incremental modes); `skipped` read
      * NOTHING because an earlier run at the same commit, with the same tool
      * and data versions, already answered the question — its row says so
-     * instead of leaving the coverage table reading "never ran".
+     * instead of leaving the coverage table reading "never ran";
+     * `sweep_commit` (W25-15) is one commit of a secrets history sweep, a child
+     * of the sweep's own row (`base_run_id`). Run lists skip children: a
+     * 200-commit sweep reads as one run, while each finding keeps the commit it
+     * was raised on.
      */
     scope: text('scope').notNull().default('full'),
     /**
      * The run this one stands on: for `skipped`, the earlier run whose result
-     * it re-states; for `incremental`, the baseline it was a delta against.
+     * it re-states; for `incremental`, the baseline it was a delta against;
+     * for `sweep_commit`, the history sweep it belongs to.
      * Same workspace and repo by construction (the writer looked it up under
      * both), so no foreign key — a run row must stay deletable on its own.
      */
@@ -124,7 +129,10 @@ export const scanRuns = pgTable(
   },
   (t) => [
     index('scan_runs_workspace_repo_idx').on(t.workspaceId, t.repoId),
-    check('scan_runs_scope_check', sql`${t.scope} in ('full', 'incremental', 'skipped')`),
+    check(
+      'scan_runs_scope_check',
+      sql`${t.scope} in ('full', 'incremental', 'skipped', 'sweep_commit')`,
+    ),
     check(
       'scan_runs_status_check',
       sql`${t.status} in ('queued', 'running', 'succeeded', 'failed', 'budget_exceeded')`,

@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { core, read, security, type Database } from '@repopulse/shared';
 import {
@@ -300,7 +300,13 @@ export default async function securityRoutes(
       .select()
       .from(security.scanRuns)
       .where(
-        and(eq(security.scanRuns.workspaceId, workspaceId), eq(security.scanRuns.repoId, repoId)),
+        and(
+          eq(security.scanRuns.workspaceId, workspaceId),
+          eq(security.scanRuns.repoId, repoId),
+          // W25-15: a 200-commit history sweep's per-commit rows could fill
+          // this window and hide every other scanner's latest run.
+          ne(security.scanRuns.scope, 'sweep_commit'),
+        ),
       )
       .orderBy(desc(security.scanRuns.startedAt))
       .limit(500);

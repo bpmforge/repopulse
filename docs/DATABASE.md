@@ -253,6 +253,11 @@ enum('pr_synced','push','schedule','manual'), commit_sha, status enum('queued','
 'done','failed','budget_exceeded'), started_at, finished_at, findings_count int,
 tool_versions jsonb, error text null`. Powers UI status, per-SHA reproducibility, and the
 NFR-13 audit trail. Index `(workspace_id, repo_id, scanner_key, started_at DESC)`.
+`scope` ('full' | 'incremental' | 'skipped' | 'sweep_commit') and `base_run_id` (W23-01).
+A secrets history sweep (W25-15, migration 0085) writes one row for the sweep, whose `error`
+text gives the commit range and count, and one `sweep_commit` child per commit with
+`base_run_id` pointing at it. The children keep each history finding's commit and the "already
+swept" memory; every run list skips them. Rows written before 0085 are left as they were.
 
 **sboms** — `id, workspace_id, repo_id, commit_sha, format text ('cyclonedx'), document
 jsonb, created_at`; unique `(repo_id, commit_sha)`. The one allowed persistence beyond

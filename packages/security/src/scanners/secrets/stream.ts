@@ -243,6 +243,11 @@ export async function scanOneTarget(
   >,
   target: StreamScanTarget,
   trigger: 'pr_synced' | 'push' | 'schedule' | 'manual',
+  /**
+   * W25-15. The history sweep this commit belongs to. Set, the row is a child
+   * (`sweep_commit`) that run lists skip; the sweep's own row speaks for it.
+   */
+  sweepRunId?: number,
 ): Promise<number | null> {
   const pack = loadRulepack();
   const [run] = await deps.db
@@ -258,6 +263,7 @@ export async function scanOneTarget(
       commitSha: target.commitSha,
       trigger,
       status: 'running',
+      ...(sweepRunId !== undefined ? { scope: 'sweep_commit', baseRunId: sweepRunId } : {}),
     })
     .returning();
 
