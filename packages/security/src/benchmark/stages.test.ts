@@ -117,7 +117,14 @@ describe('staged benchmark (W22-10)', () => {
     const files = huntFiles(prep.suites);
     expect(files.length).toBeGreaterThan(0);
     expect(files.every((f) => languageOf(f.file) !== 'other')).toBe(true);
-    expect(huntFiles(prep.suites, 3)).toHaveLength(3 * stageSuites(prep.suites).length);
+    // A cap of 3 takes 3 from each suite, or all of a smaller one (rust-ctf is one file).
+    const per = new Map<string, number>();
+    for (const f of files) per.set(f.suite.manifest.id, (per.get(f.suite.manifest.id) ?? 0) + 1);
+    const want = stageSuites(prep.suites).reduce(
+      (n, s) => n + Math.min(3, per.get(s.manifest.id) ?? 0),
+      0,
+    );
+    expect(huntFiles(prep.suites, 3)).toHaveLength(want);
   });
 });
 
