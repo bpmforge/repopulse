@@ -1,5 +1,6 @@
 import { and, eq, inArray, lte, sql } from 'drizzle-orm';
 import { read, security, type Database } from '@repopulse/shared';
+import { countedOutsideTestsSql } from '../findings/test-code.js';
 
 // The Security sub-score's inputs (W20-09, UX_TODO DSH-73). Here, in the
 // package that owns the score, so the dashboard (apps/api org/health) and the
@@ -97,6 +98,9 @@ export async function securityInputsMany(
         inArray(read.findings.repoId, ids),
         inArray(read.findings.dimension, SECURITY_DIMENSIONS),
         eq(read.findings.experimental, false),
+        // W25-17: test code does not weigh on the score (secrets and
+        // dependencies in tests still do).
+        countedOutsideTestsSql(),
         asOf ? lte(read.findings.firstSeenAt, asOf) : undefined,
       ),
     )

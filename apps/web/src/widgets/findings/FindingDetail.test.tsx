@@ -119,6 +119,21 @@ describe('a shadow finding is labelled in the panel (W18-29)', () => {
   });
 });
 
+// W25-17: a finding in test code says so in the panel.
+describe('a finding in test code is marked in the panel (W25-17)', () => {
+  it('shows the in-tests note', () => {
+    const f = { ...hostile(), evidence: 'e', recommendation: 'r', in_tests: true } as Finding;
+    render(<FindingDetail finding={f} onClose={vi.fn()} invalidate={[]} />);
+    expect(screen.getByTestId('finding-tests-note')).toHaveTextContent('In test code');
+    expect(screen.getByTestId('tests-badge')).toHaveTextContent('in tests');
+  });
+
+  it('a finding outside tests carries no note', () => {
+    render(<FindingDetail finding={hostile()} onClose={vi.fn()} invalidate={[]} />);
+    expect(screen.queryByTestId('finding-tests-note')).toBeNull();
+  });
+});
+
 // W21-01 (tour item 12): a model-raised finding confirmed by the second-model
 // verify pass (W6-05) said nothing about it in the panel — "verified by
 // <model>" reads the AI triage of RULE findings, which this pass is not — while

@@ -34,6 +34,7 @@ import { AiSuggestions } from './AiSuggestions.js';
 import { FindingSeverityBadge } from './FindingSeverity.js';
 import { RulePrecisionSummary } from '../trust/RulePrecision.js';
 import { SHADOW_EXPLAINER, ShadowBadge } from './ShadowBadge.js';
+import { TEST_CODE_EXPLAINER, TestCodeBadge } from './TestCodeBadge.js';
 import { DependencyWhy } from './DependencyWhy.js';
 import { VexForm } from './VexForm.js';
 import { ExternalTicket } from './ExternalTicket.js';
@@ -270,6 +271,17 @@ export function FindingDetail({
           >
             <ShadowBadge />
             <span>{SHADOW_EXPLAINER}</span>
+          </p>
+        ) : null}
+        {/* W25-17: where it is, said in the panel too. */}
+        {finding.in_tests ? (
+          <p
+            className="flex flex-wrap items-center gap-2 rounded-sm border border-fg-faint px-3 py-2 text-sm text-fg-muted"
+            data-testid="finding-tests-note"
+            role="note"
+          >
+            <TestCodeBadge />
+            <span>{TEST_CODE_EXPLAINER}</span>
           </p>
         ) : null}
       </section>

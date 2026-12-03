@@ -1,6 +1,7 @@
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { core, read, security, type Database } from '@repopulse/shared';
+import { countedOutsideTestsSql } from '@repopulse/insights';
 import { sendProblem } from '../../lib/problem.js';
 import { stateOf } from '../security/index.js';
 import { readWorkspaceSettings } from '../../lib/workspace-settings.js';
@@ -112,6 +113,8 @@ export default async function codeHealthRoutes(
           eq(read.findings.repoId, repoId),
           inArray(read.findings.dimension, ['code_health', 'logging']),
           inArray(read.findings.status, ['open', 'confirmed']),
+          // W25-17: complexity and duplication in test code do not count.
+          countedOutsideTestsSql(),
         ),
       )
       .orderBy(desc(read.findings.severity))
@@ -209,6 +212,7 @@ export default async function codeHealthRoutes(
           eq(read.findings.workspaceId, workspaceId),
           inArray(read.findings.dimension, ['code_health', 'logging']),
           inArray(read.findings.status, ['open', 'confirmed']),
+          countedOutsideTestsSql(),
         ),
       );
 

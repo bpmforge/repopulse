@@ -8,6 +8,7 @@ import {
   isNotNull,
   isNull,
   lt,
+  not,
   or,
   sql,
   type SQL,
@@ -25,7 +26,14 @@ import {
 import { alias } from 'drizzle-orm/pg-core';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { auditLog, core, facts, read, security, type Database } from '@repopulse/shared';
-import { canTransition, falsePositiveRate, type FindingStatus } from '@repopulse/insights';
+import {
+  canTransition,
+  falsePositiveRate,
+  findingInTests,
+  hiddenAsTestCodeSql,
+  inTestsSql,
+  type FindingStatus,
+} from '@repopulse/insights';
 import { blobUrl, webBaseUrl, type ForgeKind } from '@repopulse/forge';
 import { sendProblem } from '../../lib/problem.js';
 import { actorLoginFor } from '../../lib/actor.js';
@@ -426,6 +434,9 @@ function toFinding(r: FindingRow) {
     risk_band: r.riskBand,
     risk_factors: r.riskFactors,
     experimental: r.experimental,
+    // W25-17: the file is test code. Code-quality findings there are left out
+    // of the default list, counts and score; secrets and dependency ones stay.
+    in_tests: findingInTests(r.file),
     // W18-24. Set when ANOTHER tool raised this finding (a SARIF upload or a
     // GitHub code-scanning alert), so the UI can say whose opinion it is.
     // Null for every finding RepoPulse produced itself.
@@ -703,6 +714,12 @@ interface ListQuery {
   risk_band?: string;
   rule_id?: string;
   experimental?: string;
+  /**
+   * W25-17: 'exclude' (default) | 'include' | 'only' — findings in test code.
+   * Exclude holds back test-code findings except secrets and dependencies;
+   * only lists every finding in test code, those included.
+   */
+  tests?: string;
   /** W20-13 (FND-20): free text over title, file, CVE id, rule id. */
   q?: string;
   /** W20-13 (FND-46): the findings of one attack chain. */
@@ -895,12 +912,33 @@ export function listFilters(db: Database, workspaceId: number, q: ListQuery) {
   // unproven rule's guess with the same weight as a proven one. Excluded by
   // default; the explorer's facet asks for them by name, and the response
   // counts what was held back so the screen can say so instead of hiding it.
+  //
+  // TEST CODE THE SAME WAY (W25-17): held back by default, counted in
+  // `tests_hidden`, one filter away. Applied before the shadow facet so each
+  // "hidden" count is measured against the other facet as the list applies it.
+  const testsMode = q.tests === 'include' || q.tests === 'only' ? q.tests : 'exclude';
+  const withoutTestsFacet = [...filters];
+  if (testsMode === 'exclude') filters.push(not(hiddenAsTestCodeSql()));
+  if (testsMode === 'only') filters.push(inTestsSql());
+
   const experimentalMode =
     q.experimental === 'include' || q.experimental === 'only' ? q.experimental : 'exclude';
   const withoutShadowFacet = [...filters];
-  if (experimentalMode === 'exclude') filters.push(eq(read.findings.experimental, false));
-  if (experimentalMode === 'only') filters.push(eq(read.findings.experimental, true));
-  return { filters, withoutShadowFacet, experimentalMode };
+  if (experimentalMode === 'exclude') {
+    filters.push(eq(read.findings.experimental, false));
+    withoutTestsFacet.push(eq(read.findings.experimental, false));
+  }
+  if (experimentalMode === 'only') {
+    filters.push(eq(read.findings.experimental, true));
+    withoutTestsFacet.push(eq(read.findings.experimental, true));
+  }
+  return {
+    filters,
+    withoutShadowFacet,
+    experimentalMode,
+    withoutTestsFacet,
+    testsMode,
+  };
 }
 
 export default async function findingsRoutes(
@@ -971,6 +1009,8 @@ export default async function findingsRoutes(
       filters: built,
       withoutShadowFacet,
       experimentalMode,
+      withoutTestsFacet,
+      testsMode,
     } = listFilters(db, workspaceId, request.query);
     const q = request.query;
     const filters = [...built];
@@ -1044,6 +1084,15 @@ export default async function findingsRoutes(
         .where(and(...withoutShadowFacet, eq(read.findings.experimental, true)));
       shadowHidden = hidden?.n ?? 0;
     }
+    // W25-17: the same for test code. Null when not held back.
+    let testsHidden: number | null = null;
+    if (testsMode === 'exclude') {
+      const [hidden] = await db
+        .select({ n: sql<number>`count(*)::int` })
+        .from(read.findings)
+        .where(and(...withoutTestsFacet, hiddenAsTestCodeSql()));
+      testsHidden = hidden?.n ?? 0;
+    }
 
     // How many findings match, across every page (W20-03, UX_TODO FND-10).
     // The triage queue holds one page and called it the whole queue; "50 of
@@ -1064,6 +1113,8 @@ export default async function findingsRoutes(
       total: matching?.n ?? 0,
       experimental: experimentalMode,
       shadow_hidden: shadowHidden,
+      tests: testsMode,
+      tests_hidden: testsHidden,
     });
   });
 

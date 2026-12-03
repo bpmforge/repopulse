@@ -430,6 +430,7 @@ const FILTER_WORDS: Record<string, string> = {
   in_chain: 'In an attack chain',
   rule_id: 'Rule',
   experimental: 'Rules in trial',
+  tests: 'Test code',
   sort: 'Sorted by',
   q: 'Search',
   kev: 'Known exploited only',

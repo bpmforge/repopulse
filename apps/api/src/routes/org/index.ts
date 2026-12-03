@@ -3,7 +3,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { core, facts, plans, read, security, type Database } from '@repopulse/shared';
-import { buildPulse, computeMetricTrend } from '@repopulse/insights';
+import { buildPulse, computeMetricTrend, countedOutsideTestsSql } from '@repopulse/insights';
 import { computeAiGovernance, computeRangeHeadline, rangeBounds } from '@repopulse/metrics';
 import { healthBand } from '@repopulse/shared/health-band';
 import { sendProblem } from '../../lib/problem.js';
@@ -540,6 +540,8 @@ export default async function orgRoutes(
             repoIds.length > 0 ? inArray(read.findings.repoId, repoIds) : undefined,
             // W20-20 (UX_TODO DSH-77): rules in trial are not headline findings.
             eq(read.findings.experimental, false),
+            // W25-17: nor is test code (secrets and dependencies excepted).
+            countedOutsideTestsSql(),
           ),
         );
 

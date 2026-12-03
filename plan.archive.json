@@ -15348,6 +15348,41 @@
         "Claimed 2026-12-03 (W30 build thread). Design: per-commit rows stay in scan_runs because they carry each history finding's commit (forge links point at the code as it was, which matters most for a secret deleted later) and the 'already swept' memory. They become children (scope 'sweep_commit', base_run_id = the sweep's row) and every run list skips them; the sweep writes one parent row with the range and count.",
         "Done 2026-12-03: one parent scan_runs row per sweep (commit range and count in its message, newest scanned commit, partial when commits are deferred or failed, failed when every commit failed); per-commit rows kept as scope 'sweep_commit' children (base_run_id) so findings keep their commit; GET /repos/:id/scan-runs, /scanners/runs, the repo coverage table and the inbox skip children; scan-runs rolls children's new/closed counts into the sweep. Migration 0085 widens scan_runs_scope_check; existing rows untouched."
       ]
+    },
+    {
+      "id": "W25-17",
+      "title": "Findings in test code are marked 'in tests', left out of the default view, counts and health score, one filter away",
+      "phase": 25,
+      "module": "web",
+      "stories": [],
+      "write_scope": [
+        "apps/api/src/routes/findings",
+        "apps/web/src/widgets/findings",
+        "packages/insights/src",
+        "docs/STATUS.md",
+        "plan.json",
+        "apps/api/src/routes/security",
+        "apps/api/src/routes/org",
+        "apps/api/src/routes/code-health",
+        "apps/web/src/routes/findings",
+        "apps/web/src/routes/views"
+      ],
+      "depends_on": [
+        "W25-16"
+      ],
+      "acceptance": [
+        "A finding whose file is test code (code-kind.ts) carries an 'in tests' mark in the API and the UI",
+        "The default Findings view, the repository counts and the health score leave test-code findings out; one filter shows them",
+        "Code health complexity and duplication in test code do not count toward a repository's score",
+        "Secrets and dependency findings in test code are never hidden by default"
+      ],
+      "points": 3,
+      "status": "done",
+      "notes": [
+        "2026-11-06 new build on the Mac: gin 106 of 159 open findings with a file are in test code (all code health); outline 1,802 of 4,184.",
+        "2026-12-01 W30 build thread (Brad: 'do what you recommend', fold order from the review thread): checked before closing and NOT built: no 'in tests' mark exists in the API or UI (W25-16 only stopped model time on test code). Kept todo and carried forward into W30; scheduled next to W30-14, which adds the one shared non-production path rule it needs.",
+        "Done 2026-12-03: packages/insights findings/test-code.ts (findingInTests, findingHiddenAsTestCode, inTestsSql, hiddenAsTestCodeSql, countedOutsideTestsSql) on the shared TEST_PATH_PATTERN. GET /findings default tests=exclude (code-quality findings in tests held back, counted in tests_hidden), include, only; every finding carries in_tests. Health score (FINDINGS metric, security inputs), org overview open counts, the security rollup and repo tab counts, and code-health totals leave them out. Secrets and dependency findings are never held back. UI: 'in tests' badge in the list and panel, a Test code filter, and a 'N findings in test code ... not listed. Show them' note. Complexity/duplication in tests were already not raised since W27-01."
+      ]
     }
   ]
 }
