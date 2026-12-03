@@ -95,7 +95,17 @@ const describeIfEngine = tool ? describe : describe.skip;
 function runPack(target: string) {
   const r = spawnSync(
     tool!.bin,
-    ['scan', '--config', PACK, '--json', '--quiet', '--metrics=off', target],
+    // Semgrep only: Opengrep 1.25 rejects --metrics and prints nothing (Mac gate,
+    // 2026-12-03), like engines.ts.
+    [
+      'scan',
+      '--config',
+      PACK,
+      '--json',
+      '--quiet',
+      ...(tool!.name === 'semgrep' ? ['--metrics=off', '--disable-version-check'] : []),
+      target,
+    ],
     {
       encoding: 'utf8',
       maxBuffer: 64 * 1024 * 1024,
