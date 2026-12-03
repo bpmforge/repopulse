@@ -705,6 +705,24 @@ describeIfLiveInfra('CI pull: PR findings API + read-only CI token (W18-18)', ()
     expect(got).toHaveLength(4);
   });
 
+  it('W27-35: says how many shadow findings it left out and the worst, null when included', async () => {
+    const res = await get(findingsUrl(repoA), { token });
+    const body = res.json() as {
+      items: { experimental: boolean }[];
+      shadow_uncounted: {
+        count: number;
+        highest_severity: number | null;
+        highest_severity_label: string | null;
+      } | null;
+    };
+    expect(body.items.some((i) => i.experimental)).toBe(false);
+    expect(body.shadow_uncounted?.count).toBe(1);
+    expect(body.shadow_uncounted?.highest_severity).not.toBeNull();
+    expect(body.shadow_uncounted?.highest_severity_label).toEqual(expect.any(String));
+    const withShadow = await get(findingsUrl(repoA, 'include_experimental=true'), { token });
+    expect((withShadow.json() as { shadow_uncounted: unknown }).shadow_uncounted).toBeNull();
+  });
+
   it('W27-36: an AI review finding counts for CI only once a second model confirmed it', async () => {
     const [ar] = await db
       .insert(read.analysisRuns)

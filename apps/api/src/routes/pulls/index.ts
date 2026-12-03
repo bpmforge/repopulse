@@ -111,6 +111,14 @@ const response = z.object({
   }),
   items: z.array(item),
   next_cursor: z.string().nullable(),
+  // W27-35: shadow-rule findings left out of `items`; null when included.
+  shadow_uncounted: z
+    .object({
+      count: z.number().int(),
+      highest_severity: z.number().int().nullable(),
+      highest_severity_label: z.string().nullable(),
+    })
+    .nullable(),
 });
 
 /**

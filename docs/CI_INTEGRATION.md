@@ -79,9 +79,9 @@ RepoPulse distribution.
 | `--repo ID` / `--pr N` | RepoPulse repository id; PR number (GitLab: the MR **iid**) |
 | `--fail-on LEVEL` | fail when a new finding is at or above `critical`, `high` (default), `medium`, `low`, `info`; `none` disables |
 | `--max-new N` | fail when more than N new findings remain |
-| `--include-experimental` | also count findings from rules still in shadow mode (excluded by default) |
+| `--include-experimental` | also count findings from rules still in shadow mode (excluded by default; when some are left out, the summary says how many and the worst, and the exit code is unchanged) |
 | `--include-unconfirmed-ai` | also count findings an AI review raised that no second model has confirmed (excluded by default; the pull request page lists them, labelled) |
-| `--sha SHA` | the PR head commit this pipeline tests; RepoPulse must have scanned exactly this commit |
+| `--sha SHA` | the PR head commit this pipeline tests; RepoPulse must have scanned exactly this commit. A unique prefix of 7 or more hex characters (`git rev-parse --short`) is enough; a mismatch prints both full ids |
 | `--wait SECONDS` | poll (every 15 s at most) until every PR scanner has finished on that commit — and, on a PR's first pipeline, until RepoPulse has ingested the PR at all |
 | `--allow-unscanned` | do not fail when the head has not been scanned yet |
 | `--sarif PATH` / `--markdown PATH` / `--json PATH` | write SARIF 2.1.0, a markdown summary, the raw findings |
@@ -298,11 +298,13 @@ curl -fsS -H "Authorization: Bearer $REPOPULSE_TOKEN" \
   "$REPOPULSE_SERVER/api/v1/repos/7/pulls/42/findings?new=true&limit=100"
 ```
 
-The response is `{pull, head, items, next_cursor}`. Each item carries `severity`
+The response is `{pull, head, items, next_cursor, shadow_uncounted}`. Each item carries `severity`
 (1–5) and `severity_label`, `confidence`, `dimension`, `rule_id`, `file`,
 `line_start`/`line_end`, `title`, `evidence`, `suggested_fix`, `experimental`,
 `introduced_by_pr` and `seen_at_head`. Follow `next_cursor` until it is `null`. Add
-`include_experimental=true` to include shadow-mode rules. With `new=false`, the
+`include_experimental=true` to include shadow-mode rules. Without it,
+`shadow_uncounted` is `{count, highest_severity, highest_severity_label}` for the
+shadow-rule findings left out (across every page); with it, `null`. With `new=false`, the
 response also includes pre-existing findings in files the PR touches. The full
 contract is in API_DESIGN.md "CI pull", and the live schema is served at
 `/api/v1/openapi.json`.

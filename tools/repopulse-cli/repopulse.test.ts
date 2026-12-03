@@ -6,7 +6,9 @@ import {
   main,
   parseArgs,
   PR_NOT_SYNCED_PROBLEM,
+  sameCommit,
   sarifLevel,
+  shadowNote,
   toMarkdown,
   toSarif,
   UsageError,
@@ -174,10 +176,47 @@ describe('evaluate — the thresholds', () => {
     ).toBe(EXIT.THRESHOLD);
   });
 
-  it('is NOT READY when RepoPulse holds a different head than --sha', () => {
-    const v = evaluate(result([], { head: 'old0000' }), config(['--sha', 'new1111']));
+  it('is NOT READY when RepoPulse holds a different head than --sha, naming both in full', () => {
+    const stored = 'bedd5f7aa11c0ffee0000000000000000000abcd';
+    const v = evaluate(result([], { head: stored }), config(['--sha', 'bedd5f8']));
     expect(v.exitCode).toBe(EXIT.NOT_READY);
-    expect(v.reasons[0]).toMatch(/has head old0000, not new1111/);
+    expect(v.reasons[0]).toBe(`RepoPulse has head ${stored}, not bedd5f8, for this PR`);
+  });
+
+  it('W27-35: a unique prefix of the stored head passes the head test', () => {
+    const stored = 'bedd5f7aa11c0ffee0000000000000000000abcd';
+    expect(evaluate(result([], { head: stored }), config(['--sha', 'bedd5f7'])).exitCode).toBe(
+      EXIT.PASS,
+    );
+    expect(evaluate(result([], { head: stored }), config(['--sha', 'BEDD5F7AA11'])).exitCode).toBe(
+      EXIT.PASS,
+    );
+    expect(sameCommit(stored, 'bedd5f')).toBe(false); // under 7: not a prefix git prints
+    expect(sameCommit(stored, stored)).toBe(true);
+  });
+});
+
+describe('uncounted shadow findings (W27-35)', () => {
+  const shadow = (count: number, label: string | null) => ({
+    ...result([]),
+    shadow_uncounted: { count, highest_severity: label ? 4 : null, highest_severity_label: label },
+  });
+
+  it('says how many, the worst, and how to count them', () => {
+    expect(shadowNote(shadow(1, 'high'))).toBe(
+      'Not counted: 1 finding from rules still in shadow (highest: high). Add --include-experimental to count them.',
+    );
+    const md = toMarkdown(shadow(2, 'high'), evaluate(shadow(2, 'high'), config()), config());
+    expect(md).toContain('Not counted: 2 findings from rules still in shadow (highest: high).');
+  });
+
+  it('leaves the exit code alone, and says nothing when there are none', () => {
+    expect(evaluate(shadow(3, 'critical'), config()).exitCode).toBe(EXIT.PASS);
+    expect(shadowNote(shadow(0, null))).toBeNull();
+    expect(shadowNote(result([]))).toBeNull();
+    expect(toMarkdown(result([]), evaluate(result([]), config()), config())).not.toContain(
+      'Not counted',
+    );
   });
 });
 
