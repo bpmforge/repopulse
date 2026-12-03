@@ -162,6 +162,19 @@ describe('OWASP answer key helpers', () => {
   });
 });
 
+describe('third-party packs in the benchmark (W22-07)', () => {
+  it('are left out by default and added, shadow ids and all, only on request', () => {
+    const ours = yamlPacks();
+    const all = yamlPacks({ thirdParty: true });
+    expect(ours.rules.has('raptor-double-free')).toBe(false);
+    expect(all.rules.get('raptor-double-free')).toBe('sast');
+    expect(all.files.length).toBeGreaterThan(ours.files.length);
+    // Our own rules keep the dimension their pack gives them.
+    for (const [id, dim] of ours.rules) expect(all.rules.get(id), id).toBe(dim);
+    expect(all.files.some((f) => f.includes('/gitleaks/'))).toBe(false);
+  });
+});
+
 describe('fast lane engine', () => {
   it('numbers whole-file patch lines the way the secrets scanner reads a diff', () => {
     const lines = addedLines(wholeFilePatch('a\nb\nc\n'));
