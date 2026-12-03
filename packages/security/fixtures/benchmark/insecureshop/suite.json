@@ -1,0 +1,168 @@
+{
+  "id": "insecureshop",
+  "title": "InsecureShop (pinned Kotlin files)",
+  "description": "Optiv's InsecureShop (Android, Kotlin): hard-coded credentials, a password in logcat and in plaintext preferences, an SSL error handler that always proceeds, web views with universal file access loading intent URLs, intent redirection, credentials in an implicit broadcast and an exported provider, and a copy to external storage, labelled by hand from the app's documented challenges. Other findings in these files are ignored. MIT, fetched and hash-pinned with the other app suites: run bench:prepare-pinned insecureshop.",
+  "source": {
+    "kind": "fetched",
+    "repository": "https://github.com/optiv/InsecureShop",
+    "commit": "b7db35458d67c0c5dde19c77c3cbce80adc2ab13",
+    "licence": "MIT (Optiv Security); fetched at prep time into a gitignored cache",
+    "notes": "Committed here: the commit, the selected file paths and their SHA-256 digests, and hand-written labels. No upstream source."
+  },
+  "unlabelled": "ignore",
+  "lane": "static",
+  "trees": [
+    {
+      "id": "src",
+      "path": ".cache/src"
+    }
+  ],
+  "labels": [
+    {
+      "id": "hardcoded-credentials",
+      "tree": "src",
+      "file": "InsecureShop-android/app/src/main/java/com/insecureshop/util/Util.kt",
+      "lines": [14, 14],
+      "dimension": "secrets",
+      "expect": "finding",
+      "note": "CWE-798: the shop user password hard-coded."
+    },
+    {
+      "id": "log-password",
+      "tree": "src",
+      "file": "InsecureShop-android/app/src/main/java/com/insecureshop/LoginActivity.kt",
+      "lines": [40, 40],
+      "dimension": "logging",
+      "expect": "finding",
+      "note": "CWE-532: the password written to logcat."
+    },
+    {
+      "id": "prefs-plaintext-password",
+      "tree": "src",
+      "file": "InsecureShop-android/app/src/main/java/com/insecureshop/util/Prefs.kt",
+      "lines": [32, 35],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-312: password kept in plaintext SharedPreferences."
+    },
+    {
+      "id": "ssl-error-proceed",
+      "tree": "src",
+      "file": "InsecureShop-android/app/src/main/java/com/insecureshop/util/CustomWebViewClient.kt",
+      "lines": [10, 11],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-295: onReceivedSslError always proceeds."
+    },
+    {
+      "id": "webview-file-access-private",
+      "tree": "src",
+      "file": "InsecureShop-android/app/src/main/java/com/insecureshop/PrivateActivity.kt",
+      "lines": [28, 34],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-749: universal file access on, then loads a URL from an intent extra."
+    },
+    {
+      "id": "webview-file-access-2",
+      "tree": "src",
+      "file": "InsecureShop-android/app/src/main/java/com/insecureshop/WebView2Activity.kt",
+      "lines": [33, 40],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-749: universal file access on, then loads a URL from the intent."
+    },
+    {
+      "id": "webview-open-redirect",
+      "tree": "src",
+      "file": "InsecureShop-android/app/src/main/java/com/insecureshop/WebViewActivity.kt",
+      "lines": [35, 45],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-601/939: deep-link url parameter loaded (endsWith host check is bypassable)."
+    },
+    {
+      "id": "intent-redirection",
+      "tree": "src",
+      "file": "InsecureShop-android/app/src/main/java/com/insecureshop/WebView2Activity.kt",
+      "lines": [21, 23],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-926: a nested Intent from an exported activity started as-is."
+    },
+    {
+      "id": "broadcast-credentials",
+      "tree": "src",
+      "file": "InsecureShop-android/app/src/main/java/com/insecureshop/AboutUsActivity.kt",
+      "lines": [32, 35],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-927: credentials sent in an implicit broadcast any app can receive."
+    },
+    {
+      "id": "provider-credentials",
+      "tree": "src",
+      "file": "InsecureShop-android/app/src/main/java/com/insecureshop/contentProvider/InsecureShopProvider.kt",
+      "lines": [33, 34],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-200: exported content provider returns the stored credentials."
+    },
+    {
+      "id": "external-storage-copy",
+      "tree": "src",
+      "file": "InsecureShop-android/app/src/main/java/com/insecureshop/ChooserActivity.kt",
+      "lines": [31, 37],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-22/276: attacker-chosen file copied to shared external storage under its own name."
+    }
+  ],
+  "pinned": {
+    "rawUrl": "https://raw.githubusercontent.com/optiv/InsecureShop/{commit}/{path}",
+    "commit": "b7db35458d67c0c5dde19c77c3cbce80adc2ab13",
+    "tree": "src",
+    "files": [
+      {
+        "path": "InsecureShop-android/app/src/main/java/com/insecureshop/AboutUsActivity.kt",
+        "sha256": "caf4cdba40f824697faa8f8b7962c49ac12a996f657dc42b01f6e71b4960811c"
+      },
+      {
+        "path": "InsecureShop-android/app/src/main/java/com/insecureshop/ChooserActivity.kt",
+        "sha256": "dae7c1edd7b52c4ff712706395fb9cc8000c22ceaf0a305465505e2c68c13f93"
+      },
+      {
+        "path": "InsecureShop-android/app/src/main/java/com/insecureshop/LoginActivity.kt",
+        "sha256": "f4cb6fc8c23aaabd3421bfa72b43a2a3b066f9e8c22f1515028b5b526cc9c0cc"
+      },
+      {
+        "path": "InsecureShop-android/app/src/main/java/com/insecureshop/PrivateActivity.kt",
+        "sha256": "fac5fe1332c26ee487663cf8a3a71443a4aee7abf0acd2dead585046026ec462"
+      },
+      {
+        "path": "InsecureShop-android/app/src/main/java/com/insecureshop/WebView2Activity.kt",
+        "sha256": "253bc928d388a6f976f33d1ba42ce8f92ff10b162b5f1f8e86c2529257aa3527"
+      },
+      {
+        "path": "InsecureShop-android/app/src/main/java/com/insecureshop/WebViewActivity.kt",
+        "sha256": "f606f94a6cd270893d6ee19d0f5edcd4878085e82c33f10fe972c859a4a09b00"
+      },
+      {
+        "path": "InsecureShop-android/app/src/main/java/com/insecureshop/contentProvider/InsecureShopProvider.kt",
+        "sha256": "74c59dc1407be1966cd5fdf6fc68440a3e21da8475e5dd06c5fe09622292d28c"
+      },
+      {
+        "path": "InsecureShop-android/app/src/main/java/com/insecureshop/util/CustomWebViewClient.kt",
+        "sha256": "944494f3c3d7f8f0814bf4b798efce6c42a502eaa194ad50b155328e0d5ebb3e"
+      },
+      {
+        "path": "InsecureShop-android/app/src/main/java/com/insecureshop/util/Prefs.kt",
+        "sha256": "99c763ec9bcc98b649d9704650fe90457735bdb9e93a1d92aa14df03f051f80c"
+      },
+      {
+        "path": "InsecureShop-android/app/src/main/java/com/insecureshop/util/Util.kt",
+        "sha256": "783b7deb579d3ff7e8667f9b024be61f2d55252b745e8ba640166bc0e4b3e1f3"
+      }
+    ]
+  }
+}

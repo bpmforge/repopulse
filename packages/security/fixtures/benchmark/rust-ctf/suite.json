@@ -1,0 +1,114 @@
+{
+  "id": "rust-ctf",
+  "title": "Parity AppSec CTF playground (pinned Rust file)",
+  "description": "Parity's AppSec capture-the-flag web app (Rust, Actix, tokio-postgres): path traversal on read, write and copy, a one-byte salt with a single SHA-256 round for passwords, a session id rebuilt from stable user data, and a session cookie without Secure or HttpOnly, labelled by hand from the four CTF tasks, plus two parameterized queries that must stay quiet. Other findings are ignored. Covers web-app Rust only; memory-unsafe Rust (unsafe blocks, raw pointers) has no third-party vulnerable sample here yet. No licence upstream, so fetched and hash-pinned, never vendored: run bench:prepare-pinned rust-ctf.",
+  "source": {
+    "kind": "fetched",
+    "repository": "https://github.com/poppyseedDev/appsec_ctf_playground",
+    "commit": "75be35873aee47923e4008ec6a5e69617353b587",
+    "licence": "None stated upstream (all rights reserved by default); fetched at prep time into a gitignored cache, never vendored",
+    "notes": "Committed here: the commit, the selected file paths and their SHA-256 digests, and hand-written labels. No upstream source."
+  },
+  "unlabelled": "ignore",
+  "lane": "static",
+  "trees": [
+    {
+      "id": "src",
+      "path": ".cache/src"
+    }
+  ],
+  "labels": [
+    {
+      "id": "path-read",
+      "tree": "src",
+      "file": "src/main.rs",
+      "lines": [410, 414],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-22: imgPath query parameter joined to static/ and read back."
+    },
+    {
+      "id": "path-write",
+      "tree": "src",
+      "file": "src/main.rs",
+      "lines": [371, 372],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-22: username joined into the path of a written file."
+    },
+    {
+      "id": "path-copy",
+      "tree": "src",
+      "file": "src/main.rs",
+      "lines": [114, 114],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-22: username joined into the destination of a copy at signup."
+    },
+    {
+      "id": "one-byte-salt",
+      "tree": "src",
+      "file": "src/main.rs",
+      "lines": [49, 51],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-760: password salt is a single random byte."
+    },
+    {
+      "id": "fast-password-hash",
+      "tree": "src",
+      "file": "src/main.rs",
+      "lines": [55, 58],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-916: one round of SHA-256 for password storage."
+    },
+    {
+      "id": "predictable-session-id",
+      "tree": "src",
+      "file": "src/main.rs",
+      "lines": [158, 162],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-330: session id is user id + username + an unsalted-in-effect hash of the password, so it never changes and can be rebuilt."
+    },
+    {
+      "id": "insecure-session-cookie",
+      "tree": "src",
+      "file": "src/main.rs",
+      "lines": [193, 197],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-614/1004: session cookie set with secure(false) and http_only(false)."
+    },
+    {
+      "id": "parameterized-select",
+      "tree": "src",
+      "file": "src/main.rs",
+      "lines": [89, 93],
+      "dimension": "sast",
+      "expect": "none",
+      "note": "Safe: username bound as $1."
+    },
+    {
+      "id": "parameterized-update",
+      "tree": "src",
+      "file": "src/main.rs",
+      "lines": [355, 358],
+      "dimension": "sast",
+      "expect": "none",
+      "note": "Safe: all values bound as parameters."
+    }
+  ],
+  "pinned": {
+    "rawUrl": "https://raw.githubusercontent.com/poppyseedDev/appsec_ctf_playground/{commit}/{path}",
+    "commit": "75be35873aee47923e4008ec6a5e69617353b587",
+    "tree": "src",
+    "files": [
+      {
+        "path": "src/main.rs",
+        "sha256": "d6d8d011c5c40b3e4fb71ec182115e9554212c8f42b1d115930a0bf6bd9744f7"
+      }
+    ]
+  }
+}

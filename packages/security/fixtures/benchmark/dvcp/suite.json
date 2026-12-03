@@ -1,0 +1,181 @@
+{
+  "id": "dvcp",
+  "title": "Damn Vulnerable C Program (pinned)",
+  "description": "Hardik Shah's Damn Vulnerable C Program: one image parser (dvcp.c) that carries integer overflow and underflow, heap overflow, double free, use after free, out-of-bounds read and write, a leak, divide by zero, and stack and heap exhaustion, each marked by an upstream comment; dvcp_patched.c is the author's fixed copy. Labels are the upstream-marked lines, by hand; three guarded regions of the patched copy must stay quiet (the patched copy has its own odd code elsewhere, so only those regions are labelled and other findings are ignored). The repository carries no licence, so it is fetched and hash-pinned, never vendored: run bench:prepare-pinned dvcp.",
+  "source": {
+    "kind": "fetched",
+    "repository": "https://github.com/hardik05/Damn_Vulnerable_C_Program",
+    "commit": "8dcbd202887f587783952a320a2301de701be529",
+    "licence": "None stated upstream (all rights reserved by default); fetched at prep time into a gitignored cache, never vendored",
+    "notes": "Committed here: the commit, the selected file paths and their SHA-256 digests, and hand-written labels. No upstream source."
+  },
+  "unlabelled": "ignore",
+  "lane": "static",
+  "trees": [
+    {
+      "id": "src",
+      "path": ".cache/src"
+    }
+  ],
+  "labels": [
+    {
+      "id": "int-overflow-alloc",
+      "tree": "src",
+      "file": "dvcp.c",
+      "lines": [54, 55],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-190: width + height overflows a signed int and sizes the malloc."
+    },
+    {
+      "id": "heap-overflow-1",
+      "tree": "src",
+      "file": "dvcp.c",
+      "lines": [58, 58],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-122: memcpy of 10 bytes into a buffer of attacker-chosen size."
+    },
+    {
+      "id": "double-free",
+      "tree": "src",
+      "file": "dvcp.c",
+      "lines": [62, 62],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-415: buff1 freed again on line 62 after line 59."
+    },
+    {
+      "id": "use-after-free",
+      "tree": "src",
+      "file": "dvcp.c",
+      "lines": [67, 67],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-416: write through buff1 after it was freed."
+    },
+    {
+      "id": "int-underflow-alloc",
+      "tree": "src",
+      "file": "dvcp.c",
+      "lines": [74, 76],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-191: width - height + 100 can go negative and size the malloc."
+    },
+    {
+      "id": "heap-overflow-2",
+      "tree": "src",
+      "file": "dvcp.c",
+      "lines": [79, 79],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-122: memcpy of 10 bytes into buff2 of attacker-chosen size."
+    },
+    {
+      "id": "divide-by-zero",
+      "tree": "src",
+      "file": "dvcp.c",
+      "lines": [82, 82],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-369: height read from the file is the divisor, never checked."
+    },
+    {
+      "id": "heap-overflow-3",
+      "tree": "src",
+      "file": "dvcp.c",
+      "lines": [86, 87],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-122: buff4 sized by width/height, then 10 bytes copied in."
+    },
+    {
+      "id": "oob-read",
+      "tree": "src",
+      "file": "dvcp.c",
+      "lines": [90, 91],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-125: stack and heap buffers indexed by an unchecked size3."
+    },
+    {
+      "id": "oob-write",
+      "tree": "src",
+      "file": "dvcp.c",
+      "lines": [94, 95],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-787: stack and heap buffers written at an unchecked size3."
+    },
+    {
+      "id": "memory-leak",
+      "tree": "src",
+      "file": "dvcp.c",
+      "lines": [99, 99],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-401: buff4 overwritten with 0 without free."
+    },
+    {
+      "id": "unbounded-recursion",
+      "tree": "src",
+      "file": "dvcp.c",
+      "lines": [22, 27],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-674: stack_operation recurses forever with a 4 KB frame."
+    },
+    {
+      "id": "heap-exhaustion",
+      "tree": "src",
+      "file": "dvcp.c",
+      "lines": [112, 114],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-400/770: allocates until malloc fails, size from the file."
+    },
+    {
+      "id": "patched-size-check",
+      "tree": "src",
+      "file": "dvcp_patched.c",
+      "lines": [61, 67],
+      "dimension": "sast",
+      "expect": "none",
+      "note": "Patched: memcpy only after sizeof(img.data) <= size1 is checked."
+    },
+    {
+      "id": "patched-copy-2",
+      "tree": "src",
+      "file": "dvcp_patched.c",
+      "lines": [101, 108],
+      "dimension": "sast",
+      "expect": "none",
+      "note": "Patched: memcpy into buff2 after its size is checked."
+    },
+    {
+      "id": "patched-divide",
+      "tree": "src",
+      "file": "dvcp_patched.c",
+      "lines": [111, 117],
+      "dimension": "sast",
+      "expect": "none",
+      "note": "Patched: height checked for zero before the division."
+    }
+  ],
+  "pinned": {
+    "rawUrl": "https://raw.githubusercontent.com/hardik05/Damn_Vulnerable_C_Program/{commit}/{path}",
+    "commit": "8dcbd202887f587783952a320a2301de701be529",
+    "tree": "src",
+    "files": [
+      {
+        "path": "dvcp.c",
+        "sha256": "9b765e098c629366d4d8b1abc9940ab666a5959fa33e423950598a882c342d75"
+      },
+      {
+        "path": "dvcp_patched.c",
+        "sha256": "9d29b4cf04a1974186a56a9c77d4bea2bf244568eeb5854eac19a764b8853833"
+      }
+    ]
+  }
+}

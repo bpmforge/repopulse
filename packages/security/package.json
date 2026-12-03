@@ -15,6 +15,7 @@
     "bench:stages": "node --import tsx src/benchmark/stages-cli.ts",
     "bench:prepare-owasp": "node --import tsx src/benchmark/prepare-owasp.ts",
     "bench:prepare-juliet": "node --import tsx src/benchmark/prepare-juliet.ts",
+    "bench:prepare-pinned": "node --import tsx src/benchmark/prepare-pinned.ts",
     "ecosystems": "node --import tsx src/ecosystems/cli.ts",
     "reach:generate": "node --import tsx src/validation/generate-reach-pack.ts",
     "starter-set": "node --import tsx src/rules/starter-set-cli.ts",

@@ -96,6 +96,26 @@ const archiveSchema = z
   })
   .strict();
 
+// A real vulnerable application whose licence keeps it out of this tree
+// (WebGoat is GPL-2.0, DVCP ships none) or that is simply too big to vendor
+// (W22-10). The labels are written by hand in suite.json against the pinned
+// commit; only the commit, the file paths and their SHA-256 digests are
+// committed, and bench:prepare-pinned fetches exactly those bytes.
+const pinnedSchema = z
+  .object({
+    /** Raw-file URL template; `{commit}` and `{path}` are substituted. */
+    rawUrl: z.string().min(1),
+    commit: z.string().regex(/^[0-9a-f]{40}$/),
+    /** The tree the files land in, under `.cache/<tree>`. */
+    tree: z.string().min(1),
+    files: z
+      .array(
+        z.object({ path: z.string().min(1), sha256: z.string().regex(/^[0-9a-f]{64}$/) }).strict(),
+      )
+      .min(1),
+  })
+  .strict();
+
 export const suiteSchema = z
   .object({
     id: z.string().regex(/^[a-z0-9-]+$/),
@@ -130,12 +150,14 @@ export const suiteSchema = z
     labels: z.array(labelSchema),
     fetch: fetchSchema.optional(),
     archive: archiveSchema.optional(),
+    pinned: pinnedSchema.optional(),
   })
   .strict();
 
 export type SuiteManifest = z.infer<typeof suiteSchema>;
 export type FetchSpec = z.infer<typeof fetchSchema>;
 export type ArchiveSpec = z.infer<typeof archiveSchema>;
+export type PinnedSpec = z.infer<typeof pinnedSchema>;
 
 export interface Tree {
   suite: string;
@@ -169,7 +191,7 @@ export function loadSuite(dir: string): Suite {
   );
   let rawLabels = manifest.labels;
   let prepared = true;
-  if (manifest.fetch || manifest.archive) {
+  if (manifest.fetch || manifest.archive || manifest.pinned) {
     const generated = path.join(cacheDir(dir), 'labels.json');
     prepared = existsSync(generated);
     rawLabels = prepared

@@ -1,0 +1,151 @@
+{
+  "id": "dvia-v2",
+  "title": "Damn Vulnerable iOS App v2 (pinned Swift files)",
+  "description": "Prateek Gianchandani's DVIA-v2 (Swift): hard-coded keys, plaintext storage in plists and UserDefaults, cleartext HTTP, HTML injection into a web view and passwords in device logs, labelled by hand from the app's own exercises, plus the https twin of the cleartext request, which must stay quiet. Other findings in these files are ignored. MIT, but fetched and hash-pinned like the other app suites so the mobile corpus lives in one place: run bench:prepare-pinned dvia-v2.",
+  "source": {
+    "kind": "fetched",
+    "repository": "https://github.com/prateek147/DVIA-v2",
+    "commit": "96466ab85569dbcd37c69b2d15d22ff666f57031",
+    "licence": "MIT (Prateek Gianchandani); fetched at prep time into a gitignored cache",
+    "notes": "Committed here: the commit, the selected file paths and their SHA-256 digests, and hand-written labels. No upstream source."
+  },
+  "unlabelled": "ignore",
+  "lane": "static",
+  "trees": [
+    {
+      "id": "src",
+      "path": ".cache/src"
+    }
+  ],
+  "labels": [
+    {
+      "id": "hardcoded-crypto-password",
+      "tree": "src",
+      "file": "DVIA-v2/DVIA-v2/Vulnerabilities/Broken Cryptography/Controller/BrokenCryptographyDetailsViewController.swift",
+      "lines": [43, 43],
+      "dimension": "secrets",
+      "expect": "finding",
+      "note": "CWE-321: encryption password hard-coded in the call."
+    },
+    {
+      "id": "flurry-api-key",
+      "tree": "src",
+      "file": "DVIA-v2/DVIA-v2/AppDelegate.swift",
+      "lines": [24, 24],
+      "dimension": "secrets",
+      "expect": "finding",
+      "note": "CWE-798: analytics API key hard-coded."
+    },
+    {
+      "id": "plist-plaintext-password",
+      "tree": "src",
+      "file": "DVIA-v2/DVIA-v2/Vulnerabilities/Insecure Data Storage/Controller/PListViewController.swift",
+      "lines": [47, 51],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-312: username and password written to a plist in Documents."
+    },
+    {
+      "id": "userdefaults-plaintext",
+      "tree": "src",
+      "file": "DVIA-v2/DVIA-v2/Vulnerabilities/Insecure Data Storage/Controller/UserDefaultsViewController.swift",
+      "lines": [34, 35],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-312: user input stored in UserDefaults (plaintext plist)."
+    },
+    {
+      "id": "cleartext-http",
+      "tree": "src",
+      "file": "DVIA-v2/DVIA-v2/Vulnerabilities/Transport Layer Protection/Controller/TransportLayerProtectionViewController.swift",
+      "lines": [81, 82],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-319: card details sent over plain http."
+    },
+    {
+      "id": "https-request",
+      "tree": "src",
+      "file": "DVIA-v2/DVIA-v2/Vulnerabilities/Transport Layer Protection/Controller/TransportLayerProtectionViewController.swift",
+      "lines": [86, 87],
+      "dimension": "sast",
+      "expect": "none",
+      "note": "Safe neighbour: the same request over https."
+    },
+    {
+      "id": "webview-html-injection",
+      "tree": "src",
+      "file": "DVIA-v2/DVIA-v2/Vulnerabilities/Client Side Injection/Controller/ClientSideInjectionDetailViewController.swift",
+      "lines": [40, 40],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-79: user input interpolated into loadHTMLString."
+    },
+    {
+      "id": "log-password-print",
+      "tree": "src",
+      "file": "DVIA-v2/DVIA-v2/Vulnerabilities/Side Channel Data Leakage/Controller/DeviceLogsViewController.swift",
+      "lines": [49, 49],
+      "dimension": "logging",
+      "expect": "finding",
+      "note": "CWE-532: user object with the password printed."
+    },
+    {
+      "id": "log-password-oslog",
+      "tree": "src",
+      "file": "DVIA-v2/DVIA-v2/Vulnerabilities/Side Channel Data Leakage/Controller/DeviceLogsViewController.swift",
+      "lines": [53, 53],
+      "dimension": "logging",
+      "expect": "finding",
+      "note": "CWE-532: user object with the password sent to os_log."
+    },
+    {
+      "id": "cleartext-query",
+      "tree": "src",
+      "file": "DVIA-v2/DVIA-v2/Vulnerabilities/Attacking Third Party Libraries/Controller/FlurryLeakDetailsViewController.swift",
+      "lines": [44, 46],
+      "dimension": "sast",
+      "expect": "finding",
+      "note": "CWE-319: phone number sent as a query string over plain http."
+    }
+  ],
+  "pinned": {
+    "rawUrl": "https://raw.githubusercontent.com/prateek147/DVIA-v2/{commit}/{path}",
+    "commit": "96466ab85569dbcd37c69b2d15d22ff666f57031",
+    "tree": "src",
+    "files": [
+      {
+        "path": "DVIA-v2/DVIA-v2/AppDelegate.swift",
+        "sha256": "3864bd4e0a6a0ca888cc58cf141cdd1059adc98fc37d73798b2e1caa6ef941b1"
+      },
+      {
+        "path": "DVIA-v2/DVIA-v2/Vulnerabilities/Attacking Third Party Libraries/Controller/FlurryLeakDetailsViewController.swift",
+        "sha256": "c45aaf845ce9caa6b55fc3d98803e6bdbc06e6221bf03b13703f7763a1a225ea"
+      },
+      {
+        "path": "DVIA-v2/DVIA-v2/Vulnerabilities/Broken Cryptography/Controller/BrokenCryptographyDetailsViewController.swift",
+        "sha256": "e41addccce8d21274585dc56070eb3cca5e597b419c545eab5a9f1b90fa07437"
+      },
+      {
+        "path": "DVIA-v2/DVIA-v2/Vulnerabilities/Client Side Injection/Controller/ClientSideInjectionDetailViewController.swift",
+        "sha256": "286d227f588f52f28bfe13ad2b3267609ef9da4343b7c1774ee75d3cce481174"
+      },
+      {
+        "path": "DVIA-v2/DVIA-v2/Vulnerabilities/Insecure Data Storage/Controller/PListViewController.swift",
+        "sha256": "38c289936bfa1756fa9a920a60395adb182016160459a9fe4913d0a9930ba54b"
+      },
+      {
+        "path": "DVIA-v2/DVIA-v2/Vulnerabilities/Insecure Data Storage/Controller/UserDefaultsViewController.swift",
+        "sha256": "0af128655ad342cc3c85a6f2e7e1358def8fe2fbfec0ac3cd00dd836865ee398"
+      },
+      {
+        "path": "DVIA-v2/DVIA-v2/Vulnerabilities/Side Channel Data Leakage/Controller/DeviceLogsViewController.swift",
+        "sha256": "f3beb10e92f729150975f05ab6c2704fe9306fdc7fc849946f3fc66862a1ae5a"
+      },
+      {
+        "path": "DVIA-v2/DVIA-v2/Vulnerabilities/Transport Layer Protection/Controller/TransportLayerProtectionViewController.swift",
+        "sha256": "0e30c8dc41770a6f52380ff0c72080038171e507c4450260c312e4fc48bd8290"
+      }
+    ]
+  }
+}
