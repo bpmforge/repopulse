@@ -15187,6 +15187,45 @@
         "2026-12-02 claimed (W30 build thread, Brad: 'continue'). Slice 1: the after-scan first look becomes a recurring hunt over a ranked repo map (changed since last review, never reviewed, due in a 30-day rolling window; entry points and files near confirmed findings boosted), JS/TS left out by default (AI_HUNT_SKIP_LANGS). Slice 2: per-language checklists with eval cases. Slice 3: every hunt finding verified by the second model before it is priced.",
         "2026-12-02 DONE (W30 build thread). Slice 1 (8676ca8): the after-scan first look becomes a recurring hunt (AI_HUNT_INTERVAL_HOURS 24) over a ranked repo map: changed since the AI last read a file (code map hash vs file_hashes, or a later commit), never read, read before AI_HUNT_WINDOW_DAYS (30); read inside the window and unchanged = not read again; entry points (route/auth facts) and files near a confirmed finding first; every code-map file is a candidate so every file comes due. JS/TS left out by default (AI_HUNT_SKIP_LANGS). Slice 2 (2757d3f): lang checklists C/C++ memory, Rust unsafe/FFI, Swift/Kotlin mobile, Java web added to security prompts by the chunk's languages; 8 labelled eval cases. Slice 3 (58a1c00): every hunt finding goes to the second model (any severity, most severe first) within HUNT_VERIFY_CALLS (8) held for it, then a reprice. Not measured yet (W22-10). Gate: lint, typecheck; pnpm test 6464 passed, 93 skipped, 3 known cloud failures (deploy-restore, deploy-configure-sh, corpus bpm-inj-path-java FP)."
       ]
+    },
+    {
+      "id": "W22-05",
+      "title": "Missing-authorization (IDOR) review",
+      "phase": 22,
+      "module": "security",
+      "stories": [],
+      "write_scope": [
+        "packages/security/rulepacks/semgrep/**",
+        "packages/security/rulepacks/facts/**",
+        "packages/security/fixtures/**",
+        "packages/analysis/checklists/**",
+        "packages/analysis/src/specialists/**",
+        "docs/design/SECURITY_SUITE.md",
+        "plan.json",
+        "packages/security/src/scanners/semgrep/**",
+        "packages/security/src/benchmark/**",
+        "packages/security/src/index/**",
+        "apps/api/src/workers/**",
+        "docs/design/CLOSE_THE_LOOP.md",
+        "docs/benchmarks/**"
+      ],
+      "depends_on": [
+        "W22-01",
+        "W22-04"
+      ],
+      "acceptance": [
+        "A specialist compares each route handler with its neighbours' auth guards and object-ownership checks, using the route and middleware facts",
+        "Mechanical shadow rules flag handlers that load a record by a request id with no guard or ownership check, for Express, Spring, Django/Flask, Rails, Gin and ASP.NET, with RED/GREEN fixtures",
+        "Measured on Juice Shop and WebGoat with every hit read"
+      ],
+      "points": 8,
+      "status": "done",
+      "notes": [
+        "Planned 2026-10-28 from the owner's 'close the loop' request; design in docs/design/CLOSE_THE_LOOP.md.",
+        "2026-12-01 W30 build thread (Brad: 'do what you recommend', fold order from the review thread): kept, scheduled last in the W30 build order. Carried forward into W30.",
+        "2026-12-02 claimed (W30 build thread, Brad: 'continue'). Slice 1: shadow IDOR rules for Express, Spring, Django/Flask, Rails, Gin, ASP.NET with RED/GREEN fixtures. Slice 2: authorization specialist reading route/guard facts. Slice 3: Juice Shop and WebGoat measurement on the Mac.",
+        "2026-12-03 DONE (W30 build thread). Slice 1 (26351ca): bpm-baseline.idor.v1.yaml, six shadow rules (Express, Spring, Django/Flask, Rails, Gin, ASP.NET; CWE-639, A01) for a handler that loads/changes/deletes a record by a caller-chosen id with no role guard, no reference to the signed-in user and no owner in the lookup; RED/GREEN fixtures in fixtures/idor, idor-pack.test.ts. Slice 2 (01e16a1): routeFactsFor reads the code map's route and auth-guard facts for the files a pass reads; the security prompt adds checklists/authz.v1.md and lists each route and guard with its line, so the model compares each handler with its neighbours. Slice 3 (7cb41d9, docs/benchmarks/idor.md): local semgrep 1.187 on Juice Shop bbcf2697 and WebGoat c14c55f4, every hit read: Juice Shop 5 hits, 4 real, 1 false; WebGoat 0 hits, its IDOR lesson (domain constructor load) a known miss. Opengrep on the Mac decides. Gate: lint, typecheck; pnpm test 6476 passed, 95 skipped; known cloud failures deploy-restore, deploy-configure-sh, corpus Java FP; rule-cwe and rule-precision regenerated after the run (35 passed); repopulse-fix EPIPE flake passed on rerun."
+      ]
     }
   ]
 }
