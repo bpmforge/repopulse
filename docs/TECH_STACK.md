@@ -16,6 +16,17 @@ Context7 / node_modules before coding. Upgrades only per the policy at the botto
 neither matches the pin above; recorded here per Law 2 rather than silently building against the
 wrong runtime):
 - Node **22.23.1** (`.nvmrc`; `fnm use 22` before any install/lint/test/typecheck).
+  **Node 24 guard (W30-33, measured 2026-12-03):** Node 24 crashes the code map. V8's optimizing
+  Wasm compiler (turboshaft) dies with `Fatal process out of memory: Zone` (exit 133) about 3 s
+  into indexing mastodon-ios d43ae0d (608 Swift files) while compiling a tree-sitter grammar from
+  `tree-sitter-wasms` 0.1.13 under `web-tree-sitter` 0.25.10. Reproduced in the cloud on Linux x64
+  with Node 24.14.0 and 24.23.0, and on the M5 Mac with 24.14.0. Node 22.23.1 (the shipped images)
+  and 22.23.5 index the same tree clean: 609 files, 5,559 defs, 16.8 s. `node --liftoff-only` on
+  24.23.0 also runs clean (4.5 s); `--no-wasm-tier-up` still crashes, and V8 refuses
+  `--liftoff-only` in `NODE_OPTIONS`, so it has to go on the `node` command line. Any move to Node 24
+  must either start the API and scan worker with `node --liftoff-only` (Dockerfile `CMD`s and
+  `scripts/measure-code-index.ts` runs) or first show a newer web-tree-sitter/tree-sitter-wasms
+  indexing mastodon-ios clean without the flag. Until then run `fnm use 22` before measuring.
 - pnpm **9.15.9** pinned via root `package.json` `"packageManager"` field + `corepack prepare
   pnpm@9.15.9 --activate` (latest 9.x at scaffold time, 2026-07-15).
 - All other pins in this doc installed at the latest patch/minor within their pinned major as of
