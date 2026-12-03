@@ -14,6 +14,8 @@ import { runBenchmark } from './run.js';
 //   pnpm --filter @repopulse/security bench            # writes docs/benchmarks/report.{json,md}
 //   pnpm --filter @repopulse/security bench --check    # exits 1 if the committed report is stale
 //   ... --no-yaml | --yaml-bin <path> | --out <dir>
+//   ... --third-party   (W22-07: add the imported shadow packs; a measurement, so use
+//       --out somewhere else: the committed report never includes them)
 //   ... --no-adapters | --adapters-image <ref>   (the tool adapters need the scan image;
 //       without one their labels are skipped and reported "not run", never missed)
 //   ... --compare <committed report.json>   (W19-06: the nightly regression gate. Exits 1 if any
@@ -44,7 +46,8 @@ function detectScanImage(): string | undefined {
 }
 
 async function main(argv: string[]): Promise<number> {
-  let out = path.join(REPO_ROOT, 'docs/benchmarks');
+  const DEFAULT_OUT = path.join(REPO_ROOT, 'docs/benchmarks');
+  let out = DEFAULT_OUT;
   let yaml = true;
   let yamlBin: string | undefined;
   let check = false;
@@ -53,6 +56,7 @@ async function main(argv: string[]): Promise<number> {
   let adapters = true;
   let adaptersImage: string | undefined;
   let compare: string | undefined;
+  let thirdParty = false;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--no-yaml') yaml = false;
@@ -64,11 +68,19 @@ async function main(argv: string[]): Promise<number> {
     else if (arg === '--no-adapters') adapters = false;
     else if (arg === '--adapters-image') adaptersImage = argv[++i];
     else if (arg === '--compare') compare = argv[++i];
+    else if (arg === '--third-party') thirdParty = true;
     else if (arg === '--') continue;
     else {
       process.stderr.write(`unknown argument: ${arg}\n`);
       return 2;
     }
+  }
+
+  if (thirdParty && (out === DEFAULT_OUT || check || compare)) {
+    process.stderr.write(
+      '--third-party is a measurement: give --out <dir> outside docs/benchmarks\n',
+    );
+    return 2;
   }
 
   let adapterRun: AdapterRun | undefined;
@@ -90,6 +102,7 @@ async function main(argv: string[]): Promise<number> {
   const runReport = () =>
     runBenchmark({
       yaml,
+      ...(thirdParty ? { thirdParty } : {}),
       ...(adapterRun ? { adapters: adapterRun } : {}),
       ...(adaptersReason ? { adaptersReason } : {}),
       ...(yamlBin ? { yamlBin } : {}),

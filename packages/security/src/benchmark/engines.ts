@@ -18,6 +18,7 @@ import { runCodeHealthTools } from '../scanners/code-health/tools.js';
 import { scanPatch } from '../scanners/secrets/detect.js';
 import { loadRulepack } from '../scanners/secrets/rulepack.js';
 import { parseOpengrepOutput } from '../scanners/semgrep/output.js';
+import { readThirdPartyPack } from '../rules/third-party.js';
 import { readRulepack, SEMGREP_RULEPACK_DIR } from '../scanners/semgrep/scanner.js';
 import { treeFiles, type Tree } from './corpus.js';
 import type { BenchFinding } from './match.js';
@@ -136,13 +137,35 @@ export interface YamlPacks {
   rules: Map<string, string>;
 }
 
-export function yamlPacks(): YamlPacks {
+/**
+ * Our packs, plus with `thirdParty` the Opengrep files of the imported ledger
+ * (W22-07: 0xdea, elttam, GitLab sast-rules, bpm-rulepacks). Those ship shadow
+ * and off by default, so the published benchmark never includes them; the
+ * flag measures what they would add. A file under a `slop/` folder is scored
+ * as slop, the rest as SAST. gitleaks rules are the secrets scanner's, not
+ * Opengrep's, and are left out.
+ */
+export function yamlPacks(opts: { thirdParty?: boolean } = {}): YamlPacks {
   const files: string[] = [];
   const rules = new Map<string, string>();
   for (const pack of PACK_DIRS) {
     const info = readRulepack(pack.dir);
     files.push(...info.files.map((f) => path.join(pack.dir, f)));
     for (const id of info.ruleIds) rules.set(id, pack.dimensionOf(id));
+  }
+  const tp = opts.thirdParty ? readThirdPartyPack() : null;
+  if (tp) {
+    const ledger = JSON.parse(readFileSync(path.join(tp.dir, 'LEDGER.json'), 'utf8')) as {
+      sources?: { engine?: string; files?: { path: string; ruleIds?: string[] }[] }[];
+    };
+    for (const source of ledger.sources ?? []) {
+      if (source.engine !== undefined) continue;
+      for (const file of source.files ?? []) {
+        files.push(path.join(tp.dir, file.path));
+        const dimension = file.path.includes('/slop/') ? 'slop' : 'sast';
+        for (const id of file.ruleIds ?? []) if (!rules.has(id)) rules.set(id, dimension);
+      }
+    }
   }
   return { files, rules };
 }
@@ -231,6 +254,14 @@ export function runYamlPacks(tool: YamlTool, trees: readonly Tree[], packs: Yaml
       rootDir: scratch,
     });
     if (!parsed.ok) throw new Error(`${tool.name} failed: ${parsed.error} ${proc.stderr ?? ''}`);
+    // A fatal config error (semgrep exits 7 or 8 on a language it lacks, e.g.
+    // `vb` in an imported pack) still prints valid JSON with no results; read
+    // as zero findings it would publish a recall of nearly nothing.
+    if ((proc.status ?? 0) > 1 && parsed.findings.length === 0) {
+      throw new Error(
+        `${tool.name} exited ${proc.status} with no results: ${proc.stdout?.slice(0, 500)}`,
+      );
+    }
 
     const locate = (file: string) => {
       const [rel, ...rest] = file.split('/');

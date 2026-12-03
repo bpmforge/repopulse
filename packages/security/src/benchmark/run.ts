@@ -18,6 +18,12 @@ export interface BenchmarkOptions {
   yaml?: boolean;
   /** Engine binary to use instead of searching PATH for opengrep, then semgrep. */
   yamlBin?: string;
+  /**
+   * Also run the imported third-party Opengrep packs (W22-07). They ship
+   * shadow and off, so a report made with this is a measurement, never the
+   * published benchmark.
+   */
+  thirdParty?: boolean;
   /** Recorded in the report so a published number says when it was taken. */
   measured?: { date: string | null; commit: string | null };
   /**
@@ -89,7 +95,7 @@ export function prepareBenchmark(opts: BenchmarkOptions = {}): PreparedBenchmark
   let yaml: EngineSummary['yaml'];
   let unparsed: { files: Set<string>; rules: Set<string> } | undefined;
   if (tool) {
-    const packs = yamlPacks();
+    const packs = yamlPacks({ thirdParty: opts.thirdParty === true });
     const result = runYamlPacks(tool, trees, packs);
     findings.push(...result.findings);
     for (const [rule, dimension] of packs.rules) rules.push({ rule, engine: 'yaml', dimension });
@@ -136,7 +142,11 @@ export function prepareBenchmark(opts: BenchmarkOptions = {}): PreparedBenchmark
     }
   }
 
-  const known = new Set([...fast.keys(), ...yamlPacks().rules.keys(), ...adapterRuleDims.keys()]);
+  const known = new Set([
+    ...fast.keys(),
+    ...yamlPacks({ thirdParty: opts.thirdParty === true }).rules.keys(),
+    ...adapterRuleDims.keys(),
+  ]);
   for (const suite of suites) {
     for (const l of suite.labels) {
       for (const r of [l.rule, ...(l.accept ?? [])]) {
