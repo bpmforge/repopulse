@@ -28,6 +28,16 @@ const OUT = path.join(ROOT, 'packages/security/rulepacks/third-party');
 
 const ALLOWED = new Set(['MIT', 'Apache-2.0']);
 
+/**
+ * Decision 3 (CLOSE_THE_LOOP.md, owner 2026-12-03): LGPL rule files may ship,
+ * unmodified and as their own separately licensed pack, from the sources named
+ * here only. GPL, AGPL, Commons Clause and non-commercial files never ship.
+ */
+const SEPARATELY_LICENSED = {
+  'gitlab-lgpl': new Set(['LGPL-3.0-only']),
+  mobsfscan: new Set(['LGPL-3.0-or-later']),
+};
+
 /** Ids in our own secrets pack (rulepacks/secrets.v1.yaml). */
 const OUR_SECRET_IDS = new Set(
   [...readFileSync(path.join(ROOT, 'packages/security/rulepacks/secrets.v1.yaml'), 'utf8').matchAll(/^ {2}- id: (\S+)\s*$/gm)].map((m) => m[1]),
@@ -83,6 +93,34 @@ export const SOURCES = [
     include: (rel) =>
       /^(java|scala|python|csharp|javascript|go)\//.test(rel) && /\.ya?ml$/.test(rel),
     fileLicence: (text) => gitlabHeaderLicence(text),
+  },
+  {
+    // GitLab's LGPL tree (njsscan/mobsfscan/find-sec-bugs-derived), Kotlin and
+    // Swift only: the one real volume of rules for those languages. Admitted by
+    // decision 3 as a separately licensed pack: its own directory, the LGPL-3.0
+    // text beside it, files byte-identical to upstream. rules/lgpl-cc (Commons
+    // Clause) is never read.
+    key: 'gitlab-lgpl',
+    upstream: 'https://gitlab.com/gitlab-org/security-products/sast-rules',
+    commit: '705c08384535914ac5312f4f0f71758241a16e14',
+    licence: 'LGPL-3.0-only',
+    licenceFile: 'rules/lgpl/LICENSE',
+    include: (rel) => /^rules\/lgpl\/(kotlin|swift)\//.test(rel) && /\.ya?ml$/.test(rel),
+    fileLicence: (text) =>
+      /^#\s*License:\s*GNU Lesser General Public License v3\.0\s*$/m.test(text) ? 'LGPL-3.0-only' : null,
+  },
+  {
+    // mobsfscan's own Semgrep rules for Android Kotlin and iOS Swift: the mobile
+    // rules GitLab's LGPL tree does not carry (its Kotlin rules are server-side
+    // find-sec-bugs ports). Decision 3 names mobsfscan as a source; LGPL-3.0 or
+    // later per its setup.py. Kotlin and Swift only, unmodified, own directory.
+    key: 'mobsfscan',
+    upstream: 'https://github.com/MobSF/mobsfscan',
+    commit: '27ff864318c5e3bf122295ad2553b441a948a3e3',
+    licence: 'LGPL-3.0-or-later',
+    licenceFile: 'LICENSE',
+    include: (rel) => /^mobsfscan\/rules\/semgrep\/(kotlin|swift)\//.test(rel) && /\.ya?ml$/.test(rel),
+    fileLicence: () => 'LGPL-3.0-or-later',
   },
   {
     // Our own rule packs, opened into Repo Pulse by the owner on 2026-10-28 and
@@ -158,7 +196,12 @@ function main() {
 
   rmSync(OUT, { recursive: true, force: true });
   mkdirSync(OUT, { recursive: true });
-  const ledger = { generatedBy: 'scripts/import-third-party-rules.mjs', allowed: [...ALLOWED], sources: [] };
+  const ledger = {
+    generatedBy: 'scripts/import-third-party-rules.mjs',
+    allowed: [...ALLOWED],
+    separatelyLicensed: Object.fromEntries(Object.entries(SEPARATELY_LICENSED).map(([k, v]) => [k, [...v]])),
+    sources: [],
+  };
   const seen = new Map();
 
   for (const src of SOURCES) {
@@ -179,7 +222,8 @@ function main() {
       const text = readFileSync(path.join(dir, rel), 'utf8');
       if (!(src.isRuleFile ?? isRuleFile)(text)) continue;
       const licence = src.fileLicence(text);
-      if (!licence || !ALLOWED.has(licence)) {
+      const admitted = ALLOWED.has(licence) || SEPARATELY_LICENSED[src.key]?.has(licence) === true;
+      if (!licence || !admitted) {
         refused.push(rel);
         continue;
       }

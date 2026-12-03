@@ -3,7 +3,14 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { addedLines } from '../scanners/secrets/detect.js';
 import { CORPUS_DIR, loadCorpus, treeFiles } from './corpus.js';
-import { fastLaneRules, findYamlTool, runFastLane, wholeFilePatch, yamlPacks } from './engines.js';
+import {
+  fastLaneRules,
+  findYamlTool,
+  runFastLane,
+  thirdPartyDimension,
+  wholeFilePatch,
+  yamlPacks,
+} from './engines.js';
 import { parseAnswerKey, selectTests } from './prepare-owasp.js';
 import { hashMismatches, rawFileUrl } from './prepare-pinned.js';
 import { runBenchmark } from './run.js';
@@ -172,6 +179,21 @@ describe('third-party packs in the benchmark (W22-07)', () => {
     // Our own rules keep the dimension their pack gives them.
     for (const [id, dim] of ours.rules) expect(all.rules.get(id), id).toBe(dim);
     expect(all.files.some((f) => f.includes('/gitleaks/'))).toBe(false);
+  });
+
+  it('scores an imported logging rule as logging, so it can meet a logging label', () => {
+    expect(thirdPartyDimension('mobsfscan/x/kotlin/android.yaml', 'android_kotlin_logging')).toBe(
+      'logging',
+    );
+    expect(thirdPartyDimension('mobsfscan/x/swift/logging.yaml', 'ios_log')).toBe('logging');
+    expect(
+      thirdPartyDimension('gitlab/java/x.yml', 'java_xss_rule-XSSReqParamToServletWriter'),
+    ).toBe('sast');
+    expect(thirdPartyDimension('bpm-rulepacks/packs/slop/x.yaml', 'bpm-slop-empty-catch')).toBe(
+      'slop',
+    );
+    // A word that merely contains "log" is not a logging rule.
+    expect(thirdPartyDimension('gitlab/x.yml', 'kotlin_endpoint_rule-catalog')).toBe('sast');
   });
 });
 
