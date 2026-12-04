@@ -531,37 +531,6 @@
       ]
     },
     {
-      "id": "W30-26",
-      "title": "Measure the fixer on known vulnerable and fixed pairs",
-      "phase": 30,
-      "module": "security",
-      "stories": [],
-      "write_scope": [
-        "packages/security/fixtures/benchmark",
-        "packages/security/src/benchmark",
-        "docs/BENCHMARKS.md",
-        "plan.json",
-        "packages/security/package.json",
-        "docs/benchmarks",
-        "docs/RELEASE.md"
-      ],
-      "depends_on": [
-        "W30-23"
-      ],
-      "acceptance": [
-        "A pinned corpus of public vulnerable and fixed pairs, with licences and commit ids, is added to the benchmark",
-        "For each pair the fixer drafts a patch for the vulnerable side; the share that reach each proof level is reported per language and per model",
-        "The figures are published with each release"
-      ],
-      "points": 8,
-      "status": "in_progress",
-      "notes": [
-        "Filed 2026-12-01 from the product review Part 3 and Brad's decisions that day (\"do all recommended\", then \"yes\" to the judge skip). Not started; tickets only.",
-        "Claimed 2026-12-02 (build thread). Juliet/OWASP true positives first (pinned, public domain/GPL suites already in the benchmark); a pair-manifest format for real CVE fixes, filled on the Mac where commit ids can be read, per the recommended option on the open decision card.",
-        "2026-12-02 harness built: src/benchmark/fixer.ts + bench:fixer (prompt, shape gate, guards, parse, re-scan through the local opengrep/semgrep, second check with a non-drafting checker model), fix-pairs manifest + bench:prepare-fix-pairs for real CVE pairs (full commit ids, licence, sha256 pin), docs/benchmarks/fixer.{json,md} per model, RELEASE.md step 4. First run, change suite only (Haiku draft, Sonnet check): 15 cases, 11 kept (73%), 9 at second_check (60%). Brad chose 'Both, Juliet first'. Open: Juliet + OWASP run on the Mac (cloud cannot download them), then pick and pin real CVE pairs there."
-      ]
-    },
-    {
       "id": "W30-29",
       "title": "Rule Lab: measure each shadow rule wide and publish its precision with the rulepack",
       "phase": 30,
@@ -598,6 +567,33 @@
         "Filed 2026-12-01 from the product review Part 3 and Brad's decisions that day (\"do all recommended\", then \"yes\" to the judge skip). Not started; tickets only.",
         "Claimed 2026-12-02 (build thread).",
         "2026-12-02 built: rules/lab-measure.ts + rule-lab:measure (reads the Lab install's shadow hits per rule/repo through its API, judges each with the product's runTriage on the stored context, up to --max-per-rule spread, counts calls and tokens), rules/lab-measured.ts + generated lab-measured.data.ts (empty until the first run): a rule with >=20 judged real/false and under 20% false starts live on a new install (shadow.ts shipsLiveByEvidence); registry row still wins; rules route flags a Lab-live rule for demotion at >=20 findings with >=20% false on the install (labDemotionFlag); API rule-precision lifecycleSource 'rule lab' and the web evidence text. docs/benchmarks/rule-precision.md lists every shipped rule (1218) with benchmark and Lab precision apart, drift-tested, RELEASE.md step 4. Open: the first real measurement needs a Lab install with scanned repos (Mac). Gate: lint, typecheck clean; tests 6379 passed, 4 failed: the 3 known and config-doc on RULE_LAB_* env reads (now operator-named via --email-env/--password-env; config-doc 4 passed after)."
+      ]
+    },
+    {
+      "id": "W30-34",
+      "title": "Fixer: ship a test with Java and Kotlin fixes",
+      "phase": 30,
+      "module": "security",
+      "stories": [],
+      "write_scope": [
+        "packages/security/src/patches",
+        "packages/security/src/benchmark",
+        "docs/benchmarks",
+        "docs/BENCHMARKS.md",
+        "plan.json"
+      ],
+      "depends_on": [
+        "W30-26"
+      ],
+      "acceptance": [
+        "testLayoutFor names a JUnit test path for .java and .kt files that sits where the build will find it (src/test/... mirror of src/main/..., else beside the file), and returns null when it cannot tell",
+        "The fix prompt asks for a JUnit 5 test for those files, and the shape and parse checks accept it",
+        "The fixer benchmark re-run reports a nonzero test-shipped share for Java (it was 0 of 50 on 2026-12-04)"
+      ],
+      "points": 3,
+      "status": "todo",
+      "notes": [
+        "Filed 2026-12-04 from the W30-26 run: Java made up 50 of 73 cases and shipped no tests, because patches/fix-test.ts has layouts only for JS/TS, Python and Go."
       ]
     }
   ]

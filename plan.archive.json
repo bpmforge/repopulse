@@ -15505,6 +15505,38 @@
         "2026-12-02 built: rules/advisory-pairs.ts (rule-lab:pairs-from-osv: OSV advisories with one CWE and one GitHub fix commit -> parent, changed source files, licence from GitHub's public API -> unpinned fix-pairs entries), rules/fix-draft.ts + rule-lab:draft (prompt, shape check, bpm-lab- ids, forced lifecycle candidate + advisory/repository/fix commit, kept only if it fires on vulnerable and is silent on fixed by the local engine, --write appends to rulepacks/semgrep/bpm-lab.v1.yaml; refuses shipped/existing ids and non-candidates, batch writes nothing to rulepacks: tested). Dry run on the change suite (Haiku): 7 tried, 7 kept, 0 thrown out (docs/benchmarks/rule-lab-draft-changes.md). Open: the real first batch on public CVE pairs, on the Mac (cloud cannot reach GitHub/OSV downloads). Gate: lint, typecheck clean; tests 6368 passed, 4 failed: the 3 known and config-doc on GITHUB_TOKEN read by advisory-pairs (now a --token-env flag; config-doc, rules and path-rule tests 107 passed after).",
         "2026-12-03 first real batch (Mac, Haiku, opengrep 1.25.0): GHSA OSV export types fix commits as WEB links, so pairs-from-osv now reads one WEB commit link when no FIX one exists (ffd17da). 15 advisories -> 19 pinned pairs (fix-pairs/pairs.json); rule-lab:draft tried 19, kept 11, threw out 8 (7 no rule from the model, 1 silent on the vulnerable file). Hand review dropped 4 overfit/too-broad rules before commit; 7 shipped as candidates in rulepacks/semgrep/bpm-lab.v1.yaml (docs/benchmarks/rule-lab-draft.md). Gate: see the PR."
       ]
+    },
+    {
+      "id": "W30-26",
+      "title": "Measure the fixer on known vulnerable and fixed pairs",
+      "phase": 30,
+      "module": "security",
+      "stories": [],
+      "write_scope": [
+        "packages/security/fixtures/benchmark",
+        "packages/security/src/benchmark",
+        "docs/BENCHMARKS.md",
+        "plan.json",
+        "packages/security/package.json",
+        "docs/benchmarks",
+        "docs/RELEASE.md"
+      ],
+      "depends_on": [
+        "W30-23"
+      ],
+      "acceptance": [
+        "A pinned corpus of public vulnerable and fixed pairs, with licences and commit ids, is added to the benchmark",
+        "For each pair the fixer drafts a patch for the vulnerable side; the share that reach each proof level is reported per language and per model",
+        "The figures are published with each release"
+      ],
+      "points": 8,
+      "status": "done",
+      "notes": [
+        "Filed 2026-12-01 from the product review Part 3 and Brad's decisions that day (\"do all recommended\", then \"yes\" to the judge skip). Not started; tickets only.",
+        "Claimed 2026-12-02 (build thread). Juliet/OWASP true positives first (pinned, public domain/GPL suites already in the benchmark); a pair-manifest format for real CVE fixes, filled on the Mac where commit ids can be read, per the recommended option on the open decision card.",
+        "2026-12-02 harness built: src/benchmark/fixer.ts + bench:fixer (prompt, shape gate, guards, parse, re-scan through the local opengrep/semgrep, second check with a non-drafting checker model), fix-pairs manifest + bench:prepare-fix-pairs for real CVE pairs (full commit ids, licence, sha256 pin), docs/benchmarks/fixer.{json,md} per model, RELEASE.md step 4. First run, change suite only (Haiku draft, Sonnet check): 15 cases, 11 kept (73%), 9 at second_check (60%). Brad chose 'Both, Juliet first'. Open: Juliet + OWASP run on the Mac (cloud cannot download them), then pick and pin real CVE pairs there.",
+        "2026-12-04 full run on the Mac (main 698d2bc, opengrep 1.25.0, Haiku drafts, Sonnet second check, --max-per-suite 25): changes, juliet-java, owasp-benchmark and fix-pairs (19 pinned real CVE pairs, all sha256 matched; 8 got a case, since a case needs a shipped rule to fire on the vulnerable file). 73 cases: drafted 83.6%, rule no longer matches 58.9%, second check agrees 50.7%, test shipped 26.0%. Per suite at second_check: changes 12/15, owasp 13/25, juliet 10/25, fix-pairs 2/8. Java shipped 0 tests (no Java test layout; filed W30-34). 116 model calls, 974 s. docs/benchmarks/fixer.{json,md} committed from the Mac run (sha256 checked); BENCHMARKS.md updated."
+      ]
     }
   ]
 }

@@ -787,8 +787,9 @@ The cases come from:
   advisory, CWE, repository, licence, the vulnerable and the fixed commit (full ids), and
   the file. `bench:prepare-fix-pairs` fetches the file at both commits, refuses a pair whose
   commit or path does not resolve or whose file did not change, and `--pin` records each
-  side's sha256. Ids are read from upstream, never typed from memory. The list is empty
-  until the first pairs are picked and checked on a machine that can reach GitHub.
+  side's sha256. Ids are read from upstream, never typed from memory. 19 pairs from 15
+  GitHub advisories (2026-12-03, `rule-lab:pairs-from-osv`). A pair is a case only when a
+  shipped rule fires on its vulnerable file.
 
 ```sh
 pnpm --filter @repopulse/security bench:fixer --cli haiku --checker-cli sonnet \
@@ -815,6 +816,26 @@ Four drafts were rejected by the re-scan: two left the rule firing (log injectio
 `catch` that now only rethrows, and a password hash moved from MD5 to one unsalted SHA-256
 round. Both stay at `rule_cleared`, which is the point of the second check. Fifteen cases
 is a smoke test, not a figure to quote.
+
+**Full run (2026-12-04, all four suites).** Haiku drafting, Sonnet as the second check,
+opengrep 1.25.0 on the Mac, main 698d2bc, up to 25 cases per suite. 116 model calls, 16
+minutes.
+
+| Suite | Cases | Drafted | Rule no longer matches | Second check agrees | Test shipped |
+|---|--:|--:|--:|--:|--:|
+| Change suite | 15 | 100% | 93.3% | 80.0% | 93.3% |
+| OWASP Benchmark | 25 | 96.0% | 52.0% | 52.0% | 0% |
+| Juliet (Java) | 25 | 60.0% | 44.0% | 40.0% | 0% |
+| Real CVE fixes | 8 | 87.5% | 62.5% | 25.0% | 62.5% |
+| **All** | 73 | 83.6% | 58.9% | 50.7% | 26.0% |
+
+Of the 30 not kept, 11 were declined by the model as having no safe fix (9 in Juliet, whose
+test cases exist to keep their flaw), 18 were rejected by the re-scan (most left the rule
+firing: escaping a quote by hand in SQL, URL-encoding for HTML) and one diff did not apply.
+Sonnet disagreed on 6 kept fixes, each with a reason (a second unfiltered `tar.extract` in
+an `except` branch, a second unescaped attribute, a quadratic regex left behind). Java
+fixes ship no test: the fixer has no Java test layout yet (W30-34). On the real CVE pairs
+the Lab's own candidate rules found the weakness, so those figures also test the rules.
 
 ## In the product (W18-22)
 
