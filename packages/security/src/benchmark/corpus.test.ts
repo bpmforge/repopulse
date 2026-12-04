@@ -239,6 +239,8 @@ describe('runBenchmark', () => {
       const fixtures = r.bySuite.find((s) => s.suite === 'rule-fixtures')!.score;
       expect(fixtures).toMatchObject({ fn: 0, fp: 0, recall: 1, precision: 1 });
     },
-    60_000,
+    // One opengrep pass over every pack and fixture: ~58 s alone on the M5, and
+    // 81 s under a loaded gate (2026-12-04), so 60 s left no margin.
+    180_000,
   );
 });
