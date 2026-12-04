@@ -4612,3 +4612,6 @@ on the Mac:**
 - 2026-12-04 — W30-34 done: Java and Kotlin fixes ship a JUnit 5 test (src/main -> src/test
   mirror, class name and @Test checked). Fixer re-run on the Mac: Java test shipped 0 -> 13 of
   50 cases; all suites 39.7% with a test, 50.7% at second_check.
+- 2026-12-04 — W30-02 done: check_diff measured on the Mac (SampleCo, 10 calls): median 20.7 s,
+  dominated by ~8 serial sandbox starts (W30-35 filed). Fixed: without base_commit a freshly
+  scanned repo answered 'not scanned yet' (registers record an empty commit).

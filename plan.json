@@ -432,41 +432,6 @@
       ]
     },
     {
-      "id": "W30-02",
-      "title": "MCP check_diff: run the fast rules over a submitted change before it is committed",
-      "phase": 30,
-      "module": "security",
-      "stories": [],
-      "write_scope": [
-        "apps/api/src/routes/mcp",
-        "packages/security/src/scanners/pr",
-        "packages/security/src/sandbox",
-        "plan.json",
-        "packages/security/src/patches",
-        "packages/ingest/src/queues/topology.ts",
-        "apps/api/src/workers/index.ts",
-        "apps/api/src/workers/mcp-check-processor.ts",
-        "apps/api/src/plugins/api-v1.ts",
-        "docs/CI_INTEGRATION.md",
-        "docs/API_DESIGN.md"
-      ],
-      "depends_on": [
-        "W30-01"
-      ],
-      "acceptance": [
-        "check_diff takes a unified diff for a tracked repository and returns the findings the change would add, with evidence",
-        "Only mechanical rules run; no model call is made",
-        "The submitted code is held for the length of the check and then deleted, as a scan batch is",
-        "Median answer time on the demo repository is measured and recorded"
-      ],
-      "points": 8,
-      "status": "in_progress",
-      "notes": [
-        "Filed 2026-12-01 from the product and code review (PRODUCT_REVIEW_2026-12-01.md, CODE_REVIEW_2026-12-01.md). Not started; Brad asked for the tickets only.",
-        "2026-12-02 built: MCP check_diff -> mcp.check queue -> worker runCheckDiffJob (base = given commit or last default-branch scan; files read at that commit via the budgeted forge, archive when available) -> checkDiff (before/after in snap-* scratch, same mechanical runners as verified fixes, shredded in finally; job removed on complete/fail). Criteria 1-3 met and tested. Criterion 4 (median answer time on the demo repository) needs the real sandbox: pending the Mac run. Gate: lint, typecheck clean; 6169 passed, 2 known cloud-only ops failures, 150 skipped."
-      ]
-    },
-    {
       "id": "W30-10",
       "title": "One model call reviews a small pull request",
       "phase": 30,
@@ -567,6 +532,32 @@
         "Filed 2026-12-01 from the product review Part 3 and Brad's decisions that day (\"do all recommended\", then \"yes\" to the judge skip). Not started; tickets only.",
         "Claimed 2026-12-02 (build thread).",
         "2026-12-02 built: rules/lab-measure.ts + rule-lab:measure (reads the Lab install's shadow hits per rule/repo through its API, judges each with the product's runTriage on the stored context, up to --max-per-rule spread, counts calls and tokens), rules/lab-measured.ts + generated lab-measured.data.ts (empty until the first run): a rule with >=20 judged real/false and under 20% false starts live on a new install (shadow.ts shipsLiveByEvidence); registry row still wins; rules route flags a Lab-live rule for demotion at >=20 findings with >=20% false on the install (labDemotionFlag); API rule-precision lifecycleSource 'rule lab' and the web evidence text. docs/benchmarks/rule-precision.md lists every shipped rule (1218) with benchmark and Lab precision apart, drift-tested, RELEASE.md step 4. Open: the first real measurement needs a Lab install with scanned repos (Mac). Gate: lint, typecheck clean; tests 6379 passed, 4 failed: the 3 known and config-doc on RULE_LAB_* env reads (now operator-named via --email-env/--password-env; config-doc 4 passed after)."
+      ]
+    },
+    {
+      "id": "W30-35",
+      "title": "check_diff: answer in seconds, not 20",
+      "phase": 30,
+      "module": "security",
+      "stories": [],
+      "write_scope": [
+        "packages/security/src/patches",
+        "packages/security/src/scanners",
+        "docs/CI_INTEGRATION.md",
+        "plan.json"
+      ],
+      "depends_on": [
+        "W30-02"
+      ],
+      "acceptance": [
+        "A check_diff runs each rule set over the before and after trees in one sandboxed run (or all rule sets in one run), so a check starts at most two sandboxes",
+        "The new findings are the same as before on the existing check_diff tests and on the SampleCo diff",
+        "Median answer time on the same Mac setup is recorded, against 20.7 s on 2026-12-04"
+      ],
+      "points": 3,
+      "status": "todo",
+      "notes": [
+        "Filed 2026-12-04 from the W30-02 measurement: median 20.7 s, ~8 serial sandboxed opengrep runs of ~2.6 s each per check (five rule sets, before and after); start-up dominates."
       ]
     }
   ]
