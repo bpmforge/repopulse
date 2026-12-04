@@ -591,9 +591,10 @@
         "The fixer benchmark re-run reports a nonzero test-shipped share for Java (it was 0 of 50 on 2026-12-04)"
       ],
       "points": 3,
-      "status": "todo",
+      "status": "in_progress",
       "notes": [
-        "Filed 2026-12-04 from the W30-26 run: Java made up 50 of 73 cases and shipped no tests, because patches/fix-test.ts has layouts only for JS/TS, Python and Go."
+        "Filed 2026-12-04 from the W30-26 run: Java made up 50 of 73 cases and shipped no tests, because patches/fix-test.ts has layouts only for JS/TS, Python and Go.",
+        "Claimed 2026-12-04 (build thread)."
       ]
     }
   ]
