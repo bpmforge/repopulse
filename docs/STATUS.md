@@ -4609,3 +4609,6 @@ on the Mac:**
 - 2026-12-04 — W30-26 done: fixer measured on all four suites on the Mac (Haiku draft, Sonnet
   check): 73 cases, 50.7% at second_check (change 12/15, OWASP 13/25, Juliet 10/25, real CVE
   8 cases 2). Java ships no tests: W30-34 filed.
+- 2026-12-04 — W30-34 done: Java and Kotlin fixes ship a JUnit 5 test (src/main -> src/test
+  mirror, class name and @Test checked). Fixer re-run on the Mac: Java test shipped 0 -> 13 of
+  50 cases; all suites 39.7% with a test, 50.7% at second_check.

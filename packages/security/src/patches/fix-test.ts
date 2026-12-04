@@ -18,9 +18,36 @@ import type { ProofLevel } from '@repopulse/shared/proof-level';
 export interface TestLayout {
   /** The new file's repository-relative path. */
   path: string;
-  language: 'javascript' | 'typescript' | 'python' | 'go';
+  language: 'javascript' | 'typescript' | 'python' | 'go' | 'java' | 'kotlin';
   /** How the file imports the module under test, for the prompt. */
   hint: string;
+  /** JVM languages: the test class name the file must declare (W30-34). */
+  className?: string;
+}
+
+/**
+ * Where a JUnit test for a Java or Kotlin file goes (W30-34). Maven and Gradle
+ * compile tests from `src/test/<lang>/`, so a file under `src/main/java/` or
+ * `src/main/kotlin/` gets its test at the mirrored path, in the same package.
+ * Anywhere else the test sits beside the file, as for the other languages.
+ * Null for a file that is itself a test.
+ */
+function jvmLayout(dir: string, base: string, ext: 'java' | 'kt'): TestLayout | null {
+  if (/(^|\/)src\/test\//.test(dir) || /(Test|Tests|IT)$/.test(base)) return null;
+  if (!/^[A-Za-z_$][\w$]*$/.test(base)) return null;
+  const className = `${base}RepopulseFixTest`;
+  const testDir = dir.replace(/(^|\/)src\/main\/(java|kotlin)\//, '$1src/test/$2/');
+  const java = ext === 'java';
+  return {
+    path: `${testDir}${className}.${ext}`,
+    language: java ? 'java' : 'kotlin',
+    className,
+    hint:
+      `declare the same package as ${base}.${ext} and one class named ${className}, ` +
+      `use JUnit 5 (org.junit.jupiter.api.Test and Assertions)` +
+      (java ? '' : ' with kotlin.test or JUnit assertions') +
+      ', and call the code under test directly; no Spring context, server or database.',
+  };
 }
 
 /** Largest test file accepted from a model. */
@@ -68,6 +95,9 @@ export function testLayoutFor(file: string): TestLayout | null {
         language: 'go',
         hint: 'the same package as the file, with the testing package.',
       };
+    case 'java':
+    case 'kt':
+      return jvmLayout(dir, base, ext);
     default:
       return null;
   }
@@ -139,7 +169,27 @@ export function extractTest(modelText: string, file: string): ExtractedTest | nu
   if (Buffer.byteLength(content, 'utf8') > MAX_TEST_BYTES) {
     return { ok: false, reason: `The test file was over ${MAX_TEST_BYTES / 1024} KB.` };
   }
+  const shape = jvmShapeProblem(layout, content);
+  if (shape) return { ok: false, reason: shape };
   return { ok: true, path, content, diff: newFileDiff(path, content) };
+}
+
+/**
+ * A JVM test the build would not pick up, or that declares no test: the class
+ * must carry the file's name (javac refuses a public class named otherwise)
+ * and at least one JUnit @Test. Null when it has that shape, or is not JVM.
+ */
+function jvmShapeProblem(layout: TestLayout, content: string): string | null {
+  if (!layout.className) return null;
+  const code = content.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '');
+  const name = layout.className.replace(/\$/g, '\\$');
+  if (!new RegExp(`\\bclass\\s+${name}(?![\\w$])`).test(code)) {
+    return `The test does not declare class ${layout.className}, so it was not kept.`;
+  }
+  if (!/@(org\.junit\.jupiter\.api\.)?Test\b/.test(code)) {
+    return 'The test has no JUnit @Test method, so it was not kept.';
+  }
+  return null;
 }
 
 export type TestOutcome = 'pass' | 'fail';

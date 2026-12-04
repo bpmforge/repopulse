@@ -333,6 +333,8 @@ export interface FixOutcome {
   reason: string;
   /** The fix shipped a test for the customer's CI (W30-25). Never run here. */
   test: boolean;
+  /** Why a kept fix's test was not kept, where one was asked for (W30-34). */
+  testNote?: string;
   /** The second check's status on a kept fix. */
   secondCheck?: 'agrees' | 'disagrees' | 'not_run';
   diff?: string;
@@ -436,6 +438,7 @@ export async function fixOne(
     return end(second.proofLevel, verdict.code, second.record.reason, {
       diff,
       test: test?.ok === true,
+      ...(test && !test.ok ? { testNote: test.reason } : {}),
       secondCheck: second.record.status,
     });
   } finally {

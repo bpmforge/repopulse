@@ -834,8 +834,17 @@ test cases exist to keep their flaw), 18 were rejected by the re-scan (most left
 firing: escaping a quote by hand in SQL, URL-encoding for HTML) and one diff did not apply.
 Sonnet disagreed on 6 kept fixes, each with a reason (a second unfiltered `tar.extract` in
 an `except` branch, a second unescaped attribute, a quadratic regex left behind). Java
-fixes ship no test: the fixer has no Java test layout yet (W30-34). On the real CVE pairs
-the Lab's own candidate rules found the weakness, so those figures also test the rules.
+fixes shipped no test: the fixer had no Java test layout. On the real CVE pairs the Lab's
+own candidate rules found the weakness, so those figures also test the rules.
+
+**Java and Kotlin tests (W30-34, 2026-12-04, at 1f90af0).** Java and Kotlin fixes now ask
+for a JUnit 5 test (`src/test/...` mirror of `src/main/...`, else beside the file). Same
+command and corpus: Java went from 0 to 13 of 50 cases with a test shipped (13 of the 30
+kept Java fixes), and every suite's figures are in
+[`docs/benchmarks/fixer.md`](benchmarks/fixer.md): 73 cases, drafted 93.2%, rule no longer
+matches 63.0%, second check agrees 50.7%, test shipped 39.7%. The same model on the same
+cases moves a few points run to run (the change suite went from 12 to 10 at second check),
+so read single-suite changes of two or three cases as noise.
 
 ## In the product (W18-22)
 

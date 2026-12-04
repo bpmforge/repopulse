@@ -15537,6 +15537,35 @@
         "2026-12-02 harness built: src/benchmark/fixer.ts + bench:fixer (prompt, shape gate, guards, parse, re-scan through the local opengrep/semgrep, second check with a non-drafting checker model), fix-pairs manifest + bench:prepare-fix-pairs for real CVE pairs (full commit ids, licence, sha256 pin), docs/benchmarks/fixer.{json,md} per model, RELEASE.md step 4. First run, change suite only (Haiku draft, Sonnet check): 15 cases, 11 kept (73%), 9 at second_check (60%). Brad chose 'Both, Juliet first'. Open: Juliet + OWASP run on the Mac (cloud cannot download them), then pick and pin real CVE pairs there.",
         "2026-12-04 full run on the Mac (main 698d2bc, opengrep 1.25.0, Haiku drafts, Sonnet second check, --max-per-suite 25): changes, juliet-java, owasp-benchmark and fix-pairs (19 pinned real CVE pairs, all sha256 matched; 8 got a case, since a case needs a shipped rule to fire on the vulnerable file). 73 cases: drafted 83.6%, rule no longer matches 58.9%, second check agrees 50.7%, test shipped 26.0%. Per suite at second_check: changes 12/15, owasp 13/25, juliet 10/25, fix-pairs 2/8. Java shipped 0 tests (no Java test layout; filed W30-34). 116 model calls, 974 s. docs/benchmarks/fixer.{json,md} committed from the Mac run (sha256 checked); BENCHMARKS.md updated."
       ]
+    },
+    {
+      "id": "W30-34",
+      "title": "Fixer: ship a test with Java and Kotlin fixes",
+      "phase": 30,
+      "module": "security",
+      "stories": [],
+      "write_scope": [
+        "packages/security/src/patches",
+        "packages/security/src/benchmark",
+        "docs/benchmarks",
+        "docs/BENCHMARKS.md",
+        "plan.json"
+      ],
+      "depends_on": [
+        "W30-26"
+      ],
+      "acceptance": [
+        "testLayoutFor names a JUnit test path for .java and .kt files that sits where the build will find it (src/test/... mirror of src/main/..., else beside the file), and returns null when it cannot tell",
+        "The fix prompt asks for a JUnit 5 test for those files, and the shape and parse checks accept it",
+        "The fixer benchmark re-run reports a nonzero test-shipped share for Java (it was 0 of 50 on 2026-12-04)"
+      ],
+      "points": 3,
+      "status": "done",
+      "notes": [
+        "Filed 2026-12-04 from the W30-26 run: Java made up 50 of 73 cases and shipped no tests, because patches/fix-test.ts has layouts only for JS/TS, Python and Go.",
+        "Claimed 2026-12-04 (build thread).",
+        "2026-12-04 built: patches/fix-test.ts testLayoutFor names <Base>RepopulseFixTest.{java,kt}, mirrored src/main/<lang>/ -> src/test/<lang>/ else beside the file, null for test files; prompt asks JUnit 5 and the class name; extractTest keeps a JVM test only with that class and a @Test. Fixer re-run on the Mac at 1f90af0 (same command and corpus): Java test shipped 0 -> 13 of 50 (13 of 30 kept); all 73 cases: drafted 93.2%, rule gone 63.0%, second_check 50.7%, test 39.7%. fixer.{json,md} committed (sha256 checked). CI_INTEGRATION.md section 9 and BENCHMARKS.md updated."
+      ]
     }
   ]
 }

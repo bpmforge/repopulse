@@ -93,6 +93,26 @@ describe('fixer benchmark (W30-26)', () => {
     expect(o.diff).toContain('+  return Number(expr);');
   });
 
+  it('records why a kept fix shipped no test (W30-34)', async () => {
+    const none = await fixOne(fixCase, {
+      drafter: drafter(JSON.stringify({ diff: FIXED_DIFF })),
+      runners: [evalRunner],
+    });
+    expect(none.test).toBe(false);
+    expect(none.testNote).toBe('The model wrote no test for this fix.');
+    const kept = await fixOne(fixCase, {
+      drafter: drafter(
+        JSON.stringify({
+          diff: FIXED_DIFF,
+          test: { path: 'src/calc.repopulse-fix.test.js', content: 'test("x", () => {});\n' },
+        }),
+      ),
+      runners: [evalRunner],
+    });
+    expect(kept.test).toBe(true);
+    expect(kept.testNote).toBeUndefined();
+  });
+
   it('raises it to second_check only when another model agrees', async () => {
     const agree = async () => ({
       text: JSON.stringify({ still_present: false, line: null, quote: '', reason: 'gone' }),
