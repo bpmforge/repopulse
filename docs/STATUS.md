@@ -4606,3 +4606,6 @@ on the Mac:**
 - 2026-12-03 — W30-28 done: first real Rule Lab batch (Mac, Haiku). 15 advisories -> 19
   public fix pairs; 19 tried, 11 kept, 8 thrown out; 4 dropped by hand review, 7 shipped as
   shadow candidates in rulepacks/semgrep/bpm-lab.v1.yaml (docs/benchmarks/rule-lab-draft.md).
+- 2026-12-04 — W30-26 done: fixer measured on all four suites on the Mac (Haiku draft, Sonnet
+  check): 73 cases, 50.7% at second_check (change 12/15, OWASP 13/25, Juliet 10/25, real CVE
+  8 cases 2). Java ships no tests: W30-34 filed.
