@@ -85,6 +85,10 @@ describeIfDb('runCheckDiffJob (W30-02)', () => {
     await db.insert(security.scanRuns).values(run('aaaa1111', 'schedule'));
     // A later pull-request run scans a branch head: not a base.
     await db.insert(security.scanRuns).values(run('bbbb2222', 'pr_synced'));
+    // The registers run last in a full scan and record no commit: not a base.
+    await db
+      .insert(security.scanRuns)
+      .values({ ...run('', 'schedule'), scannerKey: 'code_scanning_pull' });
   });
   afterAll(async () => {
     await db.delete(security.scanRuns).where(eq(security.scanRuns.repoId, repoId));

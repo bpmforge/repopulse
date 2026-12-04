@@ -346,6 +346,18 @@ Run end to end on 2026-12-02 with Claude Code 2.1.334 against the demo stack:
 the agent listed the three open findings in `acme/payments`, then called
 `risk_context`, `repo_rules` and `verified_patch` and summarised each answer.
 
+**How long `check_diff` takes (W30-02).** Measured on 2026-12-04 on an M5 Max
+install from main 7630a0b with the real scan image, against SampleCo on a local
+Gitea: 10 calls in a row, each adding a 5-line route that builds SQL by
+concatenation. Every answer was `complete` with that one new finding
+(`bpm-js-sql-string-concat`). **Median 20.7 s** (`duration_ms` 20,590 to 20,736;
+the client saw about 55 ms more). Nearly all of it is sandbox start-up: each
+check ran about 8 sandboxed Opengrep runs one after another (five rule sets,
+before and after), 2.6 s each on average. Fewer, larger sandbox runs would cut
+this; that is W30-35. The same run found a fault, fixed with this measurement:
+with no `base_commit`, a freshly scanned repository answered "not scanned yet",
+because the scan's last rows (the registers) record no commit.
+
 ## 8. Applying a proven fix: `repopulse fix apply` (W30-31)
 
 Repo Pulse proves fixes but never applies them, commits them or opens a pull

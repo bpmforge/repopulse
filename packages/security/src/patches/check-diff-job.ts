@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { and, desc, eq, ne } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, ne } from 'drizzle-orm';
 import { security, type Database } from '@repopulse/shared';
 import type { ForgeProvider } from '@repopulse/forge';
 import { snapshotForScan } from '../snapshot/fetch.js';
@@ -35,6 +35,10 @@ export type CheckDiffJobResult =
 /**
  * The newest commit a scanner finished a run at on the default branch: a
  * pull-request run scans a branch head, which is not what a change is made on.
+ * Rows with no commit are skipped: the registers that run last in a full scan
+ * (attack chainer, supply chain, test gaps...) record an empty commit, and
+ * were read as "never scanned" on every freshly scanned repository (found on
+ * the Mac, 2026-12-04). A history sweep's per-commit rows are old commits.
  */
 async function lastScannedCommit(
   db: Database,
@@ -50,6 +54,9 @@ async function lastScannedCommit(
         eq(security.scanRuns.repoId, repoId),
         eq(security.scanRuns.status, 'succeeded'),
         ne(security.scanRuns.trigger, 'pr_synced'),
+        ne(security.scanRuns.scope, 'sweep_commit'),
+        isNotNull(security.scanRuns.commitSha),
+        ne(security.scanRuns.commitSha, ''),
       ),
     )
     .orderBy(desc(security.scanRuns.id))
