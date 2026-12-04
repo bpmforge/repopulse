@@ -14,10 +14,42 @@ describe('testLayoutFor', () => {
   });
 
   it('has none for other languages, or for a file that is itself a test', () => {
-    expect(testLayoutFor('src/Main.java')).toBeNull();
+    expect(testLayoutFor('src/main.rs')).toBeNull();
     expect(testLayoutFor('src/db.test.ts')).toBeNull();
+    expect(testLayoutFor('src/test/java/a/LoginTest.java')).toBeNull();
+    expect(testLayoutFor('a/LoginServiceTest.java')).toBeNull();
+    expect(testLayoutFor('a/OrdersIT.kt')).toBeNull();
     expect(testLayoutFor('app/test_views.py')).toBeNull();
     expect(testLayoutFor('Makefile')).toBeNull();
+  });
+});
+
+describe('testLayoutFor, Java and Kotlin (W30-34)', () => {
+  it('mirrors src/main/<lang>/ to src/test/<lang>/, in the same package', () => {
+    expect(testLayoutFor('svc/src/main/java/com/acme/Login.java')).toMatchObject({
+      path: 'svc/src/test/java/com/acme/LoginRepopulseFixTest.java',
+      language: 'java',
+      className: 'LoginRepopulseFixTest',
+    });
+    expect(testLayoutFor('src/main/kotlin/a/Repo.kt')).toMatchObject({
+      path: 'src/test/kotlin/a/RepoRepopulseFixTest.kt',
+      language: 'kotlin',
+    });
+    expect(testLayoutFor('app/src/main/java/a/Repo.kt')?.path).toBe(
+      'app/src/test/java/a/RepoRepopulseFixTest.kt',
+    );
+  });
+  it('puts the test beside the file anywhere else', () => {
+    expect(testLayoutFor('testcode/BenchmarkTest00001.java')?.path).toBe(
+      'testcode/BenchmarkTest00001RepopulseFixTest.java',
+    );
+    expect(testLayoutFor('Main.java')?.path).toBe('MainRepopulseFixTest.java');
+  });
+  it('asks for JUnit 5 and the class name in the prompt', () => {
+    const lines = testPromptLines('src/main/java/a/Login.java').join('\n');
+    expect(lines).toContain('"path": "src/test/java/a/LoginRepopulseFixTest.java"');
+    expect(lines).toContain('JUnit 5');
+    expect(lines).toContain('one class named LoginRepopulseFixTest');
   });
 });
 
@@ -39,8 +71,8 @@ describe('the prompt', () => {
     expect(prompt).toContain('"path": "src/db.repopulse-fix.test.ts"');
   });
   it('asks for none where there is no layout', () => {
-    expect(testPromptLines('src/Main.java')).toEqual([]);
-    expect(buildPatchPrompt({ ...finding, file: 'src/Main.java' }, 'x\n')).not.toContain('"test"');
+    expect(testPromptLines('src/main.rs')).toEqual([]);
+    expect(buildPatchPrompt({ ...finding, file: 'src/main.rs' }, 'x\n')).not.toContain('"test"');
   });
 });
 
@@ -79,7 +111,48 @@ describe('extractTest', () => {
         'src/db.ts',
       ),
     ).toMatchObject({ ok: false });
-    expect(extractTest(answer({ path: 'a', content: 'b' }), 'src/Main.java')).toBeNull();
+    expect(extractTest(answer({ path: 'a', content: 'b' }), 'src/main.rs')).toBeNull();
+  });
+
+  it('keeps a JUnit test only with the named class and a @Test (W30-34)', () => {
+    const file = 'src/main/java/a/Login.java';
+    const path = 'src/test/java/a/LoginRepopulseFixTest.java';
+    const good = [
+      'package a;',
+      'import org.junit.jupiter.api.Test;',
+      'import static org.junit.jupiter.api.Assertions.assertThrows;',
+      'class LoginRepopulseFixTest {',
+      '  @Test void refusesTraversal() { assertThrows(IllegalArgumentException.class, () -> Login.open("../x")); }',
+      '}',
+      '',
+    ].join('\n');
+    expect(extractTest(answer({ path, content: good }), file)).toMatchObject({ ok: true, path });
+    expect(
+      extractTest(
+        answer({ path, content: good.replace('class LoginRepopulseFixTest', 'class Other') }),
+        file,
+      ),
+    ).toMatchObject({ ok: false, reason: expect.stringContaining('class LoginRepopulseFixTest') });
+    expect(
+      extractTest(answer({ path, content: good.replace('  @Test void', '  void') }), file),
+    ).toMatchObject({ ok: false, reason: expect.stringContaining('@Test') });
+    expect(
+      extractTest(
+        answer({ path, content: '// class LoginRepopulseFixTest @Test\nclass X {}\n' }),
+        file,
+      ),
+    ).toMatchObject({ ok: false });
+    const kt = 'src/test/kotlin/a/RepoRepopulseFixTest.kt';
+    expect(
+      extractTest(
+        answer({
+          path: kt,
+          content:
+            'package a\nimport org.junit.jupiter.api.Test\nclass RepoRepopulseFixTest {\n  @Test fun ok() {}\n}\n',
+        }),
+        'src/main/kotlin/a/Repo.kt',
+      ),
+    ).toMatchObject({ ok: true, path: kt });
   });
 });
 

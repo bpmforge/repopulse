@@ -430,10 +430,15 @@ read-only, the route is a GET, and the forge is never called
 
 ## 9. The test that ships with a fix: `repopulse fix report` (W30-25)
 
-For JavaScript, TypeScript, Python and Go files, Repo Pulse asks the model
-that drafts a fix for one small test beside it, at a fixed new path next to
-the file (`src/db.repopulse-fix.test.ts`, `app/test_views_repopulse_fix.py`,
-`cmd/main_repopulse_fix_test.go`). The test should fail on the original code
+For JavaScript, TypeScript, Python, Go, Java and Kotlin files, Repo Pulse asks
+the model that drafts a fix for one small test, at a fixed new path
+(`src/db.repopulse-fix.test.ts`, `app/test_views_repopulse_fix.py`,
+`cmd/main_repopulse_fix_test.go`). A Java or Kotlin file under
+`src/main/java/` or `src/main/kotlin/` gets a JUnit 5 test at the mirrored
+`src/test/...` path, in the same package, so Maven and Gradle compile it
+(`src/test/java/com/acme/LoginRepopulseFixTest.java`); anywhere else the test
+sits beside the file. A JUnit test is kept only if it declares that class and
+at least one `@Test`. The test should fail on the original code
 and pass with the fix. **Repo Pulse never runs it** (N-2: it runs no customer
 code), and writes nothing to your repository (D9a).
 
