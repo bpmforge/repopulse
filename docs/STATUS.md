@@ -4603,3 +4603,6 @@ on the Mac:**
 - 2026-12-03 — W25-17 DONE: findings in test code (shared TEST_PATH_PATTERN) carry `in_tests` and an "in tests" mark; code-quality ones are left out of the default Findings list (`tests=exclude|include|only`, `tests_hidden` count and a "Show them" note), the repository and security counts, code health totals and the health score. Secrets and dependency findings in tests are always listed.
 - 2026-12-03 — W27-35 DONE: `repopulse check --sha` accepts a unique prefix (7+ hex) of the stored head, and a mismatch prints both full ids; the PR findings API returns `shadow_uncounted` (count and worst severity of shadow-rule findings left out) and the check's summary says "Not counted: N findings from rules still in shadow (highest: …)" with the flag to count them. Exit codes unchanged.
 - 2026-12-03 — W21-20 DONE (closed on evidence): every criterion was already met; the v2-vs-v3 performance eval listed as remaining had run on 2026-10-26 (BENCHMARKS.md). No code change.
+- 2026-12-03 — W30-28 done: first real Rule Lab batch (Mac, Haiku). 15 advisories -> 19
+  public fix pairs; 19 tried, 11 kept, 8 thrown out; 4 dropped by hand review, 7 shipped as
+  shadow candidates in rulepacks/semgrep/bpm-lab.v1.yaml (docs/benchmarks/rule-lab-draft.md).

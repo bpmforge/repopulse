@@ -1,6 +1,6 @@
 # Rule precision, per rule (W30-29)
 
-Every rule the rulepacks ship, with its measured precision. 195 of 1357 rules are measured; the rest say "not measured".
+Every rule the rulepacks ship, with its measured precision. 195 of 1364 rules are measured; the rest say "not measured".
 Benchmark: true and false positives on the labelled corpus (docs/BENCHMARKS.md). Rule Lab: hits on public
 projects judged by the AI judge (docs/design/RULE_LAB.md), measured not yet. The two are never blended.
 Regenerated with each rulepack release (`rule-lab:measure --render-only` after `bench`).
@@ -306,6 +306,13 @@ Regenerated with each rulepack release (`rule-lab:measure --render-only` after `
 | `bpm-kt-weak-hash-secret` | not measured | — | not measured | — | — |
 | `bpm-kt-webview-file-access` | not measured | — | not measured | — | — |
 | `bpm-kt-webview-js-bridge` | not measured | — | not measured | — | — |
+| `bpm-lab-chmod-follows-symlink-lstat-mismatch` | not measured | — | not measured | — | — |
+| `bpm-lab-find-links-shared-parent-dir` | not measured | — | not measured | — | — |
+| `bpm-lab-nested-quantifier-regex-redos` | not measured | — | not measured | — | — |
+| `bpm-lab-pip-download-direct-to-cache` | not measured | — | not measured | — | — |
+| `bpm-lab-tarfile-extract-unfiltered` | not measured | — | not measured | — | — |
+| `bpm-lab-unescaped-attr-template-interpolation` | not measured | — | not measured | — | — |
+| `bpm-lab-unvalidated-link-header-next-url` | not measured | — | not measured | — | — |
 | `bpm-llm-output-exec` | not measured | — | not measured | — | — |
 | `bpm-llm-output-exec-py` | not measured | — | not measured | — | — |
 | `bpm-llm-output-injection` | not measured | — | not measured | — | — |

@@ -55,12 +55,25 @@ export function osvFixCommits(osv: unknown): FixCommitRef[] {
   const cwe = Number(/^CWE-(\d+)$/.exec(String(cweIds[0]))?.[1]);
   if (!Number.isInteger(cwe) || cwe <= 0) return [];
   const ecosystem = o.affected?.[0]?.package?.ecosystem ?? null;
-  const out: FixCommitRef[] = [];
-  for (const ref of o.references ?? []) {
-    if (ref.type !== 'FIX' || typeof ref.url !== 'string') continue;
-    const m = COMMIT_URL.exec(ref.url);
-    if (m) out.push({ advisory, cwe, repository: m[1]!, commit: m[2]!, ecosystem });
-  }
+  // Commit links, FIX-typed first. The GitHub Advisory Database's OSV export
+  // types every commit link WEB, never FIX (all 11,677 in the npm and PyPI
+  // exports, 2026-12-03), so FIX alone found nothing. A WEB commit link is
+  // read as the fix only when the advisory has no FIX-typed one; it is usually
+  // the fix, and the draft step still keeps a rule only when it fires on the
+  // parent and is silent on the commit, which a non-fix commit would not pass.
+  const commitsOf = (typed: (t: string | undefined) => boolean): FixCommitRef[] => {
+    const seen = new Map<string, FixCommitRef>();
+    for (const ref of o.references ?? []) {
+      if (!typed(ref.type) || typeof ref.url !== 'string') continue;
+      const m = COMMIT_URL.exec(ref.url);
+      if (m && !seen.has(`${m[1]}@${m[2]}`)) {
+        seen.set(`${m[1]}@${m[2]}`, { advisory, cwe, repository: m[1]!, commit: m[2]!, ecosystem });
+      }
+    }
+    return [...seen.values()];
+  };
+  const fix = commitsOf((t) => t === 'FIX');
+  const out = fix.length > 0 ? fix : commitsOf((t) => t === 'WEB');
   // Several fix commits is a fix in pieces; no single pair shows it.
   return out.length === 1 ? out : [];
 }
